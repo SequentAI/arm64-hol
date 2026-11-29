@@ -1120,7 +1120,8 @@ def generated(directory: Path, objdump: Path) -> tuple[str, int]:
             simd_cases.append(f"({n},{simd_bases[name]})")
         instruction, _ = PROBES[name]
         lines += [
-            f"Definition native_case_{n}_def:",
+            # The replay scripts evaluate the right-hand side directly.
+            f"Definition native_case_{n}_def[nocompute]:",
             f"  native_case_{n} : native_case =",
             f"    (0x{words[name]:08x}w, {instruction},",
             f"      {observation(initial)},",
