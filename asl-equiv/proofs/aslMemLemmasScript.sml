@@ -53,6 +53,12 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
+Theorem aligned4_add4:
+  (1 >< 0) (a:word64) = (0w:word2) ⇒ (1 >< 0) (a + 4w) = (0w:word2)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
 Theorem aligned16_w2n:
   (3 >< 0) (a:word64) = (0w:word4) ⇒
   ∀k. 0 < k ∧ k < 16 ⇒ w2n a + k = w2n (a + n2w k)
@@ -88,36 +94,21 @@ Theorem Mem_read_1:
 Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>~-
   ([`Mem_read _ _ _ _`],
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -135,36 +126,21 @@ Theorem Mem_set_1:
 Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>~-
   ([`Mem_set _ _ _ _ _`],
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
@@ -184,36 +160,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(0 >< 0) a = 0w:word1` >>~-
   ([`Mem_read _ _ _ _`],
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -232,36 +193,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(0 >< 0) a = 0w:word1` >>~-
   ([`Mem_set _ _ _ _ _`],
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def, aligned2_w2n,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
@@ -281,36 +227,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(1 >< 0) a = 0w:word2` >>~-
   ([`Mem_read _ _ _ _`],
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -329,36 +260,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(1 >< 0) a = 0w:word2` >>~-
   ([`Mem_set _ _ _ _ _`],
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def, aligned4_w2n,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
@@ -378,36 +294,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(2 >< 0) a = 0w:word3` >>~-
   ([`Mem_read _ _ _ _`],
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
-   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -426,36 +327,21 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(2 >< 0) a = 0w:word3` >>~-
   ([`Mem_set _ _ _ _ _`],
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
@@ -479,39 +365,401 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
   ([`Mem_set _ _ _ _ _`],
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
-   SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
+   AP_TERM_TAC >>
+   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
+        arm64IsaTheory.functional_storage_def] >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   blastLib.BBLAST_TAC)
+QED
+
+(* Reading m + n bytes reads m, then n more above them. *)
+Theorem read_bytes_add:
+  ∀m n a. read_bytes ops (m + n) s a =
+          read_bytes ops m s a || read_bytes ops n s (a + n2w m) << (8 * m)
+Proof
+  Induct >> simp[arm64IsaTheory.read_bytes_def, arithmeticTheory.ADD_CLAUSES] >>
+  rpt gen_tac >>
+  `a + n2w m + 1w = a + n2w (SUC m)`
+    by (rewrite_tac[GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w,
+                    arithmeticTheory.ADD1] >> simp[]) >>
+  simp[GSYM wordsTheory.LSL_BITWISE, wordsTheory.LSL_ADD, wordsTheory.WORD_OR_ASSOC,
+       arithmeticTheory.MULT_SUC]
+QED
+
+Theorem read_bytes_16:
+  read_bytes ops 16 s a = read_bytes ops 8 s a || read_bytes ops 8 s (a + 8w) << 64
+Proof
+  rewrite_tac[SIMP_RULE arith_ss [] (Q.SPECL [`8`, `8`] read_bytes_add)]
+QED
+
+Theorem read_bytes_8:
+  read_bytes ops 8 s a = read_bytes ops 4 s a || read_bytes ops 4 s (a + 4w) << 32
+Proof
+  rewrite_tac[SIMP_RULE arith_ss [] (Q.SPECL [`4`, `4`] read_bytes_add)]
+QED
+
+(* The bytes read fill only the low bits. *)
+Theorem read_bytes_4_bound:
+  read_bytes ops 4 s a >>> 32 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
+Theorem read_bytes_8_bound:
+  read_bytes ops 8 s a >>> 64 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
+Theorem sing_value_cong[local]:
+  x = y ⇒ {(Value x, st)} = {(Value y, st)}
+Proof
+  simp[]
+QED
+
+Theorem byte_v2w[local]:
+  v2w [b ' 7; b ' 6; b ' 5; b ' 4; b ' 3; b ' 2; b ' 1; b ' 0] = (b:word8)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+(* The specification's unaligned 16-byte load, which inserts the bytes
+   into an unknown word one at a time, as arm64-hol reads them: bit by
+   bit, since bit-blasting all 128 bits at once takes too long. *)
+Theorem byte_insert_16[local]:
+  bit_field_insert 127 120 (b15:word8)
+      (bit_field_insert 119 112 (b14:word8)
+      (bit_field_insert 111 104 (b13:word8)
+      (bit_field_insert 103 96 (b12:word8)
+      (bit_field_insert 95 88 (b11:word8)
+      (bit_field_insert 87 80 (b10:word8)
+      (bit_field_insert 79 72 (b9:word8)
+      (bit_field_insert 71 64 (b8:word8)
+      (bit_field_insert 63 56 (b7:word8)
+      (bit_field_insert 55 48 (b6:word8)
+      (bit_field_insert 47 40 (b5:word8)
+      (bit_field_insert 39 32 (b4:word8)
+      (bit_field_insert 31 24 (b3:word8)
+      (bit_field_insert 23 16 (b2:word8)
+      (bit_field_insert 15 8 (b1:word8)
+      (bit_field_insert 7 0 (b0:word8)
+      ((x:word128))))))))))))))))) =
+  w2w b0 ‖ w2w b1 ≪ 8 ‖ w2w b2 ≪ 16 ‖ w2w b3 ≪ 24 ‖ w2w b4 ≪ 32 ‖ w2w b5 ≪ 40 ‖ w2w b6 ≪ 48 ‖ w2w b7 ≪ 56 ‖ w2w b8 ≪ 64 ‖ w2w b9 ≪ 72 ‖ w2w b10 ≪ 80 ‖ w2w b11 ≪ 88 ‖ w2w b12 ≪ 96 ‖ w2w b13 ≪ 104 ‖ w2w b14 ≪ 112 ‖ w2w b15 ≪ 120
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 8` >- simp[] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 24` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 40` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  Cases_on `i < 56` >- simp[] >>
+  Cases_on `i < 64` >- simp[] >>
+  Cases_on `i < 72` >- simp[] >>
+  Cases_on `i < 80` >- simp[] >>
+  Cases_on `i < 88` >- simp[] >>
+  Cases_on `i < 96` >- simp[] >>
+  Cases_on `i < 104` >- simp[] >>
+  Cases_on `i < 112` >- simp[] >>
+  Cases_on `i < 120` >- simp[] >>
+  simp[]
+QED
+
+(* Reading 16 bytes, byte by byte. *)
+Theorem read_bytes_16_bytes[local]:
+  read_bytes ops 16 s a =
+  (w2w (ops.get_byte s.mem a) : word128) ‖
+  w2w (ops.get_byte s.mem (a + 1w)) ≪ 8 ‖
+  w2w (ops.get_byte s.mem (a + 2w)) ≪ 16 ‖
+  w2w (ops.get_byte s.mem (a + 3w)) ≪ 24 ‖
+  w2w (ops.get_byte s.mem (a + 4w)) ≪ 32 ‖
+  w2w (ops.get_byte s.mem (a + 5w)) ≪ 40 ‖
+  w2w (ops.get_byte s.mem (a + 6w)) ≪ 48 ‖
+  w2w (ops.get_byte s.mem (a + 7w)) ≪ 56 ‖
+  w2w (ops.get_byte s.mem (a + 8w)) ≪ 64 ‖
+  w2w (ops.get_byte s.mem (a + 9w)) ≪ 72 ‖
+  w2w (ops.get_byte s.mem (a + 10w)) ≪ 80 ‖
+  w2w (ops.get_byte s.mem (a + 11w)) ≪ 88 ‖
+  w2w (ops.get_byte s.mem (a + 12w)) ≪ 96 ‖
+  w2w (ops.get_byte s.mem (a + 13w)) ≪ 104 ‖
+  w2w (ops.get_byte s.mem (a + 14w)) ≪ 112 ‖
+  w2w (ops.get_byte s.mem (a + 15w)) ≪ 120
+Proof
+  simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+    [numLib.SUC_RULE arm64IsaTheory.read_bytes_def, GSYM wordsTheory.LSL_BITWISE,
+     wordsTheory.LSL_ADD, GSYM wordsTheory.WORD_OR_ASSOC, wordsTheory.ZERO_SHIFT,
+     wordsTheory.WORD_OR_CLAUSES, GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w]
+QED
+
+Theorem functional_storage_get_byte[local]:
+  functional_storage.get_byte m a = m a
+Proof
+  simp[arm64IsaTheory.functional_storage_def]
+QED
+
+(* A byte the specification's unaligned load inserts into its result, as
+   bit_field_insert, which rewrites to word operations. *)
+val BYTE_INSERT_CONV =
+  RATOR_CONV (REWR_CONV (GSYM (SPEC_ALL wordsTheory.bit_field_insert_def)))
+
+Theorem byte_v2w_w2w[local]:
+  v2w [b ' 7; b ' 6; b ' 5; b ' 4; b ' 3; b ' 2; b ' 1; b ' 0] = (w2w (b:word8) : word128)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+(* v2w of a list of the bits of bytes, as the bytes shifted into place. *)
+fun V2W_BYTES_CONV t =
+  let
+    val (l, ty) = listSyntax.dest_list (rand t)
+  in
+    if length l = 8 then REWR_CONV byte_v2w_w2w t
+    else
+      let
+        val app = listSyntax.mk_append (listSyntax.mk_list (List.take (l, 8), ty),
+                                        listSyntax.mk_list (List.drop (l, 8), ty))
+        val eq = SYM (listLib.APPEND_CONV app)
+      in
+        (RAND_CONV (K eq) THENC REWR_CONV bitstringTheory.v2w_append THENC
+         RATOR_CONV (RAND_CONV (RAND_CONV listLib.LENGTH_CONV THENC
+                                RATOR_CONV (RAND_CONV (REWR_CONV byte_v2w_w2w)))) THENC
+         RAND_CONV V2W_BYTES_CONV) t
+      end
+  end
+
+Theorem Mem_read_16:
+  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  Mem_read a 16 acc asl =
+    {(Value (w2w (read_bytes functional_storage 16 s a) : word128), asl)}
+Proof
+  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
+  (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
+  ([`Mem_read _ _ _ _`],
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   irule sing_value_cong >>
+   CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
+   rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
+               read_bytes_16_bytes, functional_storage_get_byte] >>
+   CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.WORD_ADD_0,
+      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+QED
+
+(* The specification's pair transfers, as one access of both registers. *)
+
+Theorem Mem_read_pair_8:
+  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  Mem_read__1 a 8 acc T asl =
+    {(Value (w2w (read_bytes functional_storage 8 s a) : word64), asl)}
+Proof
+  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
+  (Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC]) >>~-
+  ([`Mem_read__1 _ _ _ _ _`],
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
+        arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
+   blastLib.BBLAST_TAC)
+QED
+
+Theorem Mem_read_pair_16:
+  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  Mem_read__1 a 16 acc T asl =
+    {(Value (w2w (read_bytes functional_storage 16 s a) : word128), asl)}
+Proof
+  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
+  (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
+  ([`Mem_read__1 _ _ _ _ _`],
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+   irule sing_value_cong >>
+   CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
+   rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
+               read_bytes_16_bytes, functional_storage_get_byte] >>
+   CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.WORD_ADD_0,
+      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+QED
+
+Theorem Mem_set_pair_8:
+  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  ∃tags.
+    Mem_set__1 a 8 acc T (v : word64) asl =
+      {(Value (),
+         asl with <| memstate :=
+                       asl_mem (write_bytes functional_storage 8 a (w2w v) s).mem;
+                     tagstate := tags |>)}
+Proof
+  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
+  (Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC]) >>~-
+  ([`Mem_set__1 _ _ _ _ _ _`],
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   simp[sail2_state_monadTheory.sequential_state_component_equality,
+        listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
+        aligned4_w2n, aligned4_add4, integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
+   AP_TERM_TAC >>
+   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
+        arm64IsaTheory.functional_storage_def] >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   blastLib.BBLAST_TAC)
+QED
+
+Theorem Mem_set_pair_16:
+  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  ∃tags.
+    Mem_set__1 a 16 acc T (v : word128) asl =
+      {(Value (),
+         asl with <| memstate :=
+                       asl_mem (write_bytes functional_storage 16 a (w2w v) s).mem;
+                     tagstate := tags |>)}
+Proof
+  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
+  (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
+  ([`Mem_set__1 _ _ _ _ _ _`],
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   simp[sail2_state_monadTheory.sequential_state_component_equality,
+        listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
+        aligned4_w2n, aligned4_add4, integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
    AP_TERM_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
         arm64IsaTheory.functional_storage_def] >>
@@ -537,6 +785,12 @@ Proof
   rw[arm64IsaTheory.load_extend_def, arm64IsaTheory.low_mask_def,
      numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >>
   rpt (pop_assum mp_tac) >> blastLib.BBLAST_TAC
+QED
+
+Theorem load_extend_0:
+  load_extend 0w bytes v = w2w v
+Proof
+  simp[arm64IsaTheory.load_extend_def]
 QED
 
 (* The specification's integer_subrange of a register number, which

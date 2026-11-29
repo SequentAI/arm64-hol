@@ -270,6 +270,14 @@ in
        aslLemmasTheory.w2n_lt_word_lo, aslLemmasTheory.word_lo_w2n,
        aslLemmasTheory.int_sub_lt_0, aslLemmasTheory.w2n_eq_n2w,
        integer_wordTheory.i2w_pos])
+  (* A bit of a word no fact mentions (of a stored register or a byte of
+     memory, say) cannot be decided; bit-blasting would only search. *)
+  fun free_bit facts t =
+    fcpSyntax.is_fcp_index t andalso
+    let val w = fst (fcpSyntax.dest_fcp_index t)
+    in not (wordsSyntax.is_word_literal w) andalso
+       not (List.exists (fn th => can (find_term (aconv w)) (concl th)) facts)
+    end
   fun decide facts g =
     let
       (* Facts fix registers or their bits to values (the feature register,
@@ -285,17 +293,8 @@ in
         (not (is_eq (concl th)) orelse
          wordsSyntax.is_word_type (type_of (lhs (concl th))))
       val word_facts = List.filter is_word_fact facts
-      val hyp = list_mk_conj (map concl word_facts)
-      val facts_th = LIST_CONJ word_facts
       fun is_bool_lit t = aconv t T orelse aconv t F
-      (* A bit of a word no fact mentions (of a stored register, say)
-         cannot be decided; bit-blasting would only search. *)
-      fun free_bit t =
-        fcpSyntax.is_fcp_index t andalso
-        let val w = fst (fcpSyntax.dest_fcp_index t)
-        in not (wordsSyntax.is_word_literal w) andalso
-           not (List.exists (fn th => can (find_term (aconv w)) (concl th)) facts)
-        end
+      val free_bit = free_bit facts
       (* Fields of the encoding first, so that a guard on one (Rn = 31, say)
          is the fact about it (n ≠ 31w) that rewriting settles. *)
       val pre =
@@ -309,9 +308,21 @@ in
       fun prove_alone t = SOME (blastLib.BBLAST_PROVE t)
                           handle HOL_ERR _ => NONE | UNCHANGED => NONE
                                | HolSatLib.SAT_cex _ => NONE
-      fun prove t = SOME (MP (blastLib.BBLAST_PROVE (mk_imp (hyp, t))) facts_th)
-                    handle HOL_ERR _ => NONE | UNCHANGED => NONE
-                         | HolSatLib.SAT_cex _ => NONE
+      (* Only the facts about the guard's variables: bit-blasting the rest
+         costs time and cannot help. *)
+      fun prove t =
+        let
+          val vs = free_vars t
+          val fs = List.filter
+                     (fn th => List.exists (fn v => tmem v vs) (free_vars (concl th)))
+                     word_facts
+        in
+          if null fs then NONE
+          else SOME (MP (blastLib.BBLAST_PROVE (mk_imp (list_mk_conj (map concl fs), t)))
+                        (LIST_CONJ fs))
+        end
+        handle HOL_ERR _ => NONE | UNCHANGED => NONE
+             | HolSatLib.SAT_cex _ => NONE
       fun first [] = NONE
         | first (f :: fs) = case f () of NONE => first fs | r => r
     in
@@ -326,62 +337,113 @@ in
     end
     handle HOL_ERR _ => NONE
 
-  (* Evaluates an execution of the specification on a state, deciding each
-     conditional it gets stuck on from the facts, and, where none can be
+  (* Guards decided, and those found undecidable, from given facts, kept
+     across evaluations (each step of a proof, and each case of a proof
+     split into cases, evaluates on with mostly the same facts): by
+     facts ⇒ guard, for the facts about the guard's variables, the only
+     ones deciding it uses. *)
+  val decided_memo = ref (Redblackmap.mkDict Term.compare : (term, thm) Redblackmap.dict)
+  val undecided_memo = ref (HOLset.empty Term.compare)
+  (* How many guards a round of evaluation tries to decide that have not
+     been tried before: a fixed amount of work, as each can take a
+     bit-blast. *)
+  val guards_per_round = ref 4
+  (* How many such guards a slice of evaluation tries in all: with a
+     bit-blast each, most of a slice's work. *)
+  val guards_per_slice = ref 2
+  (* Evaluates an execution of the specification on a state, deciding the
+     conditionals it gets stuck on from the facts, and, where none can be
      decided, rewriting with the equations rws (the state's memory and PC
-     as arm64-hol's, say) and evaluating on. *)
-  fun exec_with deadline facts rws tm =
+     as arm64-hol's, say) and evaluating on: for at most the given number
+     of rounds, or until stuck. Each round is a fixed amount of work, so
+     that a proof replays the same on every machine. *)
+  fun exec_with rounds facts rws tm =
     let
       val t0 = Time.now ()
-      fun out_of_time () =
-        case deadline of NONE => false | SOME d => Time.> (Time.now (), d)
       fun stamp () = Real.fmt (StringCvt.FIX (SOME 3)) (Time.toReal (Time.- (Time.now (), t0)))
       val globals = free_varsl (tm :: map concl (facts @ rws))
       fun closed g = List.all (fn v => tmem v globals) (free_vars g)
       (* The guards evaluation is stuck on: those of conditionals outside
-         any binder (the code under a binder has not been reached yet). *)
+         any binder (the code under a binder has not been reached yet),
+         but for bits nothing can decide (those of a loaded byte). *)
       fun guards t =
         if is_cond t then
           let val (g, _, _) = dest_cond t
-          in (if closed g then [g] else []) @ guards g end
+          in (if closed g andalso not (free_bit facts g) then [g] else []) @ guards g end
         else if is_comb t then guards (rator t) @ guards (rand t)
         else []
-      (* Guards that could not be decided stay so: the facts do not change. *)
-      val undecided = ref (HOLset.empty Term.compare)
+      val fact_vars = map (fn th => (concl th, free_vars (concl th))) facts
+      fun key g =
+        let val vs = free_vars g
+            val fs = List.filter (fn (_, fvs) => null fvs orelse List.exists (fn v => tmem v vs) fvs)
+                       fact_vars
+        in mk_imp (list_mk_conj (map fst fs) handle HOL_ERR _ => T, g) end
+      (* A decision made under other assumptions with the same facts
+         holds here only if it rests on assumptions made here too. *)
+      val asms = List.foldl (fn (th, s) => HOLset.addList (s, hyp th)) empty_tmset facts
+      fun memo_decision k =
+        case Redblackmap.peek (!decided_memo, k) of
+          SOME d => if HOLset.isSubset (hypset d, asms) then SOME d else NONE
+        | NONE => NONE
+      fun tried g = HOLset.member (!undecided_memo, key g)
+      val left = ref (case rounds of NONE => valOf Int.maxInt | SOME _ => !guards_per_slice)
       fun decide_new g =
-        if HOLset.member (!undecided, g) then NONE
-        else (if !trace then print (stamp () ^ " EXEC deciding " ^ term_to_string g ^ "\n") else ();
-              decide facts g) |> (fn r => case r of
-               NONE => (undecided := HOLset.add (!undecided, g);
-                        if !trace then print (stamp () ^ " EXEC undecided " ^ term_to_string g ^ "\n") else ();
+        let val k = key g in
+          case memo_decision k of
+            SOME d => SOME d
+          | NONE =>
+            (left := !left - 1;
+             if !trace then print (stamp () ^ " EXEC deciding " ^ term_to_string g ^ "\n") else ();
+             case decide facts g of
+               NONE => (undecided_memo := HOLset.add (!undecided_memo, k);
+                        if !trace then print (stamp () ^ " EXEC undecided " ^ term_to_string g ^ "\n")
+                        else ();
                         NONE)
-             | d => d)
-      fun loop th =
-        if out_of_time () then th else
+             | SOME d => (decided_memo := Redblackmap.insert (!decided_memo, k, d); SOME d))
+        end
+      (* The decisions of up to guards_per_round untried guards, and whether
+         untried guards remain. *)
+      fun decide_some gs =
+        let
+          fun go 0 gs ds = (ds, List.exists (not o tried) gs)
+            | go _ [] ds = (ds, false)
+            | go k (g :: gs) ds =
+                if tried g then go k gs ds
+                else case memo_decision (key g) of
+                       SOME d => go k gs (d :: ds)
+                     | NONE =>
+                       case decide_new g of
+                         NONE => go (k - 1) gs ds
+                       | SOME d => go (k - 1) gs (d :: ds)
+        in
+          go (Int.min (!guards_per_round, !left)) gs []
+        end
+      fun out_of_rounds n = case rounds of NONE => false | SOME r => n >= r
+      fun loop n th =
+        if out_of_rounds n then th else
         case total (CONV_RULE (RAND_CONV (QCHANGED_CONV (PURE_REWRITE_CONV rws)))) th of
           SOME th' =>
             (if !trace then
                print (stamp () ^ " EXEC rewriting; size " ^
                       Int.toString (term_size (rhs (concl th))) ^ "\n")
              else ();
-             loop (CONV_RULE (RAND_CONV (QCONV EXEC)) th'))
+             loop (n + 1) (CONV_RULE (RAND_CONV (QCONV EXEC)) th'))
         | NONE =>
-        (* Every guard evaluation is stuck on that can be decided, at once:
-           each round evaluates the whole term again. *)
-        case List.mapPartial decide_new
-               (HOLset.listItems (HOLset.addList (HOLset.empty Term.compare,
-                                                  guards (rhs (concl th))))) of
-          [] => th
-        | ds =>
+        (* The guards evaluation is stuck on that can be decided, a few at
+           a time: each round evaluates the whole term again. *)
+        case decide_some (HOLset.listItems (HOLset.addList (HOLset.empty Term.compare,
+                                                            guards (rhs (concl th))))) of
+          ([], more) => if more andalso !left > 0 then loop (n + 1) th else th
+        | (ds, _) =>
             (if !trace then
                List.app (fn d => print (stamp () ^ " EXEC decided " ^ term_to_string (lhs (concl d)) ^
                                         " = " ^ term_to_string (rhs (concl d)) ^ "\n")) ds
              else ();
              case total (CONV_RULE (RAND_CONV (QCONV (PURE_REWRITE_CONV ds THENC EXEC)))) th of
-               SOME th' => if aconv (rhs (concl th')) (rhs (concl th)) then th else loop th'
+               SOME th' => if aconv (rhs (concl th')) (rhs (concl th)) then th else loop (n + 1) th'
              | NONE => th)
     in
-      loop (QCONV EXEC tm)
+      loop 0 (QCONV EXEC tm)
     end
   fun EXEC_WITH_RW facts rws tm = exec_with NONE facts rws tm
   fun EXEC_WITH facts tm = EXEC_WITH_RW facts [] tm
@@ -428,14 +490,16 @@ in
     in
       PURE_ONCE_REWRITE_TAC [th] (asms, g)
     end
-  (* One slice of evaluation of a subterm of the goal: about slice seconds of
-     it, so that each proof step stays well within the tactic timeout; a
-     proof gives as many such steps as the evaluation takes. Once the term
-     is a single outcome, a slice does nothing. *)
-  val slice = ref 0.6
+  (* One slice of evaluation of a subterm of the goal: rounds_per_step
+     rounds of it, so that each proof step stays well within the tactic
+     timeout; a proof gives as many such steps as the evaluation takes.
+     Once the term is a single outcome with no conditional left in it
+     to decide (one in the value read, say), a slice does nothing. *)
+  val rounds_per_step = ref 4
   fun is_value_singleton t =
     pred_setSyntax.is_insert t andalso pred_setSyntax.is_empty (rand t) andalso
-    can (match_term ``Value v``) (fst (pairSyntax.dest_pair (rand (rator t))))
+    can (match_term ``Value v``) (fst (pairSyntax.dest_pair (rand (rator t)))) andalso
+    not (can (find_term is_cond) t)
     handle HOL_ERR _ => false
   fun exec_step_tac select : tactic = fn (asms, g) =>
     let
@@ -444,14 +508,14 @@ in
       if is_value_singleton t then ALL_TAC (asms, g)
       else
         let
-          val deadline = Time.+ (Time.now (), Time.fromReal (!slice))
+          val t1 = Time.now ()
           val (fs, eqs) = (List.concat ## List.concat)
                             (ListPair.unzip (map (assum_facts o ASSUME) asms))
-          val t1 = Time.now ()
-          val th = exec_with (SOME deadline) fs eqs t
+          val t2 = Time.now ()
+          val th = exec_with (SOME (!rounds_per_step)) fs eqs t
           val () = if !trace then
-                     print ("STEP facts " ^ Time.toString (Time.- (t1, Time.- (deadline, Time.fromReal (!slice)))) ^
-                            " exec " ^ Time.toString (Time.- (Time.now (), t1)) ^ "\n")
+                     print ("STEP facts " ^ Time.toString (Time.- (t2, t1)) ^
+                            " exec " ^ Time.toString (Time.- (Time.now (), t2)) ^ "\n")
                    else ()
         in
           if aconv (rhs (concl th)) t then ALL_TAC (asms, g)

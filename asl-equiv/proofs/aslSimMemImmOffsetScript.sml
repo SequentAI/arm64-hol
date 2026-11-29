@@ -20,15 +20,16 @@ val single_defs =
 
 val close_defs =
   [wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS, wordsTheory.EXTRACT_ALL_BITS,
-   load_extend_read, arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
-   arm64IsaTheory.writes_back_def, write_bytes_fields]
+   load_extend_read, load_extend_0, arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
+   arm64IsaTheory.writes_back_def, write_bytes_fields, integer_wordTheory.i2w_pos]
 
 val store_defs =
-  [numLib.SUC_RULE arm64IsaTheory.write_bytes_def, arm64IsaTheory.functional_storage_def]
+  [numLib.SUC_RULE arm64IsaTheory.write_bytes_def, arm64IsaTheory.functional_storage_def,
+   integer_wordTheory.i2w_pos]
 
 val load_defs =
   [numLib.SUC_RULE arm64IsaTheory.read_bytes_def, arm64IsaTheory.functional_storage_def,
-   arm64IsaTheory.low_mask_def]
+   arm64IsaTheory.low_mask_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_imm_offset_store:
   asl_sim (MemImm F 0w size t n (Unscaled Offset imm))
@@ -40,9 +41,21 @@ Proof
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    TRY (qpat_x_assum `_ = Next _`
           (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -75,9 +88,21 @@ Proof
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    TRY (qpat_x_assum `_ = Next _`
           (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -109,9 +134,21 @@ Proof
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    TRY (qpat_x_assum `_ = Next _`
           (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -143,9 +180,21 @@ Proof
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    TRY (qpat_x_assum `_ = Next _`
           (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
