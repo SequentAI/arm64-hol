@@ -10,6 +10,22 @@ struct
 open HolKernel boolLib bossLib
 open armv9_p32Theory arm64AslTheory aslLemmasTheory
 
+(* After the evaluation of an instruction: the definitions relating the two
+   states, and arm64-hol's for the instruction's effect. *)
+val rel_simps = [
+  state_rel_def, arm64_asl_ok_def, arm64_asl_config_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
+  armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+  armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
+  armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
+  armv9_typesTheory.CPACR_EL1_ref_def, armv9_typesTheory.CPTR_EL2_ref_def, armv9_typesTheory.CPTR_EL3_ref_def,
+  armv9_typesTheory.TCR_EL1_ref_def, armv9_typesTheory.EDSCR_ref_def,
+  armv9_typesTheory.SCR_EL3_ref_def, armv9_typesTheory.MPAM3_EL3_ref_def,
+  armv9_typesTheory.MPAM2_EL2_ref_def, armv9_typesTheory.SPESampleInFlight_ref_def,
+  arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+  arm64IsaTheory.base_reg_def, arm64IsaTheory.advance_def,
+  arm64IsaTheory.functional_storage_def, combinTheory.APPLY_UPDATE_THM,
+  word5_eq_n2w, wordsTheory.EXTRACT_ALL_BITS, low_word32, flags_word_bits]
+
 (* Word equalities left by evaluation recur many times per instruction, so
    their bit-blasting results, failures included, are remembered. *)
 val eq_trace = ref false
@@ -135,7 +151,10 @@ in
     List.foldl (fn (thy, c) => add_defs thy c) (computeLib.copy cmp)
       (List.filter (fn t => t <> "armv9_types") model_thys)
     |> (fn c => computeLib.set_skip c boolSyntax.conditional (SOME 1))
-  val EXEC = computeLib.WEAK_CBV_CONV exec_cmp
+  (* The compset evaluation uses: exec_cmp, or a variant of it a theory
+     sets (one leaving some definitions out, say). *)
+  val exec_compset = ref exec_cmp
+  fun EXEC t = computeLib.WEAK_CBV_CONV (!exec_compset) t
 
   (* Evaluates a definition about the specification's state with every
      definition of the specification, splitting it into its conjuncts. *)
@@ -175,7 +194,8 @@ in
        integerTheory.INT_LE, integerTheory.INT_INJ, aslLemmasTheory.w2n_le_word_ls,
        aslLemmasTheory.w2n_lt_31, aslLemmasTheory.w2n_lt_64, aslLemmasTheory.w2n_add_lt_64,
        aslLemmasTheory.w2n_lt_word_lo, aslLemmasTheory.word_lo_w2n,
-       aslLemmasTheory.int_sub_lt_0, aslLemmasTheory.w2n_eq_n2w])
+       aslLemmasTheory.int_sub_lt_0, aslLemmasTheory.w2n_eq_n2w,
+       integer_wordTheory.i2w_pos])
   fun decide facts g =
     let
       (* Facts fix registers or their bits to values (the feature register,
@@ -321,6 +341,9 @@ in
               let val fs = rel_facts th in (fs, List.filter (is_eq o concl) fs) end
             else ([th], if is_eq (concl th) then [th] else [])
       in facts_memo := Redblackmap.insert (!facts_memo, concl th, r); r end
+  (* The configuration's facts, which every proof uses, computed once here
+     rather than within a proof step. *)
+  val _ = assum_facts (ASSUME ``arm64_asl_ok (asl:regstate sequential_state)``)
   (* Evaluates the first subterm of the goal matching pat, with the
      assumptions as facts and rewrites, and the extra rewrites rws. *)
   fun EXEC_AT_TAC pat rws : tactic = fn (asms, g) =>
