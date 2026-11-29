@@ -912,7 +912,8 @@ Proof
 QED
 
 Theorem move_wide_insert_word[local]:
-  update_subrange_vec_dec (x : α word) (pos + 15) pos (imm : word16) =
+  sail2_operators_mwords$update_subrange_vec_dec
+    (x : α word) ((pos : int) + 15) pos (imm : word16) =
     let lo = nat_of_int pos in
     let hi = nat_of_int (pos + 15) in
     let mask = (hi '' lo) (-1w : α word) in
