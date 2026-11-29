@@ -848,6 +848,13 @@ Proof
   simp[wordsTheory.word_bit_def]
 QED
 
+Theorem word6_index_bounds:
+  w2n (k : word6) < 64 ∧ (¬word_bit 5 k ⇒ w2n k < 32)
+Proof
+  conj_tac >- (mp_tac (INST_TYPE [alpha |-> ``:6``] wordsTheory.w2n_lt) >> simp[]) >>
+  simp[w2n_lt_word_lo] >> blastLib.BBLAST_TAC
+QED
+
 Theorem ror_nonnegative:
   ROR (x : α word) (&n) = x #>> n
 Proof
@@ -899,7 +906,9 @@ Theorem int_of_nat_of_int[local]:
   (&(nat_of_int p) : int) = if p < 0 then 0 else p
 Proof
   Cases_on `p < 0` >> simp[sail2_valuesTheory.nat_of_int_def] >>
-  `0 ≤ p` by intLib.ARITH_TAC >> simp[]
+  `0 ≤ p` by intLib.ARITH_TAC >>
+  `ABS p = p` by simp[integerTheory.INT_ABS_EQ_ID] >>
+  simp[integerTheory.INT_OF_NUM]
 QED
 
 Theorem move_wide_insert_word[local]:

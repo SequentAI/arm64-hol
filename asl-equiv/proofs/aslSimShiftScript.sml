@@ -52,5 +52,5 @@ Proof
        word_ror_alt, arithmeticTheory.MOD_MOD] >>
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >>
    CONV_TAC (TRY_CONV (LHS_CONV (RAND_CONV (REWR_CONV wordsTheory.WORD_OR_COMM)))) >>
-   TRY (blastLib.BBLAST_TAC))
+   blastLib.BBLAST_TAC)
 QED

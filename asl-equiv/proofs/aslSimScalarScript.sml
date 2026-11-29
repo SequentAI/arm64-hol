@@ -275,13 +275,6 @@ Proof
   conj_tac >- blastLib.BBLAST_TAC >> blastLib.BBLAST_TAC
 QED
 
-Theorem test_branch_bound[local]:
-  w2n (b : word6) < 64 ∧ (¬word_bit 5 b ⇒ w2n b < 32)
-Proof
-  conj_tac >- (mp_tac (INST_TYPE [alpha |-> ``:6``] wordsTheory.w2n_lt) >> simp[]) >>
-  simp[w2n_lt_word_lo] >> blastLib.BBLAST_TAC
-QED
-
 Theorem test_branch_access[local]:
   ∀n p. n < p ⇒
   nat_of_int (&p - 1 - &n) = p - 1 - n ∧
@@ -303,7 +296,7 @@ Theorem test_branch_abs[local]:
 Proof
   mp_tac (Q.SPECL [`w2n (b : word6)`, `32`] test_branch_access) >>
   mp_tac (Q.SPECL [`w2n (b : word6)`, `64`] test_branch_access) >>
-  simp[test_branch_bound]
+  simp[word6_index_bounds]
 QED
 
 Theorem test_branch_read[local]:
@@ -312,7 +305,7 @@ Theorem test_branch_read[local]:
    ((w2w x : word32) ' (w2n b) ⇔ word_bit (w2n b) x))
 Proof
   `((63 >< 0) x : word64) = x` by blastLib.BBLAST_TAC >>
-  `w2n b ≤ 63` by (mp_tac test_branch_bound >> decide_tac) >>
+  `w2n b ≤ 63` by (mp_tac word6_index_bounds >> decide_tac) >>
   simp[wordsTheory.w2w, wordsTheory.word_bit_def] >>
   rpt strip_tac >> simp[]
 QED
@@ -321,7 +314,7 @@ Theorem test_branch_zero[local]:
   (∀b : word6. ¬((0w : word64) ' (w2n b))) ∧
   (∀b : word6. w2n b < 32 ⇒ ¬((0w : word32) ' (w2n b)))
 Proof
-  simp[wordsTheory.word_0, fcpTheory.FCP_BETA, test_branch_bound]
+  simp[wordsTheory.word_0, fcpTheory.FCP_BETA, word6_index_bounds]
 QED
 
 Theorem test_branch_bit[local]:
@@ -364,7 +357,7 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV THENC
             DEPTH_CONV TEST_BRANCH_FIELDS_CONV) >>
-   ASM_SIMP_TAC bool_ss [low_word32, word1_flag, test_branch_index, test_branch_bound,
+   ASM_SIMP_TAC bool_ss [low_word32, word1_flag, test_branch_index, word6_index_bounds,
                          test_branch_access, test_branch_abs, test_branch_bit, test_branch_zero,
                          test_branch_read, LET_THM, combinTheory.I_THM, integerTheory.INT_LT,
                          optionTheory.OPTION_MAP_DEF, optionTheory.option_case_def,
