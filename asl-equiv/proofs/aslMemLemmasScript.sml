@@ -417,6 +417,18 @@ Proof
 QED
 
 (* The bytes read fill only the low bits. *)
+Theorem read_bytes_1_bound:
+  read_bytes ops 1 s a >>> 8 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
+Theorem read_bytes_2_bound:
+  read_bytes ops 2 s a >>> 16 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
 Theorem read_bytes_4_bound:
   read_bytes ops 4 s a >>> 32 = 0w
 Proof
@@ -793,6 +805,31 @@ Theorem vreg_index:
 Proof
   strip_tac >> reverse conj_tac >- intLib.ARITH_TAC >>
   `31 − &k = &(31 − k) : int` by simp[integerTheory.INT_SUB] >> simp[]
+QED
+
+(* A vector register's low 128 bits after a write of its low k + 1 bits
+   that zeroes the bits above them up to 128 (by the mask m). *)
+Theorem vreg_write_low:
+  k < 128 ∧ (127 >< SUC k) (m : 2048 word) = 0w : word128 ⇒
+  (w2w (word_modify (λi. COND (i ≤ k) (b ' i)) (m && z)) : word128) =
+  (k -- 0) (w2w (b : 2048 word))
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.w2w, wordsTheory.word_modify_def,
+                           wordsTheory.word_and_def, wordsTheory.word_bits_def] >>
+  `i < 2048` by simp[] >> simp[fcpTheory.FCP_BETA, wordsTheory.w2w] >>
+  Cases_on `i ≤ k` >> simp[] >>
+  qpat_x_assum `_ = 0w` mp_tac >>
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+                           wordsTheory.w2w] >>
+  first_x_assum (qspec_then `i − SUC k` mp_tac) >> simp[fcpTheory.FCP_BETA, wordsTheory.word_0]
+QED
+
+(* A vector write reads the register it writes: the second update wins. *)
+Theorem LUPDATE_LUPDATE_same:
+  LUPDATE a n (LUPDATE b n l) = LUPDATE a n l
+Proof
+  rw[listTheory.LIST_EQ_REWRITE, listTheory.EL_LUPDATE] >> rw[]
 QED
 
 (* The index of Num_ABS_31_w2n, as simp leaves it when it reaches it

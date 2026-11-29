@@ -179,7 +179,9 @@ val READ_BOUNDS_TAC : tactic = fn (asms, g) =>
           else
             let
               val th = case total numSyntax.int_of_term k of
-                         SOME 4 => SOME read_bytes_4_bound
+                         SOME 1 => SOME read_bytes_1_bound
+                       | SOME 2 => SOME read_bytes_2_bound
+                       | SOME 4 => SOME read_bytes_4_bound
                        | SOME 8 => SOME read_bytes_8_bound
                        | _ => NONE
             in
@@ -194,6 +196,11 @@ val READ_BOUNDS_TAC : tactic = fn (asms, g) =>
   in
     MAP_EVERY (mp_tac o valOf o bound) reads (asms, g)
   end
+
+(* Rewrites with vreg_write_low where its mask is a literal. *)
+val VREG_WRITE_CONV : conv = fn t =>
+  let val th = PART_MATCH (lhs o rand) vreg_write_low t
+  in MP th (EQT_ELIM (EVAL (fst (dest_imp (concl th))))) end
 
 (* A memory's byte updates (a =+ b) in order of their addresses' offsets
    from a common base, highest outermost: so that a store's bytes as the
