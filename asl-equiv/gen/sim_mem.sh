@@ -10,6 +10,7 @@ gen aslSimMemImmPost $G/sim_mem.py aslSimMemImmPost "Unscaled PostIndex" post ",
 gen aslSimMemImmUnpriv $G/sim_mem.py aslSimMemImmUnpriv "Unscaled Unprivileged" unpriv ", unprivileged"
 for e in 2 3 6 7; do gen aslSimMemRegExt$e $G/sim_mem.py reg aslSimMemRegExt$e $e ""; done
 gen aslSimMemLiteral $G/sim_mem.py lit aslSimMemLiteral
+gen aslSimMemSimdLiteral $G/sim_mem.py simd_lit aslSimMemSimdLiteral
 gen aslSimMemPairOffset $G/sim_mem_pair.py aslSimMemPairOffset Offset offset ", signed offset"
 gen aslSimMemPairPre $G/sim_mem_pair.py aslSimMemPairPre PreIndex pre ", pre-indexed"
 gen aslSimMemPairPost $G/sim_mem_pair.py aslSimMemPairPost PostIndex post ", post-indexed"
@@ -31,6 +32,10 @@ gen aslSimMemSimdPairOffset $G/sim_mem_pair.py "simd" "aslSimMemSimdPairOffset" 
 gen aslSimMemSimdPairPre $G/sim_mem_pair.py "simd" "aslSimMemSimdPairPre" "PreIndex" "pre" ", pre-indexed"
 gen aslSimMemSimdPairPost $G/sim_mem_pair.py "simd" "aslSimMemSimdPairPost" "PostIndex" "post" ", post-indexed"
 gen aslSimMemSimdPairNonTemporal $G/sim_mem_pair.py "simd" "aslSimMemSimdPairNonTemporal" "NonTemporal" "nontemporal" ", non-temporal"
+gen aslSimMemSimdPairLoadOffset $G/sim_mem_pair.py simd_load aslSimMemSimdPairLoadOffset Offset offset ", signed offset"
+gen aslSimMemSimdPairLoadPre $G/sim_mem_pair.py simd_load aslSimMemSimdPairLoadPre PreIndex pre ", pre-indexed"
+gen aslSimMemSimdPairLoadPost $G/sim_mem_pair.py simd_load aslSimMemSimdPairLoadPost PostIndex post ", post-indexed"
+gen aslSimMemSimdPairLoadNonTemporal $G/sim_mem_pair.py simd_load aslSimMemSimdPairLoadNonTemporal NonTemporal nontemporal ", non-temporal"
 gen aslSimMemMultiSt4 $G/sim_mem_struct.py multi aslSimMemMultiSt4 0 st4 " of four-element structures (ST4)"
 gen aslSimMemMultiSt3 $G/sim_mem_struct.py multi aslSimMemMultiSt3 4 st3 " of three-element structures (ST3)"
 gen aslSimMemMultiSt2 $G/sim_mem_struct.py multi aslSimMemMultiSt2 8 st2 " of two-element structures (ST2)"

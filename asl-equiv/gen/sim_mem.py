@@ -190,8 +190,24 @@ Theorem asl_sim_simd_reg_ext{ext}_{SIMD_LOAD_NAME[opc]}:
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))
 
+SIMD_LIT_NAME = {0: "s", 1: "d", 2: "q"}
+
+def main_simd_lit(thy):
+    out = [HEADER.format(thy=thy, what="").replace(
+        "single general-register loads and stores with an\n   immediate offset",
+        "SIMD&FP literal loads").replace("val load_defs", SIMD_DEFS + "val load_defs")]
+    for opc in range(3):
+        out.append(f"""
+Theorem asl_sim_simd_literal_{SIMD_LIT_NAME[opc]}:
+  asl_sim (LoadLiteral T {opc}w t imm)
+""" + proof(SIMD_LOAD_SPLIT, False, "single_defs", "ALL_TAC >>~-",
+            load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
+    sys.stdout.write("".join(out))
+
 if __name__ == "__main__":
-    if sys.argv[1] == "simd_load":
+    if sys.argv[1] == "simd_lit":
+        main_simd_lit(*sys.argv[2:])
+    elif sys.argv[1] == "simd_load":
         main_simd_load(*sys.argv[2:])
     elif sys.argv[1] == "simd_reg_load":
         main_simd_reg_load(*sys.argv[2:])

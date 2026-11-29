@@ -807,12 +807,13 @@ Proof
   `31 − &k = &(31 − k) : int` by simp[integerTheory.INT_SUB] >> simp[]
 QED
 
-(* A vector register's low 128 bits after a write of its low k + 1 bits
-   that zeroes the bits above them up to 128 (by the mask m). *)
+(* A vector register's low 128 bits after a write of its low k + 1 bits,
+   from a value b of at least k + 1 bits, that zeroes the bits above them up
+   to 128 (by the mask m). *)
 Theorem vreg_write_low:
-  k < 128 ∧ (127 >< SUC k) (m : 2048 word) = 0w : word128 ⇒
-  (w2w (word_modify (λi. COND (i ≤ k) (b ' i)) (m && z)) : word128) =
-  (k -- 0) (w2w (b : 2048 word))
+  k < 128 ∧ k < dimindex(:'a) ∧ (127 >< SUC k) (m : 2048 word) = 0w : word128 ⇒
+  (w2w (word_modify (λi. COND (i ≤ k) ((b : 'a word) ' i)) (m && z)) : word128) =
+  (k -- 0) (w2w b)
 Proof
   strip_tac >>
   srw_tac [fcpLib.FCP_ss] [wordsTheory.w2w, wordsTheory.word_modify_def,
