@@ -70,6 +70,24 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
+Theorem word1_flag:
+  ((n2w (l2n 2 (bitify [] [b])) : word1) = 1w ⇔ b) ∧
+  ((v2w [b] : word1) = 1w ⇔ b)
+Proof
+  Cases_on `b` >> EVAL_TAC
+QED
+
+Theorem condition_holds_flags:
+  condition_holds cond
+    ((n2w (l2n 2 (bitify [] [FST flags])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND flags)])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND (SND flags))])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [SND (SND (SND flags))])) : word1) = 1w) ⇔
+  condition_holds cond flags
+Proof
+  PairCases_on `flags` >> simp[word1_flag]
+QED
+
 Theorem vec_of_bits_msb:
   vec_of_bits [access_vec_dec (w:α word) (&dimindex(:α) - 1)] : 1 word =
   v2w [word_msb w]

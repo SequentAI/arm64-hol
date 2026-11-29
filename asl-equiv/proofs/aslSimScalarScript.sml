@@ -128,24 +128,6 @@ Proof
    simp[toString_30, EVAL ``i2w 4 : word64``])
 QED
 
-Theorem word1_flag[local]:
-  ((n2w (l2n 2 (bitify [] [b])) : word1) = 1w ⇔ b) ∧
-  ((v2w [b] : word1) = 1w ⇔ b)
-Proof
-  Cases_on `b` >> EVAL_TAC
-QED
-
-Theorem condition_holds_flags[local]:
-  condition_holds cond
-    ((n2w (l2n 2 (bitify [] [FST flags])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND flags)])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND (SND flags))])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [SND (SND (SND flags))])) : word1) = 1w) ⇔
-  condition_holds cond flags
-Proof
-  PairCases_on `flags` >> simp[word1_flag]
-QED
-
 Theorem asl_sim_bcond[local]:
   asl_sim (BCond cond imm)
 Proof
@@ -226,15 +208,83 @@ Proof
         aslEvalLib.rel_simps))
 QED
 
+(* Fixed fields stay constant even when an overlapping word is symbolic. *)
+fun literal_field_conv t =
+  let
+    val (hi, lo, w, _) = wordsSyntax.dest_word_extract t
+    val _ = if type_of w = ``:word32`` andalso
+               numSyntax.is_numeral hi andalso numSyntax.is_numeral lo
+            then () else raise UNCHANGED
+    fun zero v = v |-> wordsSyntax.mk_n2w (numSyntax.zero_tm, wordsSyntax.dest_word_type (type_of v))
+    val w' = rhs (concl (EVAL (subst (map zero (free_vars t)) t)))
+    val _ = if wordsSyntax.is_word_literal w' then () else raise UNCHANGED
+  in
+    blastLib.BBLAST_PROVE (mk_eq (t, w'))
+    handle HolSatLib.SAT_cex _ => raise UNCHANGED
+  end
+
+Theorem move_wide_positions[local] =
+  LIST_CONJ (map EVAL
+    [``w2n (((0w : word2) @@ (0w : word4)) : word6)``,
+     ``w2n (((1w : word2) @@ (0w : word4)) : word6)``,
+     ``w2n (((2w : word2) @@ (0w : word4)) : word6)``,
+     ``w2n (((3w : word2) @@ (0w : word4)) : word6)``])
+
+Theorem move_wide_insert[local]:
+  update_subrange_vec_dec (x : word64) 15 0 (imm : word16) =
+    (x && ¬0xffffw) || w2w imm ∧
+  update_subrange_vec_dec x 31 16 imm =
+    (x && ¬(0xffffw << 16)) || (w2w imm << 16) ∧
+  update_subrange_vec_dec x 47 32 imm =
+    (x && ¬(0xffffw << 32)) || (w2w imm << 32) ∧
+  update_subrange_vec_dec x 63 48 imm =
+    (x && ¬(0xffffw << 48)) || (w2w imm << 48) ∧
+  update_subrange_vec_dec (y : word32) 15 0 imm =
+    (y && ¬0xffffw) || w2w imm ∧
+  update_subrange_vec_dec y 31 16 imm =
+    (y && ¬(0xffffw << 16)) || (w2w imm << 16)
+Proof
+  rewrite_tac[sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
+              sail2_valuesTheory.nat_of_int_def] >>
+  simp[] >> blastLib.BBLAST_TAC
+QED
+
+Theorem asl_sim_move_wide[local]:
+  asl_sim (MoveWide sf opc hw d imm)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
+  wordsLib.Cases_on_word_value `hw` >> Cases_on `d = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
+       wordsTheory.word_bit_n2w] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
+   REWRITE_TAC[move_wide_positions,
+               EVAL ``(16 : int) + 15``, EVAL ``(32 : int) + 15``,
+               EVAL ``(48 : int) + 15``, integerTheory.INT_ADD_LID,
+               move_wide_insert] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (gpr_def :: lane_def :: aslEvalLib.rel_simps) >>
+   rpt strip_tac >> IF_CASES_TAC >> gvs[] >> blastLib.BBLAST_TAC)
+QED
+
 Theorem asl_sim_scalar_cases:
   asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
   asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
   asl_sim (CompareBranch sf nz t bdisp) ∧
   asl_sim (PcAddress page d imm) ∧
   asl_sim (AddCarry sf sub flags d n m) ∧
+  asl_sim (MoveWide sf opc hw d wimm) ∧
   asl_sim (SimdTransfer FmovW d n)
 Proof
   simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
        asl_sim_compare_branch, asl_sim_pc_address, asl_sim_add_carry,
-       asl_sim_fmov_w]
+       asl_sim_move_wide, asl_sim_fmov_w]
 QED
