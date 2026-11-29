@@ -919,11 +919,11 @@ Theorem move_wide_insert_word[local]:
     let mask = (hi '' lo) (-1w : α word) in
     (w2w imm << lo) && mask || x && ¬mask
 Proof
-  simp[sail2_operators_mwordsTheory.update_subrange_vec_dec_def, LET_THM] >>
+  simp_tac bool_ss [sail2_operators_mwordsTheory.update_subrange_vec_dec_def, LET_THM] >>
   irule (SIMP_RULE bool_ss [LET_THM] wordsTheory.bit_field_insert) >>
   `(&(nat_of_int (position + 15)) : int) < &(nat_of_int position) + 16` by
     (simp[int_of_nat_of_int] >> rpt IF_CASES_TAC >> intLib.ARITH_TAC) >>
-  fs[GSYM integerTheory.INT_OF_NUM_ADD]
+  fs[integerTheory.INT_ADD]
 QED
 
 (* Keep the immediate as a word while inserting it into the result. *)
