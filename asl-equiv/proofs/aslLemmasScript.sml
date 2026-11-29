@@ -472,3 +472,32 @@ Proof
   simp[sail2_valuesTheory.access_list_dec_def, sail2_valuesTheory.access_list_inc_def,
        sail2_valuesTheory.nat_of_int_def, integerTheory.INT_SUB, extract_63_0_2048]
 QED
+
+Theorem word1_condition_eq[local]:
+  (((x:word1) = 1w) ⇔ y = 1w) ⇔ x = y
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Theorem word1_condition_zero[local]:
+  (x:word1) = 0w ⇔ x ≠ 1w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+(* Conditions inspect only NZCV, including the two always-true encodings. *)
+Theorem ConditionHolds_word:
+  ConditionHolds cond =
+    bindS (read_regS PSTATE_ref)
+      (λp. returnS
+        (condition_holds cond
+          (p.ProcState_N = 1w, p.ProcState_Z = 1w,
+           p.ProcState_C = 1w, p.ProcState_V = 1w)))
+Proof
+  wordsLib.Cases_on_word_value `cond` >>
+  CONV_TAC register_conv >>
+  simp[word1_condition_eq] >>
+  rpt gen_tac >> IF_CASES_TAC >>
+  fs[sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+     word1_condition_eq, word1_condition_zero]
+QED

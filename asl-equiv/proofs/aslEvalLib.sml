@@ -67,7 +67,7 @@ local
      side as they are when it is added, so the definitions these replace are
      never added, rather than removed afterwards. *)
   val overrides = [
-    aslLemmasTheory.AddWithCarry_add_with_carry,
+    aslLemmasTheory.AddWithCarry_add_with_carry, aslLemmasTheory.ConditionHolds_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,

@@ -71,6 +71,15 @@ Proof
   ACCEPT_TAC (SPECL [``n : num``, ``30 : num``] ASCIInumbersTheory.toString_inj)
 QED
 
+(* EffectiveTBI selects TBI0 or TBI1 using bit 55 of the target address.
+   Evaluation reads the selected bit after this split. *)
+val tbi_guard = ``n2w (l2n 2 (bitify [] [(address : word64) ' 55])) = (1w : word1)``
+
+fun split_guard_tac pattern (asms, goal) =
+  case total (find_term (can (match_term pattern))) goal of
+    SOME guard => ASM_CASES_TAC guard (asms, goal)
+  | NONE => ALL_TAC (asms, goal)
+
 Theorem asl_sim_branch_imm[local]:
   asl_sim (BranchImm link imm)
 Proof
@@ -84,9 +93,7 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC aslEvalLib.FIELDS_CONV >>
-   Cases_on `n2w (l2n 2 (bitify []
-     [((63 >< 0) (s.pc + sw2sw ((imm @@ (0w:2 word)) : 28 word)) :word64) ' 55])) =
-     (1w : 1 word)` >>
+   split_guard_tac tbi_guard >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    irule_at (Pos hd) EQ_REFL >>
@@ -95,10 +102,79 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
+Theorem asl_sim_branch_reg[local]:
+  i = Br n ∨ i = Blr n ∨ i = Ret n ⇒ asl_sim i
+Proof
+  rw[] >> rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `asl.regstate.bool_reg "InGuardedPage"` >>
+  Cases_on `&w2n (n : word5) = (16 : int) ∨ &w2n n = 17` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, insert_field_def, execute_with_def] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   ASM_SIMP_TAC bool_ss [integerTheory.INT_INJ] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   split_guard_tac tbi_guard >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (gpr_def :: aslEvalLib.rel_simps) >>
+   simp[toString_30, EVAL ``i2w 4 : word64``])
+QED
+
+Theorem word1_flag[local]:
+  (n2w (l2n 2 (bitify [] [b])) : word1) = 1w ⇔ b
+Proof
+  Cases_on `b` >> EVAL_TAC
+QED
+
+Theorem condition_holds_flags[local]:
+  condition_holds cond
+    ((n2w (l2n 2 (bitify [] [FST flags])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND flags)])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND (SND flags))])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [SND (SND (SND flags))])) : word1) = 1w) ⇔
+  condition_holds cond flags
+Proof
+  PairCases_on `flags` >> simp[word1_flag]
+QED
+
+Theorem asl_sim_bcond[local]:
+  asl_sim (BCond cond imm)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  Cases_on `condition_holds cond s.nzcv` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, insert_field_def, execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   ASM_SIMP_TAC bool_ss [condition_holds_flags] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   split_guard_tac tbi_guard >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (branch_def :: aslEvalLib.rel_simps) >>
+   blastLib.BBLAST_TAC)
+QED
+
 Theorem asl_sim_scalar_cases:
-  asl_sim (BranchImm link disp) ∧
+  asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
+  asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
   asl_sim (PcAddress page d imm) ∧
   asl_sim (SimdTransfer FmovW d n)
 Proof
-  simp[asl_sim_branch_imm, asl_sim_pc_address, asl_sim_fmov_w]
+  simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
+       asl_sim_pc_address, asl_sim_fmov_w]
 QED
