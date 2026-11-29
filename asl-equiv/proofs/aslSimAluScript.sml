@@ -22,6 +22,9 @@ Proof
    ASM_SIMP_TAC bool_ss [condition_holds_flags] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs (gpr_def :: lane_def :: aslEvalLib.rel_simps) >>
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >>
@@ -47,6 +50,9 @@ Proof
    CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
    ASM_SIMP_TAC bool_ss [word1_flag, amount_top_bit] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs (write_arith_def :: arm_add_with_carry_def :: shift_reg32 :: gpr_def ::
         word1_flag :: EVAL ``(-1w : word64)`` :: EVAL ``(-1w : word32)`` ::

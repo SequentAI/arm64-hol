@@ -48,4 +48,3 @@ Proof
        w2i_eq_0, word_0_w2i, integerTheory.INT_QUOT_0, wordsTheory.WORD_ALL_BITS,
        wordsTheory.word_div_def, GSYM divide_word32, wordsTheory.w2w_w2w, wordsTheory.w2n_eq_0])
 QED
-

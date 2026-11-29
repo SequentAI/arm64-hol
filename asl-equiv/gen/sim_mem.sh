@@ -1,0 +1,38 @@
+#!/bin/bash
+# Regenerates every generated memory simulation theory. Run from the repository root.
+set -eo pipefail
+G=$(dirname "$0"); P=asl-equiv/proofs
+gen() { out=$1; shift; python3 "$@" | sed '/^ \+$/d' > $P/${out}Script.sml.new && mv $P/${out}Script.sml.new $P/${out}Script.sml; }
+gen aslSimMemImmScaled $G/sim_mem.py aslSimMemImmScaled Scaled scaled ", unsigned and scaled"
+gen aslSimMemImmOffset $G/sim_mem.py aslSimMemImmOffset "Unscaled Offset" offset ", unscaled"
+gen aslSimMemImmPre $G/sim_mem.py aslSimMemImmPre "Unscaled PreIndex" pre ", pre-indexed"
+gen aslSimMemImmPost $G/sim_mem.py aslSimMemImmPost "Unscaled PostIndex" post ", post-indexed"
+gen aslSimMemImmUnpriv $G/sim_mem.py aslSimMemImmUnpriv "Unscaled Unprivileged" unpriv ", unprivileged"
+for e in 2 3 6 7; do gen aslSimMemRegExt$e $G/sim_mem.py reg aslSimMemRegExt$e $e ""; done
+gen aslSimMemLiteral $G/sim_mem.py lit aslSimMemLiteral
+gen aslSimMemPairOffset $G/sim_mem_pair.py aslSimMemPairOffset Offset offset ", signed offset"
+gen aslSimMemPairPre $G/sim_mem_pair.py aslSimMemPairPre PreIndex pre ", pre-indexed"
+gen aslSimMemPairPost $G/sim_mem_pair.py aslSimMemPairPost PostIndex post ", post-indexed"
+gen aslSimMemPairNonTemporal $G/sim_mem_pair.py aslSimMemPairNonTemporal NonTemporal nontemporal ", non-temporal"
+gen aslSimMemSimdScaled $G/sim_mem.py simd aslSimMemSimdScaled "Scaled" scaled ", unsigned and scaled"
+gen aslSimMemSimdOffset $G/sim_mem.py simd aslSimMemSimdOffset "Unscaled Offset" offset ", unscaled"
+gen aslSimMemSimdPre $G/sim_mem.py simd aslSimMemSimdPre "Unscaled PreIndex" pre ", pre-indexed"
+gen aslSimMemSimdPost $G/sim_mem.py simd aslSimMemSimdPost "Unscaled PostIndex" post ", post-indexed"
+gen aslSimMemSimdRegExt2 $G/sim_mem.py "simd_reg" "aslSimMemSimdRegExt2" "2" ""
+gen aslSimMemSimdRegExt3 $G/sim_mem.py "simd_reg" "aslSimMemSimdRegExt3" "3" ""
+gen aslSimMemSimdRegExt6 $G/sim_mem.py "simd_reg" "aslSimMemSimdRegExt6" "6" ""
+gen aslSimMemSimdRegExt7 $G/sim_mem.py "simd_reg" "aslSimMemSimdRegExt7" "7" ""
+gen aslSimMemSimdPairOffset $G/sim_mem_pair.py "simd" "aslSimMemSimdPairOffset" "Offset" "offset" ", signed offset"
+gen aslSimMemSimdPairPre $G/sim_mem_pair.py "simd" "aslSimMemSimdPairPre" "PreIndex" "pre" ", pre-indexed"
+gen aslSimMemSimdPairPost $G/sim_mem_pair.py "simd" "aslSimMemSimdPairPost" "PostIndex" "post" ", post-indexed"
+gen aslSimMemSimdPairNonTemporal $G/sim_mem_pair.py "simd" "aslSimMemSimdPairNonTemporal" "NonTemporal" "nontemporal" ", non-temporal"
+gen aslSimMemMultiSt4 $G/sim_mem_struct.py multi aslSimMemMultiSt4 0 st4 " of four-element structures (ST4)"
+gen aslSimMemMultiSt3 $G/sim_mem_struct.py multi aslSimMemMultiSt3 4 st3 " of three-element structures (ST3)"
+gen aslSimMemMultiSt2 $G/sim_mem_struct.py multi aslSimMemMultiSt2 8 st2 " of two-element structures (ST2)"
+gen aslSimMemMultiSt1 $G/sim_mem_struct.py multi aslSimMemMultiSt1 7 st1 " of one register (ST1)"
+gen aslSimMemMultiSt1x2 $G/sim_mem_struct.py multi aslSimMemMultiSt1x2 10 st1x2 " of two registers (ST1)"
+gen aslSimMemMultiSt1x3 $G/sim_mem_struct.py multi aslSimMemMultiSt1x3 6 st1x3 " of three registers (ST1)"
+gen aslSimMemMultiSt1x4 $G/sim_mem_struct.py multi aslSimMemMultiSt1x4 2 st1x4 " of four registers (ST1)"
+gen aslSimMemLaneB $G/sim_mem_struct.py lane aslSimMemLaneB 0 "8-bit"
+gen aslSimMemLaneH $G/sim_mem_struct.py lane aslSimMemLaneH 1 "16-bit"
+gen aslSimMemLaneS $G/sim_mem_struct.py lane aslSimMemLaneS 2 "32- and 64-bit"

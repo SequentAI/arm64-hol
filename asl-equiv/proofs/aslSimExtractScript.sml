@@ -45,6 +45,13 @@ Proof
   mp_tac extract_range >> decide_tac
 QED
 
+Theorem extract_int_guard[local]:
+  (&w2n (k:word6) + 64 − 1 < 128 : int) ∧
+  (¬word_bit 5 k ⇒ (&w2n k + 32 − 1 < 64 : int))
+Proof
+  mp_tac extract_guard >> intLib.ARITH_TAC
+QED
+
 Theorem extract_index[local]:
   w2n (k:word6) + n < m ⇒
   &w2n k + &n < (&m:int) ∧ Num (ABS (&w2n k + &n)) = w2n k + n
@@ -70,7 +77,11 @@ Proof
    ASM_SIMP_TAC (bool_ss ++ numSimps.ARITH_ss)
      [extract_range, extract_guard, extract_index, integerTheory.INT_ADD, integerTheory.INT_LE,
       integerTheory.INT_LT, integerTheory.INT_SUB] >>
+   ASM_SIMP_TAC bool_ss [extract_int_guard] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   ASM_SIMP_TAC bool_ss [extract_int_guard] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs (gpr_def :: lane_def :: lane_size_def :: aslEvalLib.rel_simps) >>
    simp[extract_concat, extract_range,

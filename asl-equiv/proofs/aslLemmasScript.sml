@@ -1219,6 +1219,22 @@ Proof
   AP_TERM_TAC >> blastLib.BBLAST_TAC >> simp[bit_w2n]
 QED
 
+(* Use the word equations in scalar ADD/SUB. Memory execution uses the
+   generated ExtendReg equation for its register-offset address. *)
+fun execute_add_extend_word ty width word =
+  let
+    val def = armv9_p25Theory.execute_aarch64_instrs_integer_arithmetic_add_sub_extendedreg_def
+    val sized = INST_TYPE (map (fn v => v |-> ty) (type_vars_in_term (concl def))) def
+  in
+    SIMP_RULE bool_ss [LET_THM, size_itself_dimindex, width, word] sized
+  end
+
+Theorem execute_add_extend64_word =
+  execute_add_extend_word ``:64`` (EVAL ``&dimindex(:64) : int``) extend_reg_word64
+
+Theorem execute_add_extend32_word =
+  execute_add_extend_word ``:32`` (EVAL ``&dimindex(:32) : int``) extend_reg_word32
+
 (* DecodeBitMasks uses the same rotation and replication as the ISA. *)
 Theorem repeat_natural[local]:
   repeat xs (&n) = FLAT (REPLICATE n xs)
