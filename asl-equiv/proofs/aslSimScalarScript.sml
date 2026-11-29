@@ -169,12 +169,49 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
+(* Simplification can choose the witness once execution gives a singleton. *)
+fun while_simulating tac (asms, goal) =
+  if is_exists goal then tac (asms, goal) else ALL_TAC (asms, goal)
+
+val exec_sim_tac = while_simulating aslEvalLib.EXEC_STEP_TAC
+val choose_sim_result_tac = while_simulating (irule_at (Pos hd) EQ_REFL)
+
+Theorem asl_sim_compare_branch[local]:
+  asl_sim (CompareBranch sf nz t imm)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `lane sf (gpr functional_storage s t) = 0w` >>
+  Cases_on `sf` >> Cases_on `nz` >> Cases_on `t = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
+       gpr_def, lane_def, functional_storage_def] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   ASM_SIMP_TAC bool_ss [low_word32] >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   split_guard_tac tbi_guard >>~-
+   ([`state_rel _ _`],
+    ASM_REWRITE_TAC [] >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+    choose_sim_result_tac >>
+    gvs (branch_def :: aslEvalLib.rel_simps) >>
+    blastLib.BBLAST_TAC))
+QED
+
 Theorem asl_sim_scalar_cases:
   asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
   asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
+  asl_sim (CompareBranch sf nz t bdisp) ∧
   asl_sim (PcAddress page d imm) ∧
   asl_sim (SimdTransfer FmovW d n)
 Proof
   simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
-       asl_sim_pc_address, asl_sim_fmov_w]
+       asl_sim_compare_branch, asl_sim_pc_address, asl_sim_fmov_w]
 QED
