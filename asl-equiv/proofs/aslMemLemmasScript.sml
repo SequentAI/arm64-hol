@@ -803,6 +803,13 @@ Proof
   assume_tac (Q.ISPEC `n:word5` wordsTheory.w2n_lt) >> fs[vreg_index]
 QED
 
+(* The same index, as simp leaves it when it reaches it first. *)
+Theorem vreg_index_cond:
+  (if 31 − &w2n (n:word5) < 0i then 0 else 31 − w2n n) = 31 − w2n n
+Proof
+  assume_tac (Q.ISPEC `n:word5` wordsTheory.w2n_lt) >> fs[vreg_index]
+QED
+
 Theorem access_list_dec_32:
   LENGTH (l:'a list) = 32 ∧ k < 32 ⇒ access_list_dec l (&k) = EL (31 - k) l
 Proof
@@ -819,6 +826,21 @@ Theorem vreg_rel_el:
 Proof
   rw[] >> `w2n t < 32` by (Cases_on `t` >> fs[]) >>
   first_x_assum (qspec_then `w2n t` mp_tac) >> simp[access_list_dec_32]
+QED
+
+(* The low 128 and 64 bits of the specification's vector registers, as the
+   relation gives them: a store's elements, read from arm64-hol's 128-bit
+   registers rather than from the specification's 2048-bit ones. *)
+Theorem vreg_rel_extract:
+  LENGTH (z:2048 word list) = 32 ∧
+  (∀n. n < 32 ⇒ v (n2w n) : word128 = w2w (access_list_dec z (&n))) ⇒
+  (∀t:word5. (127 >< 0) (EL (31 − w2n t) z) : word128 = v t) ∧
+  (∀t:word5. (63 >< 0) (EL (31 − w2n t) z) : word64 = w2w (v t))
+Proof
+  strip_tac >> drule_all vreg_rel_el >> disch_then (fn th => rewrite_tac [th]) >>
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+                           wordsTheory.w2w] >>
+  `i < 2048` by simp[] >> simp[fcpTheory.FCP_BETA, wordsTheory.w2w]
 QED
 
 (* Writing 16 bytes, byte by byte. *)
@@ -845,6 +867,93 @@ Proof
   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
 QED
 
+(* The memory a store of 1 to 16 bytes leaves, byte by byte. *)
+Theorem write_bytes_mem_1:
+  (write_bytes ops 1 a v s).mem =
+    ops.put_byte a (w2w v) s.mem
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
+Theorem write_bytes_mem_2:
+  (write_bytes ops 2 a v s).mem =
+    ops.put_byte (a + 1w) (w2w (v >>> 8))
+      (ops.put_byte a (w2w v) s.mem)
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
+Theorem write_bytes_mem_4:
+  (write_bytes ops 4 a v s).mem =
+    ops.put_byte (a + 3w) (w2w (v >>> 24))
+      (ops.put_byte (a + 2w) (w2w (v >>> 16))
+      (ops.put_byte (a + 1w) (w2w (v >>> 8))
+      (ops.put_byte a (w2w v) s.mem)))
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
+Theorem write_bytes_mem_8:
+  (write_bytes ops 8 a v s).mem =
+    ops.put_byte (a + 7w) (w2w (v >>> 56))
+      (ops.put_byte (a + 6w) (w2w (v >>> 48))
+      (ops.put_byte (a + 5w) (w2w (v >>> 40))
+      (ops.put_byte (a + 4w) (w2w (v >>> 32))
+      (ops.put_byte (a + 3w) (w2w (v >>> 24))
+      (ops.put_byte (a + 2w) (w2w (v >>> 16))
+      (ops.put_byte (a + 1w) (w2w (v >>> 8))
+      (ops.put_byte a (w2w v) s.mem)))))))
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
+Theorem write_bytes_mem_16:
+  (write_bytes ops 16 a v s).mem =
+    ops.put_byte (a + 15w) (w2w (v >>> 120))
+      (ops.put_byte (a + 14w) (w2w (v >>> 112))
+      (ops.put_byte (a + 13w) (w2w (v >>> 104))
+      (ops.put_byte (a + 12w) (w2w (v >>> 96))
+      (ops.put_byte (a + 11w) (w2w (v >>> 88))
+      (ops.put_byte (a + 10w) (w2w (v >>> 80))
+      (ops.put_byte (a + 9w) (w2w (v >>> 72))
+      (ops.put_byte (a + 8w) (w2w (v >>> 64))
+      (ops.put_byte (a + 7w) (w2w (v >>> 56))
+      (ops.put_byte (a + 6w) (w2w (v >>> 48))
+      (ops.put_byte (a + 5w) (w2w (v >>> 40))
+      (ops.put_byte (a + 4w) (w2w (v >>> 32))
+      (ops.put_byte (a + 3w) (w2w (v >>> 24))
+      (ops.put_byte (a + 2w) (w2w (v >>> 16))
+      (ops.put_byte (a + 1w) (w2w (v >>> 8))
+      (ops.put_byte a (w2w v) s.mem)))))))))))))))
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
+(* A multiple-structure store changes only memory. *)
+Theorem scatter_fields:
+  ∀elems a v s.
+    (scatter ops elems bytes stride a v s).regs = s.regs ∧
+    (scatter ops elems bytes stride a v s).sp = s.sp ∧
+    (scatter ops elems bytes stride a v s).pc = s.pc ∧
+    (scatter ops elems bytes stride a v s).nzcv = s.nzcv ∧
+    (scatter ops elems bytes stride a v s).vregs = s.vregs ∧
+    (scatter ops elems bytes stride a v s).perms = s.perms
+Proof
+  Induct >> simp[arm64IsaTheory.scatter_def, write_bytes_fields]
+QED
+
+Theorem store_vectors_fields:
+  ∀k s.
+    (store_vectors ops k t gap elems bytes stride shift a s).regs = s.regs ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).sp = s.sp ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).pc = s.pc ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).nzcv = s.nzcv ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).vregs = s.vregs ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).perms = s.perms
+Proof
+  Induct >> simp[arm64IsaTheory.store_vectors_def, scatter_fields]
+QED
+
 Theorem load_extend_0:
   load_extend 0w bytes v = w2w v
 Proof
@@ -858,6 +967,40 @@ Theorem integer_subrange_w2n_5:
   integer_subrange (&w2n (w:word5)) 4 0 = w
 Proof
   wordsLib.Cases_on_word_value `w` >>~- ([`integer_subrange _ _ _ = _`], EVAL_TAC)
+QED
+
+(* A vector register number the specification computes modulo 32 (the
+   registers of a multiple-structure transfer, say), as a register number,
+   so that evaluation reads the register rather than expanding the
+   division. *)
+Theorem int_mod_w2n_5:
+  &w2n (w:word5) % 32 = &w2n w
+Proof
+  Cases_on `w` >> fs[integerTheory.INT_MOD]
+QED
+
+Theorem int_mod_w2n_5_add:
+  (&w2n (w:word5) + &n) % 32 = &w2n (w + n2w n)
+Proof
+  Cases_on `w` >> fs[integerTheory.INT_ADD, integerTheory.INT_MOD, wordsTheory.word_add_n2w]
+QED
+
+Theorem fmod_int_w2n_5:
+  fmod_int (&w2n (w:word5)) 32 = &w2n w
+Proof
+  Cases_on `w` >> rename1 `k < dimword _` >>
+  fs[armv9_p1Theory.fmod_int_def, armv9_p1Theory.fdiv_int_def, sail2_valuesTheory.tdiv_int_def,
+       integerTheory.INT_DIV] >>
+  intLib.ARITH_TAC
+QED
+
+Theorem fmod_int_w2n_5_add:
+  fmod_int (&w2n (w:word5) + &n) 32 = &w2n (w + n2w n)
+Proof
+  Cases_on `w` >> rename1 `k < dimword _` >>
+  fs[armv9_p1Theory.fmod_int_def, armv9_p1Theory.fdiv_int_def, sail2_valuesTheory.tdiv_int_def,
+       integerTheory.INT_ADD, integerTheory.INT_DIV, wordsTheory.word_add_n2w] >>
+  intLib.ARITH_TAC
 QED
 
 (* A prefetch is a hint: whatever its operation, the specification's

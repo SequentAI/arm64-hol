@@ -24,7 +24,8 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
 - `lib/` holds the Lem and Sail support libraries the model needs.
 - `gen/generate.sh` regenerates `model/`; its header says how.
   `gen/sim_mem.sh` regenerates the memory simulation theories
-  (`proofs/aslSimMem*` but `aslSimMem` itself), one per addressing mode.
+  (`proofs/aslSimMem*` but `aslSimMem` itself), one per addressing mode
+  or structure kind.
 - `proofs/` relates the two. `arm64Asl` defines the state relation, the
   system configuration `arm64-hol` assumes (EL0, not in Debug state, and
   so on), the specification's step, and `asl_complete`, the converse of
@@ -38,7 +39,8 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   implemented: NOP, ADD/SUB (immediate), FMOV (vector to general), every
   general-register load and store (literal, immediate in every mode,
   register offset, pair; PRFM), and every SIMD&FP store (immediate,
-  register offset, pair), at any address. `aslSimMem` collects the
+  register offset, pair, and ST1–ST4 of multiple structures and of one
+  lane), at any address. `aslSimMem` collects the
   memory forms as `asl_mem_sim`.
   Evaluating one instruction in the specification is split into proof
   steps, each bounded by a count of evaluation rounds and decided guards

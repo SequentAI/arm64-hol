@@ -10,12 +10,14 @@ open arm64AslTheory aslMemLemmasTheory
 fun ERR f m = mk_HOL_ERR "aslMemLib" f m
 
 (* The evaluator's definitions without the loads and stores, and with
-   integer_subrange of a register number and prefetches in closed form. *)
+   integer_subrange of a register number, a register number modulo 32 and
+   prefetches in closed form. *)
 val mem_cmp =
   List.foldl (fn (c, cmp) => computeLib.scrub_const cmp c)
     (computeLib.copy aslEvalLib.exec_cmp)
     [``Mem_read``, ``Mem_set``, ``Mem_read__1``, ``Mem_set__1``, ``Prefetch``]
-  |> computeLib.add_thms [integer_subrange_w2n_5, Prefetch_returnS]
+  |> computeLib.add_thms [integer_subrange_w2n_5, Prefetch_returnS, int_mod_w2n_5,
+                          int_mod_w2n_5_add, fmod_int_w2n_5, fmod_int_w2n_5_add]
 
 (* The stateful simpset, built here once rather than within the first
    proof step that uses it. *)
@@ -123,9 +125,23 @@ fun mem_instance asms t =
     | [] => th
   end
 
+(* The arm64-hol state a store's closed form wrote, write_bytes ... s,
+   abbreviated by a fresh variable: evaluation then carries a variable
+   rather than every store's bytes. *)
+fun abbrev_store eq : tactic = fn (asms, g) =>
+  let
+    fun is_write t = case strip_comb t of
+                       (c, args) => same_const c ``write_bytes`` andalso length args = 5
+    val w = find_term is_write (rhs (concl eq))
+    val v = variant (free_varsl (g :: asms)) (mk_var ("sw", type_of w))
+  in
+    Q.ABBREV_TAC [ANTIQUOTE (mk_eq (v, w))] (asms, g)
+  end
+
 (* One step of the evaluation of the term select picks from the goal: a load
-   or store rewritten, or else a slice of evaluation. *)
-fun mem_step_tac select : tactic = fn (asms, g) =>
+   or store rewritten, or else a slice of evaluation. With abbrev, a store
+   leaves its state abbreviated (abbrev_store). *)
+fun mem_step_tac abbrev select : tactic = fn (asms, g) =>
   let
     val t = select g
   in
@@ -133,8 +149,11 @@ fun mem_step_tac select : tactic = fn (asms, g) =>
       SOME r =>
         let val th = mem_instance asms r
         in
+          (* A store's tags are a fresh variable; its equation is not
+             kept, as each holds the states of the stores before it. *)
           if is_exists (concl th) then
-            CHOOSE_THEN (fn eq => PURE_ONCE_REWRITE_TAC [eq] THEN ASSUME_TAC eq) th
+            CHOOSE_THEN (fn eq => PURE_ONCE_REWRITE_TAC [eq] THEN
+                                  (if abbrev then abbrev_store eq else ALL_TAC)) th
               (asms, g)
           else PURE_ONCE_REWRITE_TAC [th] (asms, g)
         end
@@ -176,7 +195,83 @@ val READ_BOUNDS_TAC : tactic = fn (asms, g) =>
     MAP_EVERY (mp_tac o valOf o bound) reads (asms, g)
   end
 
+(* A memory's byte updates (a =+ b) in order of their addresses' offsets
+   from a common base, highest outermost: so that a store's bytes as the
+   specification writes them and as arm64-hol does, in another order (the
+   registers of a multiple-structure store, say), are the same updates.
+   Updates at different bases keep their order. *)
+local
+  fun offset a =
+    case total wordsSyntax.dest_word_add a of
+      SOME (p, c) =>
+        (case total wordsSyntax.dest_n2w c of
+           SOME (n, _) => (p, numSyntax.dest_numeral n)
+         | NONE => (a, Arbnum.zero))
+    | NONE => (a, Arbnum.zero)
+  val neq_conv =
+    QCONV (SIMP_CONV (srw_ss())
+             [wordsTheory.WORD_EQ_ADD_LCANCEL, wordsTheory.WORD_ADD_INV_0_EQ])
+  (* WORD_ADD_INV_0_EQ takes the sum on the left: base = base + c the
+     other way round. *)
+  fun raw_neq a b = EQF_ELIM (neq_conv (mk_eq (a, b)))
+                    handle HOL_ERR _ => GSYM (EQF_ELIM (neq_conv (mk_eq (b, a))))
+  (* a ≠ b at the same base, proved once for each pair of offsets with the
+     base a variable: a sort compares the same offsets many times. *)
+  val neq_cache = ref (Redblackmap.mkDict Term.compare)
+  fun neq a b =
+    let
+      val (p, _) = offset a
+      val v = mk_var ("sort_base", type_of p)
+      val key = mk_eq (subst [p |-> v] a, subst [p |-> v] b)
+      val th =
+        case Redblackmap.peek (!neq_cache, key) of
+          SOME th => th
+        | NONE =>
+          let val th = raw_neq (lhs key) (rhs key)
+          in neq_cache := Redblackmap.insert (!neq_cache, key, th); th end
+    in
+      INST [v |-> p] th
+    end
+  fun INSERT_CONV t =
+    let
+      val ((a, _), m) = combinSyntax.dest_update_comb t
+      val ((b, _), _) = combinSyntax.dest_update_comb m
+      val (p, i) = offset a
+      val (q, j) = offset b
+    in
+      if not (aconv p q) orelse Arbnum.> (i, j) then raise UNCHANGED
+      else if aconv a b then REWR_CONV combinTheory.UPDATE_EQ t
+      else (REWR_CONV (MATCH_MP combinTheory.UPDATE_COMMUTES (neq a b)) THENC
+            RAND_CONV INSERT_CONV) t
+    end
+    handle HOL_ERR _ => raise UNCHANGED
+in
+  fun SORT_BYTES_CONV t =
+    if combinSyntax.is_update_comb t
+    then (RAND_CONV SORT_BYTES_CONV THENC INSERT_CONV) t
+    else raise UNCHANGED
+end
+
+(* arm64-hol's multiple-structure store unrolled into its stores of
+   elements, by evaluation rather than rewriting: its counts are numerals.
+   Each register is read from the state before the stores (stores leave
+   the vector registers alone), or the term grows with every register. *)
+val STORE_VECTORS_CONV =
+  computeLib.CBV_CONV
+    (computeLib.add_thms [numLib.SUC_RULE arm64IsaTheory.store_vectors_def,
+                          numLib.SUC_RULE arm64IsaTheory.scatter_def,
+                          aslLemmasTheory.write_bytes_fields]
+       (computeLib.copy reduceLib.num_compset))
+
+(* Both sides of an equation of memories, sorted. *)
+val SORT_BYTES_TAC = CONV_TAC (BINOP_CONV SORT_BYTES_CONV)
+
 (* In a goal ∃asl'. t = {(Value (), asl')} ∧ ..., t. *)
-val MEM_STEP_TAC = mem_step_tac (lhs o fst o dest_conj o snd o dest_exists)
+val MEM_STEP_TAC = mem_step_tac false (lhs o fst o dest_conj o snd o dest_exists)
+
+(* MEM_STEP_TAC for instructions of many stores (the multiple-structure
+   stores, say), each store's state abbreviated; unabbrev_all_tac gives the
+   states back once evaluation is over. *)
+val MEM_ABBREV_STEP_TAC = mem_step_tac true (lhs o fst o dest_conj o snd o dest_exists)
 
 end

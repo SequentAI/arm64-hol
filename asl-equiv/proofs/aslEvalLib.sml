@@ -471,7 +471,10 @@ in
       SOME r => r
     | NONE =>
       let val r =
-            if is_app ``arm64_asl_ok`` th then (ok_facts th, [])
+            (* An abbreviation (of a state a store wrote, say) settles no
+               guard. *)
+            if is_app ``Abbrev`` th then ([], [])
+            else if is_app ``arm64_asl_ok`` th then (ok_facts th, [])
             else if is_app ``state_rel`` th then
               let val fs = rel_facts th in (fs, List.filter (is_eq o concl) fs) end
             else ([th], if is_eq (concl th) then [th] else [])
