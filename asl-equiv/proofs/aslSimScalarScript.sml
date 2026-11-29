@@ -265,11 +265,11 @@ Theorem asl_sim_move_wide[local]:
   asl_sim (MoveWide sf opc hw d imm)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   wordsLib.Cases_on_word_value `hw` >> Cases_on `d = 31w` >>~-
-  ([`ExecuteA64 _`],
+  ([`DecodeA64 _ _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
        wordsTheory.word_bit_n2w] >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
