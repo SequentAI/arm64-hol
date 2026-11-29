@@ -275,16 +275,46 @@ Proof
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >> blastLib.BBLAST_TAC)
 QED
 
+Theorem asl_sim_test_branch[local]:
+  asl_sim (TestBranch nz bit t imm)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  wordsLib.Cases_on_word_value `bit` >> Cases_on `nz` >>
+  Cases_on `t = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
+       gpr_def, functional_storage_def, wordsTheory.word_bit_n2w] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
+   ASM_SIMP_TAC bool_ss [low_word32, word1_flag] >>
+   split_guard_tac ``(x : α word) ' k`` >>
+   ASM_REWRITE_TAC [] >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   split_guard_tac tbi_guard >>
+   ASM_REWRITE_TAC [] >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   choose_sim_result_tac >>
+   gvs (branch_def :: word1_flag :: wordsTheory.word_bit_def ::
+        wordsTheory.WORD_ALL_BITS :: wordsTheory.w2w :: aslEvalLib.rel_simps) >>
+   blastLib.BBLAST_TAC)
+QED
+
 Theorem asl_sim_scalar_cases:
   asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
   asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
-  asl_sim (CompareBranch sf nz t bdisp) ∧
+  asl_sim (CompareBranch sf nz t bdisp) ∧ asl_sim (TestBranch nz bit t tdisp) ∧
   asl_sim (PcAddress page d imm) ∧
   asl_sim (AddCarry sf sub flags d n m) ∧
   asl_sim (MoveWide sf opc hw d wimm) ∧
   asl_sim (SimdTransfer FmovW d n)
 Proof
   simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
-       asl_sim_compare_branch, asl_sim_pc_address, asl_sim_add_carry,
+       asl_sim_compare_branch, asl_sim_test_branch, asl_sim_pc_address, asl_sim_add_carry,
        asl_sim_move_wide, asl_sim_fmov_w]
 QED
