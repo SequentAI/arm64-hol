@@ -90,26 +90,22 @@ val index_list_ind_rw = save_thm ("index_list_ind_rw", index_list_ind_rw);
 val () = computeLib.add_persistent_funs["index_list_rw"];
 
 
-(*
-(* val gst = Defn.tgoal_no_defn (while_def, while_ind) *)
-val (while_rw, while_ind_rw) =
-  Defn.tprove_no_defn ((while_def, while_ind),
-    cheat (* the termination proof *)
-  )
-val while_rw = save_thm ("while_rw", while_rw);
-val while_ind_rw = save_thm ("while_ind_rw", while_ind_rw);
-*)
+(* while and until are defined through WHILE, so their recursive equations
+   hold without a termination proof. They stay out of the compset: EVAL of a
+   loop whose condition does not reduce would not terminate. *)
+val while_rw = save_thm ("while_rw", Q.prove (
+  `!vars cond body.
+     while vars cond body = if cond vars then while (body vars) cond body else vars`,
+  REWRITE_TAC [while_def] THEN REPEAT GEN_TAC THEN MATCH_ACCEPT_TAC WhileTheory.WHILE));
 
-
-(*
-(* val gst = Defn.tgoal_no_defn (until_def, until_ind) *)
-val (until_rw, until_ind_rw) =
-  Defn.tprove_no_defn ((until_def, until_ind),
-    cheat (* the termination proof *)
-  )
-val until_rw = save_thm ("until_rw", until_rw);
-val until_ind_rw = save_thm ("until_ind_rw", until_ind_rw);
-*)
+(* Lem's equation for until, with its let unfolded. *)
+val until_rw = save_thm ("until_rw", Q.prove (
+  `!vars cond body.
+     until vars cond body =
+       if cond (body vars) then body vars else until (body (body vars)) cond body`,
+  REPEAT GEN_TAC THEN REWRITE_TAC [until_def] THEN
+  CONV_TAC (LAND_CONV (ONCE_REWRITE_CONV [WhileTheory.WHILE])) THEN BETA_TAC THEN
+  Cases_on `cond (body vars)` THEN ASM_REWRITE_TAC []));
 
 
 (****************************************************)

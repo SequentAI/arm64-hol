@@ -40,7 +40,13 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   `aslNonVacuity` and `aslDecodeNonVacuity` show that the hypotheses hold
   for some states, in both feature configurations.
 
-`lib/` is Lem's and Sail's HOL4 output as they ship it. Lem leaves 34 of
+`lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
+pure loops `while` and `until` in `sail2_values`: Lem's definitions of
+them could never be unfolded, since the termination relation they assume
+holds for no relation. They are defined through HOL's `WHILE` instead, and
+`sail2_valuesAuxiliary` proves Lem's equations for them (`while_rw`,
+`until_rw`). The model's export (`gen/generate.sh`) doesn't regenerate
+`lib/sail/sail2_values*`. Lem leaves 32 of
 its recursive functions without termination proofs, so their equations
 (`_def`) and induction theorems (`_ind`) carry the termination conditions
 as hypotheses, and `holbuild check` reports them. About 24 of them recurse
