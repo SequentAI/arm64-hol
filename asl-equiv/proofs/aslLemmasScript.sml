@@ -1,7 +1,7 @@
 (* Word-level equations for the specification's integer and bit-list
    arithmetic, used in place of their definitions in evaluation. *)
 Theory aslLemmas
-Ancestors arm64Asl arm64Isa arm64Simd integer_word bitstring bit list arithmetic intreal real
+Ancestors arm64Asl arm64Isa arm64Crypto arm64Simd integer_word bitstring bit list arithmetic intreal real
 Libs wordsLib intLib
 
 Theorem bools_of_nat_aux_genlist:
@@ -1659,3 +1659,448 @@ Theorem execute_logical_immediate64_word =
 
 Theorem execute_logical_immediate32_word =
   logical_immediate_word ``:32`` `32 : int` (EVAL ``32 - 1 : int``)
+
+Theorem replicate_sign64[local]:
+  (replicate_bits (b : word1) 64 : word64) = if b = 1w then -1w else 0w
+Proof
+  wordsLib.Cases_on_word_value `b` >> EVAL_TAC
+QED
+
+Theorem replicate_sign32[local]:
+  (replicate_bits (b : word1) 32 : word32) = if b = 1w then -1w else 0w
+Proof
+  wordsLib.Cases_on_word_value `b` >> EVAL_TAC
+QED
+
+Theorem bitfield_sign64:
+  n < 64 ⇒
+  (replicate_bits (vec_of_bits [access_vec_dec (w : word64) (&n)] : word1) 64 : word64) =
+  if word_bit n w then -1w else 0w
+Proof
+  simp[replicate_sign64, vec_of_bits_at]
+QED
+
+Theorem bitfield_sign32:
+  n < 32 ⇒
+  (replicate_bits (vec_of_bits [access_vec_dec (w : word32) (&n)] : word1) 32 : word32) =
+  if word_bit n w then -1w else 0w
+Proof
+  simp[replicate_sign32, vec_of_bits_at]
+QED
+
+(* The generated CRC uses polynomial division from the most significant bit.
+   Reflecting each accumulator gives the ISA's right-shift recurrence. *)
+Theorem widen_lsr[local]:
+  dimindex(:α) ≤ dimindex(:β) ⇒
+  (w2w ((w : α word) >>> n) : β word) = w2w w >>> n
+Proof
+  strip_tac >> simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+  Cases_on `x + n < dimindex(:α)` >-
+    (`x < dimindex(:α) ∧ x + n < dimindex(:β)` by decide_tac >>
+     asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+       [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_lsr_def]) >>
+  Cases_on `x < dimindex(:α)` >> Cases_on `x + n < dimindex(:β)` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_lsr_def]
+QED
+
+Theorem widen_reverse[local]:
+  dimindex(:α) ≤ dimindex(:β) ⇒
+  word_reverse (w2w (w : α word) : β word) =
+  w2w (word_reverse w) << (dimindex(:β) - dimindex(:α))
+Proof
+  strip_tac >> simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+  `dimindex(:β) - 1 - x < dimindex(:β)` by decide_tac >>
+  `dimindex(:β) - 1 - x < dimindex(:α) ⇔ dimindex(:β) - dimindex(:α) ≤ x` by
+    (assume_tac (INST_TYPE [alpha |-> ``:α``] fcpTheory.DIMINDEX_GT_0) >> decide_tac) >>
+  Cases_on `dimindex(:β) - dimindex(:α) ≤ x` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_reverse_def, wordsTheory.word_lsl_def] >>
+  `x - (dimindex(:β) - dimindex(:α)) < dimindex(:β) ∧
+    x - (dimindex(:β) - dimindex(:α)) < dimindex(:α) ∧
+    dimindex(:α) - 1 - (x - (dimindex(:β) - dimindex(:α))) = dimindex(:β) - 1 - x`
+    by decide_tac >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss) [wordsTheory.w2w, wordsTheory.word_reverse_def]
+QED
+
+Theorem mask_slice_low[local]:
+  k ≤ dimindex(:α) ⇒
+  (slice_mask (&dimindex(:α)) 0 (&k) : α word) = (1w << k) - 1w
+Proof
+  strip_tac >>
+  simp[armv9_p1Theory.slice_mask_def, armv9_p1Theory.sail_ones_def,
+       armv9_p1Theory.sail_mask_def] >>
+  simp[sail2_operators_mwordsTheory.zeros_def,
+       sail2_operators_mwordsTheory.not_vec_def, sail2_operators_mwordsTheory.shiftl_def,
+       sail2_operators_mwordsTheory.sub_vec_def] >>
+  simp_tac bool_ss [sail2_operatorsTheory.shiftl_mword_def,
+       sail2_operators_mwordsTheory.vector_truncate_def, sail2_operators_mwordsTheory.zero_extend_def,
+       sail2_valuesTheory.nat_of_int_def, integerTheory.int_ge,
+       wordsTheory.WORD_NOT_0, wordsTheory.WORD_NEG_1,
+       wordsTheory.SHIFT_ZERO, wordsTheory.w2w_def, wordsTheory.w2n_n2w] >>
+  Cases_on `k = dimindex(:α)` >> gvs[] >>
+  `(1w : α word) << dimindex(:α) = 0w` by
+    (simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+     asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+       [wordsTheory.word_bit_def, wordsTheory.word_lsl_def, wordsTheory.word_0] >>
+     decide_tac) >>
+  asm_simp_tac bool_ss [wordsTheory.WORD_NEG_1, wordsTheory.WORD_ADD_0,
+       wordsTheory.WORD_SUB_LZERO, wordsTheory.word_sub_def,
+       sail2_valuesTheory.int_of_mword_def, lemTheory.w2ui_def,
+       integerTheory.int_sub, GSYM integer_wordTheory.word_i2w_add,
+       integer_wordTheory.i2w_w2n, integer_wordTheory.i2w_minus_1] >>
+  simp[wordsTheory.word_1_n2w, integer_wordTheory.i2w_minus_1]
+QED
+
+Theorem crc_update_low[local]:
+  k ≤ dimindex(:α) ⇒
+  vector_update_subrange_from_subrange (&dimindex(:α)) (old : α word) (&k - 1) 0
+    new (&k - 1) 0 =
+  (new && ((1w << k) - 1w)) || (old && ¬((1w << k) - 1w))
+Proof
+  strip_tac >>
+  `(&k : int) - 1 - 0 + 1 = &k` by intLib.ARITH_TAC >>
+  simp[armv9_p1Theory.vector_update_subrange_from_subrange_def, wordsTheory.word_len_def,
+       sail2_operators_mwordsTheory.shiftl_def, sail2_operators_mwordsTheory.shiftr_def,
+       sail2_operatorsTheory.shiftl_mword_def, sail2_operatorsTheory.shiftr_mword_def,
+       sail2_operators_mwordsTheory.extz_vec_def, sail2_operators_mwordsTheory.not_vec_def,
+       sail2_operators_mwordsTheory.and_vec_def, sail2_operators_mwordsTheory.or_vec_def,
+       sail2_valuesTheory.nat_of_int_def, wordsTheory.SHIFT_ZERO, mask_slice_low]
+QED
+
+Theorem crc_xor_low[local]:
+  32 ≤ i ∧ i ≤ dimindex(:α) ⇒
+  vector_update_subrange_from_subrange (&dimindex(:α)) (old : α word) (&i - 1) 0
+    (old ?? (w2w (poly : word32) << (i - 32))) (&i - 1) 0 =
+  old ?? (w2w poly << (i - 32))
+Proof
+  strip_tac >> asm_simp_tac bool_ss [crc_update_low, GSYM wordsTheory.WORD_EQ] >>
+  rpt strip_tac >>
+  `((1w << i) - 1w : α word) ' x ⇔ x < i` by
+    asm_simp_tac bool_ss [wordsTheory.SHIFT_1_SUB_1] >>
+  Cases_on `x < i` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.word_or_def, wordsTheory.word_and_def,
+     wordsTheory.word_1comp_def, wordsTheory.SHIFT_1_SUB_1] >>
+  `i - 32 ≤ x ∧ x - (i - 32) < dimindex(:α) ∧ 32 ≤ x - (i - 32)` by decide_tac >>
+  `¬(x - (i - 32) < dimindex(:32))` by
+    (simp_tac (bool_ss ++ wordsLib.SIZES_ss) [] >> decide_tac) >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_xor_def, wordsTheory.word_lsl_def, wordsTheory.w2w]
+QED
+
+Theorem crc_reflected_step[local]:
+  k + 32 < dimindex(:α) ⇒
+  let i = dimindex(:α) - 1 - k;
+      v = word_reverse (w : α word) >>> k;
+      w' = if word_bit i w then w ?? (w2w (poly : word32) << (i - 32)) else w in
+    word_reverse w' >>> SUC k =
+    (v >>> 1) ?? (if word_bit 0 v then w2w (word_reverse poly) else 0w)
+Proof
+  strip_tac >> simp_tac bool_ss [LET_THM] >>
+  `k < dimindex(:α) ∧ dimindex(:α) - 1 - k ≤ dimindex(:α) - 1` by decide_tac >>
+  `word_bit 0 (word_reverse (w : α word) >>> k) =
+    word_bit (dimindex(:α) - 1 - k) w` by
+    asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss)
+      [wordsTheory.word_bit_def, wordsTheory.word_lsr_def, wordsTheory.word_reverse_def] >>
+  `dimindex(:32) ≤ dimindex(:α)` by (simp[] >> decide_tac) >>
+  `dimindex(:α) - 1 - k - 32 + SUC k = dimindex(:α) - dimindex(:32)` by
+    (simp[] >> decide_tac) >>
+  `dimword(:α) = dimword(:32) * 2 ** (dimindex(:α) - dimindex(:32))` by
+    (`dimindex(:32) + (dimindex(:α) - dimindex(:32)) = dimindex(:α)` by decide_tac >>
+     asm_simp_tac bool_ss [wordsTheory.dimword_def, GSYM EXP_ADD]) >>
+  `(w2w (word_reverse (poly : word32)) : α word) <<
+      (dimindex(:α) - dimindex(:32)) >>> (dimindex(:α) - dimindex(:32)) =
+    w2w (word_reverse poly)` by
+    (irule wordsTheory.lsl_lsr >>
+     `w2n (w2w (word_reverse poly) : α word) * 2 ** (dimindex(:α) - dimindex(:32)) <
+       dimword(:32) * 2 ** (dimindex(:α) - dimindex(:32))` by
+       simp[wordsTheory.w2w_lt, arithmeticTheory.LT_MULT_RCANCEL] >>
+     ASM_REWRITE_TAC[]) >>
+  `k + 1 = SUC k` by decide_tac >>
+  Cases_on `word_bit (dimindex(:α) - 1 - k) w` >>
+  ASM_SIMP_TAC bool_ss [wordsTheory.word_reverse_thm, GSYM wordsTheory.LSR_BITWISE,
+    wordsTheory.WORD_XOR_CLAUSES, wordsTheory.LSR_ADD, widen_reverse]
+QED
+
+Theorem crc_reflected_loop[local]:
+  ∀k data.
+  k + n ≤ dimindex(:α) - 32 ∧ 32 ≤ dimindex(:α) ⇒
+  word_reverse
+    (FOLDL (λw i. if word_bit i w then w ?? (w2w (poly : word32) << (i - 32)) else w)
+      (data : α word) (GENLIST (λj. dimindex(:α) - 1 - (k + j)) n)) >>> (k + n) =
+  FUNPOW (λv. (v >>> 1) ?? (if word_bit 0 v then w2w (word_reverse poly) else 0w))
+    n (word_reverse data >>> k)
+Proof
+  Induct_on `n` >- simp[] >> rpt strip_tac >>
+  `k + 32 < dimindex(:α) ∧ SUC k + n ≤ dimindex(:α) - 32` by decide_tac >>
+  `k + SUC n = SUC k + n` by decide_tac >>
+  simp_tac bool_ss [GENLIST_CONS, listTheory.FOLDL, arithmeticTheory.FUNPOW, combinTheory.o_DEF] >>
+  `GENLIST (λj. dimindex(:α) - 1 - (k + SUC j)) n =
+    GENLIST (λj. dimindex(:α) - 1 - (SUC k + j)) n` by
+    simp[GENLIST_FUN_EQ, ADD1, AC ADD_ASSOC ADD_COMM] >>
+  ASM_SIMP_TAC bool_ss [arithmeticTheory.ADD_0] >>
+  first_x_assum (qspecl_then [`SUC k`, `if word_bit (dimindex(:α) - 1 - k) data then
+    data ?? (w2w (poly : word32) << (dimindex(:α) - 1 - k - 32)) else data`] mp_tac) >>
+  ASM_SIMP_TAC bool_ss [] >> disch_then SUBST1_TAC >>
+  drule crc_reflected_step >>
+  disch_then (qspecl_then [`data`, `poly`] (mp_tac o SIMP_RULE bool_ss [LET_THM])) >>
+  disch_then (fn th => ASM_REWRITE_TAC[th])
+QED
+
+Theorem index_list_down[local]:
+  ∀b. index_list (&(b + n) - 1) (&b) (-1) = GENLIST (λj. &(b + n - 1 - j)) n
+Proof
+  Induct_on `n` >> gen_tac >-
+    (`¬(&b ≤ &b - 1 : int)` by intLib.ARITH_TAC >>
+     ONCE_REWRITE_TAC[sail2_valuesAuxiliaryTheory.index_list_rw] >> simp[]) >>
+  `&(b + SUC n) - 1 = &(b + n) : int` by
+    (REWRITE_TAC[ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  `b + SUC n - 1 = b + n` by decide_tac >>
+  ONCE_REWRITE_TAC[sail2_valuesAuxiliaryTheory.index_list_rw, GENLIST_CONS] >>
+  simp[combinTheory.o_DEF, integerTheory.INT_LE] >>
+  first_x_assum (qspec_then `b` mp_tac) >>
+  simp[GENLIST_FUN_EQ, integerTheory.int_sub, ADD1]
+QED
+
+Theorem reverse_low32[local]:
+  32 ≤ dimindex(:α) ⇒
+  word_reverse (w2w (data : α word) : word32) =
+  w2w (word_reverse data >>> (dimindex(:α) - 32))
+Proof
+  strip_tac >> simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+  `x < 32` by fs[] >>
+  `x < dimindex(:α) ∧ x ≤ 31 ∧ 31 - x < 32 ∧ 31 - x < dimindex(:α) ∧
+    x + (dimindex(:α) - 32) < dimindex(:α) ∧
+    dimindex(:α) - 1 - (x + (dimindex(:α) - 32)) = 31 - x` by decide_tac >>
+  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.REDUCE_ss)
+    [wordsTheory.word_reverse_def, wordsTheory.word_bit_def, wordsTheory.w2w,
+     wordsTheory.word_lsr_def]
+QED
+
+Theorem crc_subrange32[local]:
+  32 ≤ dimindex(:α) ⇒ (subrange_vec_dec (w : α word) 31 0 : word32) = w2w w
+Proof
+  strip_tac >> simp_tac bool_ss [sail2_operators_mwordsTheory.subrange_vec_dec_def,
+    EVAL ``nat_of_int 31``, EVAL ``nat_of_int 0``, GSYM wordsTheory.WORD_EQ] >>
+  rpt strip_tac >>
+  `x < 32 ∧ x < dimindex(:α)` by fs[] >>
+  `x ≤ 31 ∧ x ≤ dimindex(:α) - 1` by decide_tac >>
+  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.word_bit_def, wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+     wordsTheory.w2w, combinTheory.o_DEF]
+QED
+
+Theorem crc_nat_of_int[local]:
+  nat_of_int (&n) = n
+Proof
+  simp[sail2_valuesTheory.nat_of_int_def]
+QED
+
+Theorem poly32mod2_word[local]:
+  32 ≤ dimindex(:α) ⇒
+  word_reverse (Poly32Mod2 (data : α word) poly) =
+  w2w (FUNPOW (λv. (v >>> 1) ?? (if word_bit 0 v then w2w (word_reverse poly) else 0w))
+    (dimindex(:α) - 32) (word_reverse data))
+Proof
+  strip_tac >>
+  `32 + (dimindex(:α) - 32) = dimindex(:α)` by decide_tac >>
+  mp_tac (Q.INST [`n` |-> `dimindex(:α) - 32`] (Q.SPEC `32` index_list_down)) >>
+  asm_simp_tac bool_ss [armv9_p25Theory.Poly32Mod2_def, LET_THM, wordsTheory.word_len_def,
+    foreach_foldl, crc_subrange32, reverse_low32] >>
+  disch_then SUBST1_TAC >>
+  `GENLIST (λj. &(dimindex(:α) - 1 - j)) (dimindex(:α) - 32) =
+    MAP (λj : num. &j : int) (GENLIST (λj. dimindex(:α) - 1 - j) (dimindex(:α) - 32))` by
+    simp[listTheory.MAP_GENLIST, combinTheory.o_DEF] >>
+  ASM_REWRITE_TAC[rich_listTheory.FOLDL_MAP] >>
+  qmatch_goalsub_abbrev_tac `FOLDL body data indices` >>
+  `FOLDL body data indices =
+    FOLDL (λw i. if word_bit i w then w ?? (w2w (poly : word32) << (i - 32)) else w)
+      data indices` by
+    (irule listTheory.FOLDL_CONG >> simp[Abbr `indices`, listTheory.MEM_GENLIST] >>
+     rpt strip_tac >> gvs[] >>
+     qabbrev_tac `i = dimindex(:α) - (j + 1)` >>
+     `32 ≤ i ∧ i < dimindex(:α) ∧ i ≤ dimindex(:α)` by (fs[Abbr `i`] >> decide_tac) >>
+     `(&i - 32 : int) = &(i - 32)` by intLib.ARITH_TAC >>
+     `dimindex(:α) - (j + 33) = i - 32` by (fs[Abbr `i`] >> decide_tac) >>
+     asm_simp_tac bool_ss [Abbr `body`, vec_of_bits_at, crc_xor_low,
+       armv9_p1Theory.ZeroExtend1_def, sail2_operators_mwordsTheory.zero_extend_def,
+       sail2_operators_mwordsTheory.shiftl_def, sail2_operatorsTheory.shiftl_mword_def,
+       sail2_operators_mwordsTheory.xor_vec_def, crc_nat_of_int]) >>
+  ASM_REWRITE_TAC[] >> simp_tac bool_ss [Abbr `indices`] >>
+  mp_tac (Q.SPECL [`0`, `data`] (Q.INST [`n` |-> `dimindex(:α) - 32`] crc_reflected_loop)) >>
+  asm_simp_tac bool_ss [arithmeticTheory.ADD_CLAUSES, arithmeticTheory.LESS_EQ_REFL,
+    wordsTheory.SHIFT_ZERO]
+QED
+
+Theorem reverse_concat_zero[local]:
+  FINITE univ(:α) ∧ FINITE univ(:β) ∧ dimindex(:γ) = dimindex(:α) + dimindex(:β) ⇒
+  word_reverse (concat_vec (v : α word) (0w : β word) : γ word) = w2w (word_reverse v)
+Proof
+  strip_tac >>
+  `dimindex(:α + β) = dimindex(:γ)` by simp[fcpTheory.index_sum] >>
+  `dimindex(:α) ≤ dimindex(:γ) ∧ dimindex(:α) ≤ dimindex(:α + β)` by decide_tac >>
+  simp_tac bool_ss [sail2_operators_mwordsTheory.concat_vec_def, wordsTheory.word_concat_def,
+    wordsTheory.word_join_def, LET_THM, wordsTheory.w2w_0, wordsTheory.WORD_OR_CLAUSES] >>
+  `(w2w ((w2w v : (α + β) word) << dimindex(:β)) : γ word) =
+    (w2w v : γ word) << dimindex(:β)` by
+    (simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+     `x < dimindex(:α + β) ∧ x - dimindex(:β) < dimindex(:α + β) ∧
+       x - dimindex(:β) < dimindex(:γ)` by decide_tac >>
+     asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+       [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_lsl_def]) >>
+  asm_simp_tac bool_ss [wordsTheory.word_reverse_thm, widen_reverse] >>
+  `dimindex(:γ) - dimindex(:α) = dimindex(:β)` by decide_tac >>
+  asm_simp_tac bool_ss [arithmeticTheory.ADD_SUB2] >>
+  irule wordsTheory.lsl_lsr >>
+  `dimword(:γ) = dimword(:α) * 2 ** dimindex(:β)` by
+    asm_simp_tac bool_ss [wordsTheory.dimword_def, EXP_ADD] >>
+  asm_simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+    [arithmeticTheory.LT_MULT_RCANCEL, arithmeticTheory.EXP_POS, wordsTheory.w2w_lt]
+QED
+
+Theorem crc_bit0_widen[local]:
+  dimindex(:α) ≤ dimindex(:β) ⇒
+  word_bit 0 (w2w (w : α word) : β word) = word_bit 0 w
+Proof
+  strip_tac >>
+  `0 < dimindex(:α) ∧ 0 < dimindex(:β)` by simp[] >>
+  asm_simp_tac bool_ss [wordsTheory.word_bit_def, wordsTheory.w2w,
+    arithmeticTheory.ZERO_LESS_EQ]
+QED
+
+Theorem crc_bit0_xor[local]:
+  word_bit 0 ((a : α word) ?? b) ⇔ word_bit 0 a ≠ word_bit 0 b
+Proof
+  simp_tac (srw_ss() ++ fcpLib.FCP_ss) [wordsTheory.word_bit_def, wordsTheory.word_xor_def]
+QED
+
+Theorem crc_widen_step[local]:
+  32 ≤ dimindex(:α) ∧ dimindex(:β) ≤ dimindex(:α) ⇒
+  (let v = (w2w (crc : word32) ?? w2w (src : β word)) : α word in
+    (v >>> 1) ?? (if word_bit 0 v then w2w poly else 0w)) =
+  w2w (crc32_bit poly crc (word_bit 0 src)) ?? w2w (src >>> 1)
+Proof
+  strip_tac >>
+  `dimindex(:32) ≤ dimindex(:α)` by fs[] >>
+  simp_tac bool_ss [LET_THM, crc32_bit_def] >>
+  asm_simp_tac bool_ss [GSYM wordsTheory.LSR_BITWISE, widen_lsr,
+    GSYM wordsTheory.WORD_w2w_OVER_BITWISE] >>
+  `word_bit 0 (w2w crc ?? w2w src : α word) ⇔ word_bit 0 crc ≠ word_bit 0 src` by
+    asm_simp_tac bool_ss [crc_bit0_xor, crc_bit0_widen] >>
+  Cases_on `word_bit 0 (crc : word32)` >> Cases_on `word_bit 0 (src : β word)` >>
+  asm_simp_tac bool_ss [wordsTheory.w2w_0, wordsTheory.WORD_XOR_CLAUSES,
+                       AC wordsTheory.WORD_XOR_ASSOC wordsTheory.WORD_XOR_COMM]
+QED
+
+Theorem crc_widen_loop[local]:
+  ∀crc (src : β word).
+  32 ≤ dimindex(:α) ∧ dimindex(:β) ≤ dimindex(:α) ∧ dimindex(:β) ≤ 64 ⇒
+  FUNPOW (λ(v : α word). (v >>> 1) ?? (if word_bit 0 v then w2w poly else 0w))
+    n (w2w crc ?? w2w src) =
+  w2w (crc32_bits poly n crc (w2w src)) ?? w2w (src >>> n)
+Proof
+  Induct_on `n` >- simp[crc32_bits_def] >> rpt strip_tac >>
+  `dimindex(:β) ≤ dimindex(:64)` by fs[] >>
+  simp_tac bool_ss [arithmeticTheory.FUNPOW, combinTheory.o_DEF, crc32_bits_def] >>
+  asm_simp_tac bool_ss [SIMP_RULE bool_ss [LET_THM] crc_widen_step,
+    crc_bit0_widen, GSYM widen_lsr] >>
+  first_x_assum (qspecl_then [`crc32_bit poly crc (word_bit 0 src)`, `src >>> 1`] mp_tac) >>
+  asm_simp_tac bool_ss [wordsTheory.LSR_ADD, ADD1, AC ADD_ASSOC ADD_COMM]
+QED
+
+Theorem crc_word_result[local]:
+  FINITE univ(:β) ∧ dimindex(:γ) = 32 + dimindex(:β) ∧ dimindex(:β) ≤ 64 ⇒
+  word_reverse (Poly32Mod2
+    (xor_vec (concat_vec (word_reverse (acc : word32)) (0w : β word))
+             (concat_vec (word_reverse (src : β word)) (0w : word32)) : γ word) poly) =
+  crc32_bits (word_reverse poly) (dimindex(:β)) acc (w2w src)
+Proof
+  strip_tac >>
+  `32 ≤ dimindex(:γ) ∧ dimindex(:β) ≤ dimindex(:γ) ∧
+    dimindex(:γ) - 32 = dimindex(:β) ∧
+    dimindex(:γ) = dimindex(:β) + dimindex(:32) ∧
+    dimindex(:γ) = dimindex(:32) + dimindex(:β)` by (fs[] >> decide_tac) >>
+  `FINITE univ(:32)` by simp[] >>
+  `word_reverse (concat_vec (word_reverse src) (0w : word32) : γ word) =
+    w2w (word_reverse (word_reverse (src : β word)))` by
+    (irule reverse_concat_zero >> ASM_REWRITE_TAC[] >> decide_tac) >>
+  `word_reverse (concat_vec (word_reverse acc) (0w : β word) : γ word) =
+    w2w (word_reverse (word_reverse (acc : word32)))` by
+    (irule reverse_concat_zero >> ASM_REWRITE_TAC[] >> decide_tac) >>
+  asm_simp_tac bool_ss [poly32mod2_word, sail2_operators_mwordsTheory.xor_vec_def,
+    wordsTheory.word_reverse_thm] >>
+  asm_simp_tac bool_ss [crc_widen_loop, wordsTheory.LSR_LIMIT, LESS_EQ_REFL,
+    wordsTheory.w2w_0, wordsTheory.WORD_XOR_CLAUSES, wordsTheory.w2w_w2w] >>
+  simp[wordsTheory.WORD_ALL_BITS, wordsTheory.w2w_id]
+QED
+
+Theorem crc_bit_lsr1[local]:
+  word_bit i ((w : word64) >>> 1) ⇔ word_bit (i + 1) w
+Proof
+  `i ≤ 63 ⇔ i < 64` by decide_tac >>
+  `i + 1 ≤ 63 ⇔ i + 1 < 64` by decide_tac >>
+  Cases_on `i < 64` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
+    [wordsTheory.word_bit_def, wordsTheory.word_lsr_def] >>
+  decide_tac
+QED
+
+Theorem crc32_bits_low[local]:
+  ∀acc src other.
+    (∀i. i < n ⇒ word_bit i src = word_bit i other) ⇒
+    crc32_bits poly n acc src = crc32_bits poly n acc other
+Proof
+  Induct_on `n` >- simp[crc32_bits_def] >> rpt strip_tac >>
+  `word_bit 0 src = word_bit 0 other` by simp[] >>
+  simp_tac bool_ss [crc32_bits_def] >> ASM_REWRITE_TAC[] >>
+  first_x_assum irule >> rpt strip_tac >>
+  simp_tac bool_ss [crc_bit_lsr1] >> first_x_assum irule >> decide_tac
+QED
+
+Theorem crc32_bits_cast:
+  n ≤ dimindex(:β) ⇒
+  crc32_bits poly n acc (w2w (w2w (src : word64) : β word)) =
+  crc32_bits poly n acc src
+Proof
+  strip_tac >> irule crc32_bits_low >> rpt strip_tac >>
+  `i < dimindex(:β) ∧ (i ≤ 63 ⇔ i < 64)` by decide_tac >>
+  Cases_on `i < 64` >> asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w]
+QED
+
+Theorem crc_reflected_polynomials[local]:
+  word_reverse (0x04c11db7w : word32) = 0xedb88320w ∧
+  word_reverse (0x1edc6f41w : word32) = 0x82f63b78w
+Proof
+  simp[wordsTheory.word_reverse_n2w] >> EVAL_TAC
+QED
+
+Theorem crc_encoded_polynomials[local]:
+  (integer_subrange 79764919 31 0 : word32) = 0x04c11db7w ∧
+  (integer_subrange 517762881 31 0 : word32) = 0x1edc6f41w
+Proof
+  simp[integer_subrange_as_word] >> EVAL_TAC
+QED
+
+Theorem execute_crc_word:
+  let p = if c then 0x82f63b78w else 0xedb88320w in
+  (execute_aarch64_instrs_integer_crc c d m n 8 =
+    bindS (X_read n 32) (λacc. bindS (X_read m 8) (λsrc : word8.
+      X_set d 32 (crc32_bits p 8 acc (w2w src))))) ∧
+  (execute_aarch64_instrs_integer_crc c d m n 16 =
+    bindS (X_read n 32) (λacc. bindS (X_read m 16) (λsrc : word16.
+      X_set d 32 (crc32_bits p 16 acc (w2w src))))) ∧
+  (execute_aarch64_instrs_integer_crc c d m n 32 =
+    bindS (X_read n 32) (λacc. bindS (X_read m 32) (λsrc : word32.
+      X_set d 32 (crc32_bits p 32 acc (w2w src))))) ∧
+  (execute_aarch64_instrs_integer_crc c d m n 64 =
+    bindS (X_read n 32) (λacc. bindS (X_read m 64) (λsrc : word64.
+      X_set d 32 (crc32_bits p 64 acc (w2w src)))))
+Proof
+  Cases_on `c` >>
+  simp_tac bool_ss [LET_THM, armv9_p25Theory.execute_aarch64_instrs_integer_crc_def,
+    sail2_concurrency_interfaceTheory.bind_def] >>
+  simp[bind_return_fail, crc_encoded_polynomials, bit_reverse_word] >>
+  simp[crc_word_result, crc_reflected_polynomials]
+QED
