@@ -54,6 +54,39 @@ Proof
    gvs (arm64IsaTheory.simd_extract_def :: rel_simps))
 QED
 
+(* FMOV Dd, Xn: the specification's write of a SIMD&FP register reads the
+   current vector lengths first. *)
+Theorem asl_sim_fmov_to_d:
+  asl_sim (SimdTransfer FmovToD d n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   (* The specification leaves open whether the bits above 64 are zeroed up
+      to the maximum vector length or only up to the current one. *)
+   Cases_on `ARB:bool` >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
+   `w2n d < 32` by (Cases_on `d` >> fs[]) >>
+   rw[Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
+      w2w_write_low64, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
+QED
+
 Theorem update_cong[local]:
   a = a' ∧ b = b' ∧ m = m' ⇒ (a =+ b) m = (a' =+ b') m'
 Proof
@@ -188,7 +221,7 @@ QED
 Definition asl_pilot_def:
   asl_pilot i ⇔
     i = Nop ∨ (∃sf sub flags shift d n imm. i = AddImm sf sub flags shift d n imm) ∨
-    (∃d n. i = SimdTransfer FmovX d n) ∨
+    (∃d n. i = SimdTransfer FmovX d n) ∨ (∃d n. i = SimdTransfer FmovToD d n) ∨
     (∃t n imm. i = MemImm F 1w 3w t n (Scaled imm)) ∨
     (∃t n imm. i = MemImm F 0w 3w t n (Scaled imm))
 End
@@ -197,7 +230,8 @@ Theorem asl_pilot_sim:
   asl_pilot i ⇒ asl_sim i
 Proof
   rw[asl_pilot_def] >>
-  simp[asl_sim_nop, asl_sim_add_imm, asl_sim_fmov_x, asl_sim_ldr_x, asl_sim_str_x]
+  simp[asl_sim_nop, asl_sim_add_imm, asl_sim_fmov_x, asl_sim_fmov_to_d, asl_sim_ldr_x,
+       asl_sim_str_x]
 QED
 
 Theorem asl_step_pilot:
