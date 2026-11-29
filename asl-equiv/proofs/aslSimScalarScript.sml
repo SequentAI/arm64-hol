@@ -305,7 +305,8 @@ Theorem test_branch_read[local]:
    ((w2w x : word32) ' (w2n b) ⇔ word_bit (w2n b) x))
 Proof
   `((63 >< 0) x : word64) = x` by blastLib.BBLAST_TAC >>
-  `w2n b ≤ 63` by (mp_tac word6_index_bounds >> decide_tac) >>
+  `w2n b ≤ 63` by
+    (mp_tac (Q.INST [`k` |-> `b`] (CONJUNCT1 word6_index_bounds)) >> decide_tac) >>
   simp[wordsTheory.w2w, wordsTheory.word_bit_def] >>
   rpt strip_tac >> simp[]
 QED
