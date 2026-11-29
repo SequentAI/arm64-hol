@@ -92,9 +92,9 @@ QED
    words, and retain the list's behavior on the other indices. *)
 Theorem access_vec_dec_word[local]:
   access_vec_dec (w : α word) i =
-    let k = nat_of_int (&dimindex(:α) - 1 - i) in
-      if k < dimindex(:α) then bitU_of_bool (w ' (dimindex(:α) - 1 - k))
-      else EL k (MAP bitU_of_bool (w2v w))
+  if nat_of_int (&dimindex(:α) - 1 - i) < dimindex(:α) then
+    bitU_of_bool (w ' (dimindex(:α) - 1 - nat_of_int (&dimindex(:α) - 1 - i)))
+  else EL (nat_of_int (&dimindex(:α) - 1 - i)) (MAP bitU_of_bool (w2v w))
 Proof
   simp[sail2_operators_mwordsTheory.access_vec_dec_def, sail2_valuesTheory.access_bv_dec_def,
        sail2_valuesTheory.access_list_def, sail2_valuesTheory.access_list_dec_def,
@@ -881,12 +881,14 @@ Proof
 QED
 
 Theorem logical_flag_slices[local]:
-  let f = concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
-              (0w : word2) : word4
-  in (subrange_vec_dec f 3 3 : word1) = v2w [n] ∧
-     (subrange_vec_dec f 2 2 : word1) = v2w [z] ∧
-     (subrange_vec_dec f 1 1 : word1) = 0w ∧
-     (subrange_vec_dec f 0 0 : word1) = 0w
+  (subrange_vec_dec (concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
+      (0w : word2) : word4) 3 3 : word1) = v2w [n] ∧
+  (subrange_vec_dec (concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
+      (0w : word2) : word4) 2 2 : word1) = v2w [z] ∧
+  (subrange_vec_dec (concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
+      (0w : word2) : word4) 1 1 : word1) = 0w ∧
+  (subrange_vec_dec (concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
+      (0w : word2) : word4) 0 0 : word1) = 0w
 Proof
   Cases_on `n` >> Cases_on `z` >> REWRITE_TAC[LET_THM, v2w_T, v2w_F] >> EVAL_TAC
 QED
@@ -914,10 +916,9 @@ QED
 Theorem move_wide_insert_word[local]:
   sail2_operators_mwords$update_subrange_vec_dec
     (x : α word) ((position : int) + 15) position (imm : word16) =
-    let lo = nat_of_int position in
-    let hi = nat_of_int (position + 15) in
-    let mask = (hi '' lo) (-1w : α word) in
-    (w2w imm << lo) && mask || x && ¬mask
+  (w2w imm << nat_of_int position) &&
+    ((nat_of_int (position + 15) '' nat_of_int position) (-1w : α word)) ||
+  x && ¬((nat_of_int (position + 15) '' nat_of_int position) (-1w : α word))
 Proof
   simp_tac bool_ss [sail2_operators_mwordsTheory.update_subrange_vec_dec_def, LET_THM] >>
   irule (SIMP_RULE bool_ss [LET_THM] wordsTheory.bit_field_insert) >>
@@ -1450,14 +1451,18 @@ Proof
 QED
 
 Theorem decode_bit_masks_core_formula[local]:
-  let k = dimindex(:α); e = dimindex(:β);
-      s = w2n imms MOD e; r = w2n immr MOD e; d = (s + e - r) MOD e in
-  0 < k ∧ k ≤ 6 ∧ e = 2 ** k ∧ e ≤ m ∧ e * (m DIV e) = m ∧
-  ¬(immediate ∧ s = e - 1) ⇒
+  0 < dimindex(:α) ∧ dimindex(:α) ≤ 6 ∧ dimindex(:β) = 2 ** dimindex(:α) ∧
+  dimindex(:β) ≤ m ∧ dimindex(:β) * (m DIV dimindex(:β)) = m ∧
+  ¬(immediate ∧ w2n imms MOD dimindex(:β) = dimindex(:β) - 1) ⇒
   (DecodeBitMasks_core (len : α itself) (size : β itself) N imms immr immediate (&m) :
     (regstate, γ word # γ word, exception) monadS) =
-  returnS (replicate_bits (((1w << (s + 1)) - 1w : β word) #>> r) (&(m DIV e)),
-           replicate_bits ((1w << (d + 1)) - 1w : β word) (&(m DIV e)))
+  returnS
+    (replicate_bits
+       (((1w << (w2n imms MOD dimindex(:β) + 1)) - 1w : β word) #>>
+        (w2n immr MOD dimindex(:β))) (&(m DIV dimindex(:β))),
+     replicate_bits
+       ((1w << ((w2n imms MOD dimindex(:β) + dimindex(:β) - w2n immr MOD dimindex(:β))
+        MOD dimindex(:β) + 1)) - 1w : β word) (&(m DIV dimindex(:β))))
 Proof
   simp_tac bool_ss [LET_THM] >> strip_tac >>
   qabbrev_tac `k = dimindex(:α)` >> qabbrev_tac `e = dimindex(:β)` >>
@@ -1869,11 +1874,11 @@ QED
 
 Theorem crc_reflected_step[local]:
   k + 32 < dimindex(:α) ⇒
-  let i = dimindex(:α) - 1 - k;
-      v = word_reverse (w : α word) >>> k;
-      w' = if word_bit i w then w ?? (w2w (poly : word32) << (i - 32)) else w in
-    word_reverse w' >>> SUC k =
-    (v >>> 1) ?? (if word_bit 0 v then w2w (word_reverse poly) else 0w)
+  word_reverse (if word_bit (dimindex(:α) - 1 - k) (w : α word) then
+      w ?? (w2w (poly : word32) << (dimindex(:α) - 1 - k - 32))
+    else w) >>> SUC k =
+  ((word_reverse w >>> k) >>> 1) ??
+  (if word_bit 0 (word_reverse w >>> k) then w2w (word_reverse poly) else 0w)
 Proof
   strip_tac >> simp_tac bool_ss [LET_THM] >>
   `k < dimindex(:α) ∧ dimindex(:α) - 1 - k ≤ dimindex(:α) - 1` by decide_tac >>
@@ -2055,8 +2060,8 @@ QED
 
 Theorem crc_widen_step[local]:
   32 ≤ dimindex(:α) ∧ dimindex(:β) ≤ dimindex(:α) ⇒
-  (let v = (w2w (crc : word32) ?? w2w (src : β word)) : α word in
-    (v >>> 1) ?? (if word_bit 0 v then w2w poly else 0w)) =
+  ((w2w (crc : word32) ?? w2w (src : β word)) : α word) >>> 1 ??
+  (if word_bit 0 (w2w crc ?? w2w src : α word) then w2w poly else 0w) =
   w2w (crc32_bit poly crc (word_bit 0 src)) ?? w2w (src >>> 1)
 Proof
   strip_tac >>
@@ -2162,19 +2167,18 @@ Proof
 QED
 
 Theorem execute_crc_word:
-  let p = if c then 0x82f63b78w else 0xedb88320w in
   (execute_aarch64_instrs_integer_crc c d m n 8 =
     bindS (X_read n 32) (λacc. bindS (X_read m 8) (λsrc : word8.
-      X_set d 32 (crc32_bits p 8 acc (w2w src))))) ∧
+      X_set d 32 (crc32_bits (if c then 0x82f63b78w else 0xedb88320w) 8 acc (w2w src))))) ∧
   (execute_aarch64_instrs_integer_crc c d m n 16 =
     bindS (X_read n 32) (λacc. bindS (X_read m 16) (λsrc : word16.
-      X_set d 32 (crc32_bits p 16 acc (w2w src))))) ∧
+      X_set d 32 (crc32_bits (if c then 0x82f63b78w else 0xedb88320w) 16 acc (w2w src))))) ∧
   (execute_aarch64_instrs_integer_crc c d m n 32 =
     bindS (X_read n 32) (λacc. bindS (X_read m 32) (λsrc : word32.
-      X_set d 32 (crc32_bits p 32 acc (w2w src))))) ∧
+      X_set d 32 (crc32_bits (if c then 0x82f63b78w else 0xedb88320w) 32 acc (w2w src))))) ∧
   (execute_aarch64_instrs_integer_crc c d m n 64 =
     bindS (X_read n 32) (λacc. bindS (X_read m 64) (λsrc : word64.
-      X_set d 32 (crc32_bits p 64 acc (w2w src)))))
+      X_set d 32 (crc32_bits (if c then 0x82f63b78w else 0xedb88320w) 64 acc (w2w src)))))
 Proof
   Cases_on `c` >>
   simp_tac bool_ss [LET_THM, armv9_p25Theory.execute_aarch64_instrs_integer_crc_def,
