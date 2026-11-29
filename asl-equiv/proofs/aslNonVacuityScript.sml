@@ -35,7 +35,8 @@ Definition witness_z_def:
 End
 
 (* A specification state related to s; registers not named are
-   unspecified. *)
+   unspecified. Its integer registers are zero, but for the implemented
+   maximum SME vector length, 128 bits. *)
 Definition asl_witness_def:
   asl_witness feats (s:arm64_state) : regstate sequential_state =
     <| regstate :=
@@ -43,6 +44,7 @@ Definition asl_witness_def:
            <| bitvector_64_reg := witness_x64 s;
               bitvector_32_reg := (λr. if r = "_EDSCR" then 2w else 0w);
               bool_reg := K F;
+              int_reg := (λr. if r = "__max_implemented_smeveclen" then 128 else 0);
               vector_259_bool_reg := K feats;
               vector_32_bitvector_2048_reg := K (witness_z s);
               ProcState_reg := K (witness_pstate s) |>;
@@ -56,6 +58,8 @@ Theorem asl_witness_fields[local]:
   (asl_witness f s).regstate.bitvector_32_reg =
     (λr. if r = "_EDSCR" then 2w else 0w) ∧
   (asl_witness f s).regstate.bool_reg = K F ∧
+  (asl_witness f s).regstate.int_reg =
+    (λr. if r = "__max_implemented_smeveclen" then 128 else 0) ∧
   (asl_witness f s).regstate.vector_259_bool_reg = K f ∧
   (asl_witness f s).regstate.vector_32_bitvector_2048_reg = K (witness_z s) ∧
   (asl_witness f s).regstate.ProcState_reg = K (witness_pstate s)
@@ -109,7 +113,9 @@ Proof
        armv9_typesTheory.CPTR_EL3_ref_def, armv9_typesTheory.TCR_EL1_ref_def,
        armv9_typesTheory.EDSCR_ref_def, armv9_typesTheory.SCR_EL3_ref_def,
        armv9_typesTheory.MPAM3_EL3_ref_def, armv9_typesTheory.MPAM2_EL2_ref_def,
-       armv9_typesTheory.SPESampleInFlight_ref_def] >>
+       armv9_typesTheory.SPESampleInFlight_ref_def,
+       armv9_typesTheory.max_implemented_smeveclen_ref_def,
+       armv9_typesTheory.ZCR_EL3_ref_def] >>
   simp_tac (srw_ss()) [] >> rewrite_tac[asl_witness_fields, combinTheory.K_THM] >>
   simp[witness_pstate_fields, witness_x64_gpr, witness_z_rel] >>
   simp[witness_x64_def]

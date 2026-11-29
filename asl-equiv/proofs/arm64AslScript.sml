@@ -88,7 +88,11 @@ End
    disabled, AArch64 at EL0 on SP_EL0 with no illegal execution state, SIMD and floating-point instructions
    enabled at EL0, no alignment checking of ordinary accesses, little-endian
    data, no top-byte ignore, not in Debug state (EDSCR.STATUS is
-   Non-debug), and no statistical profiling sample in flight. *)
+   Non-debug), and no statistical profiling sample in flight. Every write
+   of a SIMD&FP register reads the current SVE and SME vector lengths even
+   with SVE and SME not implemented: the implemented maximum SME vector
+   length is 128 bits, and ZCR_EL3.LEN limits the SVE vector length to 128
+   bits. *)
 Definition arm64_asl_config_def:
   arm64_asl_config (asl:regstate sequential_state) ⇔
     (let p = PSTATE_ref.read_from asl.regstate in
@@ -106,7 +110,9 @@ Definition arm64_asl_config_def:
     word_bit 0 (SCR_EL3_ref.read_from asl.regstate).SCR_EL3_Type_bits ∧
     ¬word_bit 63 (MPAM3_EL3_ref.read_from asl.regstate).MPAM3_EL3_Type_bits ∧
     ¬word_bit 63 (MPAM2_EL2_ref.read_from asl.regstate).MPAM2_EL2_Type_bits ∧
-    ¬SPESampleInFlight_ref.read_from asl.regstate
+    ¬SPESampleInFlight_ref.read_from asl.regstate ∧
+    max_implemented_smeveclen_ref.read_from asl.regstate = 128 ∧
+    (3 >< 0) (ZCR_EL3_ref.read_from asl.regstate).ZCR_EL3_Type_bits = (0w :4 word)
 End
 
 (* The configuration with the pilot's features. *)
