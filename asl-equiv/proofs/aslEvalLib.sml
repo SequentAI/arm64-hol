@@ -141,6 +141,99 @@ in
          pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY,
          pred_setTheory.UNION_EMPTY, pred_setTheory.INSERT_UNION_EQ]
   val CEVAL = computeLib.CBV_CONV cmp
+  (* A field of an instruction's encoding, (h >< l) w, as the variable of
+     the encoding that it is, or as the constant it is when the encoding
+     fixes its bits (Rt of PRFM with t = 31, say), proved bit by bit.
+     Encodings are built from fields with w2w, shifts by constants, ors
+     and ands; which bit of w is which is read off its structure first,
+     so that only fields are proved and other extracts fail at once.
+     Fields recur, so each is proved once. *)
+  fun ERR f m = mk_HOL_ERR "aslEvalLib" f m
+  val trace = ref false
+  datatype bit = C of bool | V of term * int | U
+  fun width t = Arbnum.toInt (wordsSyntax.size_of t)
+  (* The bits of an encoding, least significant first. *)
+  fun bits t =
+    if is_var t then List.tabulate (width t, fn i => V (t, i))
+    else if wordsSyntax.is_word_literal t then
+      let val n = wordsSyntax.dest_word_literal t
+      in List.tabulate (width t, fn i =>
+           C (Arbnum.mod (Arbnum.div (n, Arbnum.pow (Arbnum.two, Arbnum.fromInt i)),
+                          Arbnum.two) = Arbnum.one))
+      end
+    else if wordsSyntax.is_w2w t then
+      let val src = bits (fst (wordsSyntax.dest_w2w t))
+      in List.tabulate (width t, fn i => if i < length src then List.nth (src, i) else C false)
+      end
+    else if wordsSyntax.is_word_lsl t then
+      let val (w, n) = wordsSyntax.dest_word_lsl t
+          val k = numSyntax.int_of_term n
+          val src = bits w
+      in List.tabulate (width t, fn i => if i < k then C false else List.nth (src, i - k))
+      end
+    else if wordsSyntax.is_word_or t orelse wordsSyntax.is_word_and t then
+      let val is_or = wordsSyntax.is_word_or t
+          val (x, y) = if is_or then wordsSyntax.dest_word_or t else wordsSyntax.dest_word_and t
+          fun f (C a, C b) = C (if is_or then a orelse b else a andalso b)
+            | f (C a, b) = if a = is_or then C a else b
+            | f (a, C b) = if b = is_or then C b else a
+            | f _ = U
+      in ListPair.map f (bits x, bits y) end
+    else List.tabulate (width t, fn _ => U)
+  val field_cache = ref ([] : thm list)
+  fun field_conv t =
+    case List.find (fn th => aconv (lhs (concl th)) t) (!field_cache) of
+      SOME th => th
+    | NONE =>
+    let
+      val (h, l, w, _) = wordsSyntax.dest_word_extract t
+      val _ = not (wordsSyntax.is_word_literal w) orelse
+              raise ERR "FIELD_CONV" "a literal"
+      val (h, l) = (numSyntax.int_of_term h, numSyntax.int_of_term l)
+      val bs = List.drop (bits w, l)
+      val bs = List.tabulate (width t, fn i =>
+                 if i <= h - l andalso i < length bs then List.nth (bs, i) else C false)
+      fun is_c (C _) = true | is_c _ = false
+      val rhs_tm =
+        if List.all is_c bs then
+          wordsSyntax.mk_n2w
+            (numSyntax.mk_numeral
+               (List.foldr (fn (C b, n) => Arbnum.+ (Arbnum.* (n, Arbnum.two),
+                                                      if b then Arbnum.one else Arbnum.zero)
+                             | (_, n) => n) Arbnum.zero bs),
+             wordsSyntax.dim_of t)
+        else
+          case hd bs of
+            V (v, 0) =>
+              if type_of v = type_of t andalso
+                 List.all (fn (i, b) => case b of V (v', j) => aconv v v' andalso i = j
+                                                | _ => false)
+                   (ListPair.zip (List.tabulate (length bs, I), bs))
+              then v else raise ERR "FIELD_CONV" "not a field"
+          | _ => raise ERR "FIELD_CONV" "not a field"
+      val th = blastLib.BBLAST_PROVE (mk_eq (t, rhs_tm))
+    in
+      field_cache := th :: List.take (!field_cache, Int.min (length (!field_cache), 63));
+      th
+    end
+  fun FIELD_CONV t =
+    (if !trace then
+       let val t0 = Time.now ()
+           val r = (SOME (field_conv t) handle e => (NONE))
+           val d = Time.toReal (Time.- (Time.now (), t0))
+       in
+         if d > 0.02 then print ("FIELD " ^ Real.toString d ^ " " ^
+                                 (case r of SOME _ => "ok " | NONE => "fail ") ^
+                                 term_to_string t ^ "\n") else ();
+         ()
+       end
+     else ();
+     field_conv t)
+    handle HolSatLib.SAT_cex _ => raise ERR "FIELD_CONV" "not a field"
+         | Subscript => raise ERR "FIELD_CONV" "not a field"
+         | Empty => raise ERR "FIELD_CONV" "not a field"
+  val FIELDS_CONV = DEPTH_CONV FIELD_CONV
+
   (* Every definition of the specification, for evaluating execution on a
      given state. Weak reduction (none under binders) keeps the branches
      not taken unevaluated. *)
@@ -151,6 +244,9 @@ in
     List.foldl (fn (thy, c) => add_defs thy c) (computeLib.copy cmp)
       (List.filter (fn t => t <> "armv9_types") model_thys)
     |> (fn c => computeLib.set_skip c boolSyntax.conditional (SOME 1))
+    (* Fields of the encoding as what they are, so that evaluation goes
+       on with the field (a register number, say) rather than its bits. *)
+    |> computeLib.add_conv (wordsSyntax.word_extract_tm, 3, FIELD_CONV)
   (* The compset evaluation uses: exec_cmp, or a variant of it a theory
      sets (one leaving some definitions out, say). *)
   val exec_compset = ref exec_cmp
@@ -163,28 +259,6 @@ in
                        (computeLib.add_thms (wordsTheory.word_bit_def :: defs) exec_cmp))
        |> CONJUNCTS
 
-  (* A field of an instruction's encoding, (h >< l) w, as the variable of
-     the encoding that it is, proved bit by bit. Fields recur, so each is
-     proved once. *)
-  fun ERR f m = mk_HOL_ERR "aslEvalLib" f m
-  val field_cache = ref ([] : thm list)
-  fun FIELD_CONV t =
-    case List.find (fn th => aconv (lhs (concl th)) t) (!field_cache) of
-      SOME th => th
-    | NONE =>
-    let
-      val (_, _, w, _) = wordsSyntax.dest_word_extract t
-      val vs = List.filter (fn v => type_of v = type_of t) (free_vars w)
-      fun try [] = raise ERR "FIELD_CONV" "no variable"
-        | try (v :: vs) = blastLib.BBLAST_PROVE (mk_eq (t, v))
-                          handle HOL_ERR _ => try vs
-                               | HolSatLib.SAT_cex _ => try vs
-      val th = try vs
-    in
-      field_cache := th :: List.take (!field_cache, Int.min (length (!field_cache), 63));
-      th
-    end
-  val FIELDS_CONV = DEPTH_CONV FIELD_CONV
 
   (* Proves a guard true or false from facts about bits of registers. Integer
      comparisons of words' values become comparisons of words first. *)
@@ -256,7 +330,6 @@ in
      conditional it gets stuck on from the facts, and, where none can be
      decided, rewriting with the equations rws (the state's memory and PC
      as arm64-hol's, say) and evaluating on. *)
-  val trace = ref false
   fun exec_with deadline facts rws tm =
     let
       val t0 = Time.now ()
@@ -374,7 +447,12 @@ in
           val deadline = Time.+ (Time.now (), Time.fromReal (!slice))
           val (fs, eqs) = (List.concat ## List.concat)
                             (ListPair.unzip (map (assum_facts o ASSUME) asms))
+          val t1 = Time.now ()
           val th = exec_with (SOME deadline) fs eqs t
+          val () = if !trace then
+                     print ("STEP facts " ^ Time.toString (Time.- (t1, Time.- (deadline, Time.fromReal (!slice)))) ^
+                            " exec " ^ Time.toString (Time.- (Time.now (), t1)) ^ "\n")
+                   else ()
         in
           if aconv (rhs (concl th)) t then ALL_TAC (asms, g)
           else PURE_ONCE_REWRITE_TAC [th] (asms, g)

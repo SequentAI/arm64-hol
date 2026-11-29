@@ -98,6 +98,26 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -115,6 +135,26 @@ Theorem Mem_set_1:
 Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>~-
   ([`Mem_set _ _ _ _ _`],
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
@@ -154,6 +194,26 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -172,6 +232,26 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(0 >< 0) a = 0w:word1` >>~-
   ([`Mem_set _ _ _ _ _`],
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
@@ -211,6 +291,26 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -229,6 +329,26 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(1 >< 0) a = 0w:word2` >>~-
   ([`Mem_set _ _ _ _ _`],
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
@@ -268,6 +388,26 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
+   aslEvalLib.EXEC_LHS_STEP_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
@@ -286,6 +426,26 @@ Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
   Cases_on `(2 >< 0) a = 0w:word3` >>~-
   ([`Mem_set _ _ _ _ _`],
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
@@ -329,6 +489,26 @@ Proof
    SET_STEP_TAC >>
    SET_STEP_TAC >>
    SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
+   SET_STEP_TAC >>
    simp[sail2_state_monadTheory.sequential_state_component_equality,
         listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
         integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
@@ -337,4 +517,42 @@ Proof
         arm64IsaTheory.functional_storage_def] >>
    rpt (irule update_cong >> rpt conj_tac) >>
    blastLib.BBLAST_TAC)
+QED
+
+(* arm64-hol's extension of loaded bytes, as the specification's sign and
+   zero extensions. *)
+Theorem load_extend_read:
+  load_extend 1w 1 (read_bytes ops 1 s a) = w2w (w2w (read_bytes ops 1 s a) : word8) ∧
+  load_extend 1w 2 (read_bytes ops 2 s a) = w2w (w2w (read_bytes ops 2 s a) : word16) ∧
+  load_extend 1w 4 (read_bytes ops 4 s a) = w2w (w2w (read_bytes ops 4 s a) : word32) ∧
+  load_extend 1w 8 v = w2w v ∧
+  load_extend 2w 1 (read_bytes ops 1 s a) = sw2sw (w2w (read_bytes ops 1 s a) : word8) ∧
+  load_extend 2w 2 (read_bytes ops 2 s a) = sw2sw (w2w (read_bytes ops 2 s a) : word16) ∧
+  load_extend 2w 4 (read_bytes ops 4 s a) = sw2sw (w2w (read_bytes ops 4 s a) : word32) ∧
+  load_extend 3w 1 (read_bytes ops 1 s a) =
+    w2w (sw2sw (w2w (read_bytes ops 1 s a) : word8) : word32) ∧
+  load_extend 3w 2 (read_bytes ops 2 s a) =
+    w2w (sw2sw (w2w (read_bytes ops 2 s a) : word16) : word32)
+Proof
+  rw[arm64IsaTheory.load_extend_def, arm64IsaTheory.low_mask_def,
+     numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >>
+  rpt (pop_assum mp_tac) >> blastLib.BBLAST_TAC
+QED
+
+(* The specification's integer_subrange of a register number, which
+   evaluation would otherwise expand bit by bit on a symbolic integer (the
+   prefetch operation PRFM takes from Rt, say). *)
+Theorem integer_subrange_w2n_5:
+  integer_subrange (&w2n (w:word5)) 4 0 = w
+Proof
+  wordsLib.Cases_on_word_value `w` >>~- ([`integer_subrange _ _ _ = _`], EVAL_TAC)
+QED
+
+(* A prefetch is a hint: whatever its operation, the specification's
+   Prefetch changes nothing and cannot fail, as arm64-hol's PRFM. *)
+Theorem Prefetch_returnS:
+  Prefetch a (w:word5) = returnS ()
+Proof
+  CONV_TAC FUN_EQ_CONV >> gen_tac >> wordsLib.Cases_on_word_value `w` >>~-
+  ([`Prefetch _ _ _ = _`], CONV_TAC aslEvalLib.EXEC >> simp[])
 QED

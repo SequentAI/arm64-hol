@@ -9,11 +9,12 @@ open arm64AslTheory aslMemLemmasTheory
 
 fun ERR f m = mk_HOL_ERR "aslMemLib" f m
 
-(* The evaluator's definitions without the loads and stores. *)
+(* The evaluator's definitions without the loads and stores, and with
+   integer_subrange of a register number and prefetches in closed form. *)
 val mem_cmp =
-  computeLib.scrub_const
-    (computeLib.scrub_const (computeLib.copy aslEvalLib.exec_cmp) ``Mem_read``)
-    ``Mem_set``
+  List.foldl (fn (c, cmp) => computeLib.scrub_const cmp c)
+    (computeLib.copy aslEvalLib.exec_cmp) [``Mem_read``, ``Mem_set``, ``Prefetch``]
+  |> computeLib.add_thms [integer_subrange_w2n_5, Prefetch_returnS]
 
 val reads = [(1, Mem_read_1), (2, Mem_read_2), (4, Mem_read_4), (8, Mem_read_8)]
 val sets = [(1, Mem_set_1), (2, Mem_set_2), (4, Mem_set_4), (8, Mem_set_8),

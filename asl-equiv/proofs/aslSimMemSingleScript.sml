@@ -22,7 +22,13 @@ Proof
        arm64IsaTheory.is_prefetch_def, arm64IsaTheory.mem_load_def,
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -32,14 +38,14 @@ Proof
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-       wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.load_extend_def,
+       wordsTheory.EXTRACT_ALL_BITS, load_extend_read,
        arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
        arm64IsaTheory.writes_back_def] >>
    reverse conj_tac >- gvs rel_simps >>
    gvs rel_simps >>
-   rw[] >>
+   rpt strip_tac >> IF_CASES_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
+        arm64IsaTheory.functional_storage_def, arm64IsaTheory.low_mask_def] >>
    blastLib.BBLAST_TAC)
 QED
 
@@ -60,7 +66,13 @@ Proof
        arm64IsaTheory.is_prefetch_def, arm64IsaTheory.mem_load_def,
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -70,14 +82,14 @@ Proof
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-       wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.load_extend_def,
+       wordsTheory.EXTRACT_ALL_BITS, load_extend_read,
        arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
        arm64IsaTheory.writes_back_def] >>
    reverse conj_tac >- gvs rel_simps >>
    gvs rel_simps >>
-   rw[] >>
+   rpt strip_tac >> IF_CASES_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
+        arm64IsaTheory.functional_storage_def, arm64IsaTheory.low_mask_def] >>
    blastLib.BBLAST_TAC)
 QED
 
@@ -98,7 +110,13 @@ Proof
        arm64IsaTheory.is_prefetch_def, arm64IsaTheory.mem_load_def,
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -108,14 +126,14 @@ Proof
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-       wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.load_extend_def,
+       wordsTheory.EXTRACT_ALL_BITS, load_extend_read,
        arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
        arm64IsaTheory.writes_back_def] >>
    reverse conj_tac >- gvs rel_simps >>
    gvs rel_simps >>
-   rw[] >>
+   rpt strip_tac >> IF_CASES_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
+        arm64IsaTheory.functional_storage_def, arm64IsaTheory.low_mask_def] >>
    blastLib.BBLAST_TAC)
 QED
 
@@ -136,7 +154,13 @@ Proof
        arm64IsaTheory.is_prefetch_def, arm64IsaTheory.mem_load_def,
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -146,14 +170,14 @@ Proof
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-       wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.load_extend_def,
+       wordsTheory.EXTRACT_ALL_BITS, load_extend_read,
        arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
        arm64IsaTheory.writes_back_def] >>
    reverse conj_tac >- gvs rel_simps >>
    gvs rel_simps >>
-   rw[] >>
+   rpt strip_tac >> IF_CASES_TAC >>
    simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
+        arm64IsaTheory.functional_storage_def, arm64IsaTheory.low_mask_def] >>
    blastLib.BBLAST_TAC)
 QED
 
@@ -173,9 +197,15 @@ Proof
        arm64IsaTheory.functional_storage_def, arm64IsaTheory.transfer_scale_def,
        arm64IsaTheory.is_prefetch_def, arm64IsaTheory.mem_load_def,
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def,
-       arm64IsaTheory.single_encoding_def, arm64IsaTheory.writeback_ok_def] >>
+       arm64IsaTheory.writeback_ok_def, arm64IsaTheory.writes_back_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -185,15 +215,11 @@ Proof
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-       wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.load_extend_def,
+       wordsTheory.EXTRACT_ALL_BITS, load_extend_read,
        arm64IsaTheory.put_loaded_def, arm64IsaTheory.finish_mem_def,
        arm64IsaTheory.writes_back_def] >>
    reverse conj_tac >- gvs rel_simps >>
-   gvs rel_simps >>
-   rw[] >>
-   simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
-   blastLib.BBLAST_TAC)
+   gvs rel_simps)
 QED
 
 Theorem asl_sim_str_w:
@@ -214,7 +240,13 @@ Proof
        arm64IsaTheory.check_sp_def, arm64IsaTheory.indexed_addr_def,
        arm64IsaTheory.stored_value_def, arm64IsaTheory.gpr_def] >>
    qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()]) >>
+   TRY (qpat_x_assum `_ = Next _` (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
+   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
    aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
@@ -226,6 +258,10 @@ Proof
    gvs[arm64IsaTheory.finish_mem_def, arm64IsaTheory.writes_back_def,
        write_bytes_fields] >>
    reverse conj_tac >- gvs rel_simps >>
-   gvs rel_simps >>
-   goalStack.print_tac "PROBE" >> cheat)
+   gvs (write_bytes_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them. *)
+   AP_TERM_TAC >>
+   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
+        arm64IsaTheory.functional_storage_def] >>
+   rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)
 QED
