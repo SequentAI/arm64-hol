@@ -21,6 +21,7 @@ val rel_simps = [
   armv9_typesTheory.TCR_EL1_ref_def, armv9_typesTheory.EDSCR_ref_def,
   armv9_typesTheory.SCR_EL3_ref_def, armv9_typesTheory.MPAM3_EL3_ref_def,
   armv9_typesTheory.MPAM2_EL2_ref_def, armv9_typesTheory.SPESampleInFlight_ref_def,
+  armv9_typesTheory.max_implemented_smeveclen_ref_def, armv9_typesTheory.ZCR_EL3_ref_def,
   arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
   arm64IsaTheory.base_reg_def, arm64IsaTheory.advance_def,
   arm64IsaTheory.functional_storage_def, combinTheory.APPLY_UPDATE_THM,
@@ -72,7 +73,7 @@ local
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,
     aslLemmasTheory.foreachM_rw, sail2_valuesAuxiliaryTheory.index_list_rw,
-    sail2_valuesAuxiliaryTheory.bools_of_nat_aux_rw]
+    sail2_valuesAuxiliaryTheory.bools_of_nat_aux_rw, aslLemmasTheory.whileM_unfold]
   fun head th =
     th |> CONJUNCTS |> hd |> SPEC_ALL |> concl |> lhs |> strip_comb |> fst
   val overridden = map head overrides
@@ -236,7 +237,9 @@ in
 
   (* Every definition of the specification, for evaluating execution on a
      given state. Weak reduction (none under binders) keeps the branches
-     not taken unevaluated. *)
+     not taken unevaluated. So loops unfold one iteration at a time, only
+     once their condition is true or false: while (as WHILE) and whileM
+     (as its first iteration, whileM_unfold). *)
   val model_thys =
     ["prelude", "undefined_override", "armv9_types"] @
     List.tabulate (32, fn i => "armv9_p" ^ Int.toString (i + 1))
@@ -244,6 +247,7 @@ in
     List.foldl (fn (thy, c) => add_defs thy c) (computeLib.copy cmp)
       (List.filter (fn t => t <> "armv9_types") model_thys)
     |> (fn c => computeLib.set_skip c boolSyntax.conditional (SOME 1))
+    |> computeLib.add_thms [WhileTheory.WHILE]
     (* Fields of the encoding as what they are, so that evaluation goes
        on with the field (a register number, say) rather than its bits. *)
     |> computeLib.add_conv (wordsSyntax.word_extract_tm, 3, FIELD_CONV)
@@ -278,6 +282,46 @@ in
     in not (wordsSyntax.is_word_literal w) andalso
        not (List.exists (fn th => can (find_term (aconv w)) (concl th)) facts)
     end
+  (* Integer guards (on vector lengths, minima of register fields, say) by
+     linear arithmetic, given the bounds of the words' values. *)
+  val int_rws = [integerTheory.INT_MIN, lemTheory.w2ui_def,
+                 sail2_valuesTheory.align_int_def]
+  (* An integer that is a choice among words (the minimum of register
+     fields, say). *)
+  fun is_nat_choice t =
+    (intSyntax.is_injected t andalso wordsSyntax.is_w2n (rand t)) orelse
+    (is_cond t andalso
+     let val (_, x, y) = dest_cond t in is_nat_choice x andalso is_nat_choice y end)
+  fun nat_choices t =
+    if is_cond t andalso type_of t = intSyntax.int_ty andalso is_nat_choice t then [t]
+    else if is_comb t then nat_choices (rator t) @ nat_choices (rand t)
+    else []
+  (* Decides an integer guard with the bounds of the words in it. A choice
+     among words is only known not to be negative: deciding with that
+     alone saves the decision procedure a case split per choice. *)
+  fun prove_int t =
+    if not (can (find_term (fn x => type_of x = intSyntax.int_ty)) t) then NONE else
+    let
+      val th = QCONV (PURE_REWRITE_CONV int_rws) t
+      val cs = HOLset.listItems (HOLset.addList (empty_tmset, nat_choices (rhs (concl th))))
+      val vs = map (fn _ => genvar intSyntax.int_ty) cs
+      val goal = subst (ListPair.map (op |->) (cs, vs)) (rhs (concl th))
+      val ws = HOLset.listItems (HOLset.addList (empty_tmset, find_terms wordsSyntax.is_w2n goal))
+      val bounds = map (fn w => CONV_RULE (RAND_CONV EVAL)
+                                  (ISPEC (wordsSyntax.dest_w2n w) wordsTheory.w2n_lt)) ws
+      val nonneg = map (fn v => intSyntax.mk_leq (intSyntax.zero_tm, v)) vs
+      val hyps = map concl bounds @ nonneg
+      val proved =
+        if null hyps then intLib.COOPER_PROVE goal
+        else
+          let
+            val imp = intLib.COOPER_PROVE (mk_imp (list_mk_conj hyps, goal))
+                      |> INST (ListPair.map (op |->) (vs, cs))
+            val nonneg_ths = map (fn c => intLib.COOPER_PROVE
+                                            (intSyntax.mk_leq (intSyntax.zero_tm, c))) cs
+          in MP imp (LIST_CONJ (bounds @ nonneg_ths)) end
+    in SOME (EQ_MP (SYM th) proved) end
+    handle HOL_ERR _ => NONE | UNCHANGED => NONE
   fun decide facts g =
     let
       (* Facts fix registers or their bits to values (the feature register,
@@ -330,6 +374,8 @@ in
       else if free_bit g' then NONE
       else
         first [
+          fn () => Option.map (fn th => TRANS pre (EQT_INTRO th)) (prove_int g'),
+          fn () => Option.map (fn th => TRANS pre (EQF_INTRO th)) (prove_int (mk_neg g')),
           fn () => Option.map (fn th => TRANS pre (EQT_INTRO th)) (prove_alone g'),
           fn () => Option.map (fn th => TRANS pre (EQF_INTRO th)) (prove_alone (mk_neg g')),
           fn () => Option.map (fn th => TRANS pre (EQT_INTRO th)) (prove g'),
@@ -388,6 +434,9 @@ in
       fun tried g = HOLset.member (!undecided_memo, key g)
       val left = ref (case rounds of NONE => valOf Int.maxInt | SOME _ => !guards_per_slice)
       fun decide_new g =
+        (* A literal guard is no decision; rewriting with F = F, say, would
+           not terminate. *)
+        if aconv g T orelse aconv g F then NONE else
         let val k = key g in
           case memo_decision k of
             SOME d => SOME d

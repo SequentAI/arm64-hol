@@ -309,6 +309,49 @@ Theorem foreachM_rw =
       sail2_monadic_combinatorsTheory.foreachM_ind),
      WF_REL_TAC `measure (LENGTH o FST)` >> rw[]))
 
+(* The first iteration of the specification's whileM loops. Lem's whileM
+   can't be unfolded further: the termination relation its definition
+   assumes holds for no relation, so the recursive call stays as it is. *)
+Theorem whileM_unfold =
+  sail2_monadic_combinatorsTheory.whileM_curried_def
+  |> Q.SPECL [`vars`, `cond`, `body`]
+  |> PURE_ONCE_REWRITE_RULE [sail2_monadic_combinatorsTheory.whileM_tupled_primitive_def]
+  |> PURE_ONCE_REWRITE_RULE [relationTheory.WFREC_DEF]
+  |> BETA_RULE
+  |> SIMP_RULE bool_ss [pairTheory.pair_case_thm, combinTheory.I_THM]
+  |> Q.GENL [`vars`, `cond`, `body`]
+
+(* A whileM loop whose condition is false at once. *)
+Theorem whileM_stopped:
+  ∀vars cond body. cond vars = returnS F ⇒ whileM vars cond body = returnS vars
+Proof
+  rpt strip_tac >> ONCE_REWRITE_TAC [whileM_unfold] >>
+  simp[sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+       FUN_EQ_THM]
+QED
+
+(* Powers of two the specification checks: the maximum SVE vector length
+   (IsPow2), and element sizes rounded up (CeilPow2). *)
+val pow2_tac =
+  rewrite_tac[FUN_EQ_THM] >> gen_tac >>
+  rewrite_tac[armv9_p2Theory.IsPow2_def, armv9_p2Theory.CeilPow2_def,
+              armv9_p2Theory.FloorPow2_def, sail2_valuesTheory.while_def] >>
+  CONV_TAC EVAL >> rewrite_tac[]
+
+Theorem IsPow2_2048:
+  IsPow2 2048 = returnS T
+Proof
+  pow2_tac
+QED
+
+Theorem CeilPow2_eqs:
+  CeilPow2 8 = returnS 8 ∧ CeilPow2 16 = returnS 16 ∧ CeilPow2 32 = returnS 32 ∧
+  CeilPow2 64 = returnS 64 ∧ CeilPow2 128 = returnS 128
+Proof
+  rpt conj_tac >> pow2_tac
+QED
+
 (* Bits of memory are bitU_of_bool of the bits of bytes; reading them back
    gives the bits. *)
 Theorem bool_of_bitU_eq:
@@ -471,4 +514,54 @@ Proof
   first_x_assum (qspec_then `w2n n` mp_tac) >>
   simp[sail2_valuesTheory.access_list_dec_def, sail2_valuesTheory.access_list_inc_def,
        sail2_valuesTheory.nat_of_int_def, integerTheory.INT_SUB, extract_63_0_2048]
+QED
+
+(* A write of a SIMD&FP register, as evaluation leaves it: the specification
+   numbers the Z registers from the end of its list. *)
+Theorem Num_ABS_31_w2n:
+  Num (ABS (31 − &w2n (d:word5))) = 31 − w2n d
+Proof
+  `w2n d < 32` by (Cases_on `d` >> fs[]) >>
+  `31 − &w2n d = &(31 − w2n d) : int` by (simp[] >> intLib.ARITH_TAC) >>
+  simp[integerTheory.INT_ABS_NUM, integerTheory.NUM_OF_INT]
+QED
+
+Theorem access_list_dec_LUPDATE:
+  LENGTH zs = 32 ∧ m < 32 ∧ k < 32 ⇒
+  access_list_dec (LUPDATE x (31 − k) zs) (&m) =
+  if k = m then x else access_list_dec zs (&m)
+Proof
+  strip_tac >>
+  `nat_of_int (31 − &m) = 31 − m`
+    by (`31 − &m = &(31 − m) : int` by intLib.ARITH_TAC >>
+        simp[sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM,
+             integerTheory.NUM_OF_INT, integerTheory.INT_NOT_LT, integerTheory.INT_POS]) >>
+  simp[sail2_valuesTheory.access_list_dec_def, sail2_valuesTheory.access_list_inc_def,
+       LENGTH_LUPDATE, EL_LUPDATE] >>
+  Cases_on `k = m` >> simp[]
+QED
+
+Theorem BIT_ones64[local]:
+  j < 64 ⇒ BIT j 18446744073709551615
+Proof
+  strip_tac >> `18446744073709551615 = (2:num) EXP 64 - 1` by simp[] >>
+  pop_assum SUBST1_TAC >> rewrite_tac[BIT_EXP_SUB1] >> simp[]
+QED
+
+(* FMOV Dd, Xn when the upper bits are zeroed up to the current vector
+   length (128): the low 128 bits are the value. *)
+Theorem w2w_write_low64:
+  (w2w (word_modify (λi. COND (i ≤ 63) ((v:word64) ' i))
+          (¬(i2w 18446744073709551615 ≪ 64) && (z:2048 word))) : word128) = w2w v
+Proof
+  `i2w 18446744073709551615 : 2048 word = n2w 18446744073709551615`
+     by simp[i2w_def] >>
+  pop_assum SUBST1_TAC >>
+  srw_tac[fcpLib.FCP_ss, wordsLib.SIZES_ss]
+    [wordsTheory.w2w, wordsTheory.word_modify_def, wordsTheory.word_and_def,
+     wordsTheory.word_1comp_def, wordsTheory.word_lsl_def] >>
+  `i < 2048` by fs[] >>
+  Cases_on `i ≤ 63` >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ ARITH_ss)
+    [wordsTheory.word_index, BIT_ones64]
 QED
