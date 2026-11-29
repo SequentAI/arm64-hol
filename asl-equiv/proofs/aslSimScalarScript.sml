@@ -111,6 +111,12 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
+Theorem branch_reg_index[local]:
+  w2n (n : word5) = k ⇒ r (n2w k : word5) = r n
+Proof
+  strip_tac >> qpat_x_assum `w2n n = k` (SUBST1_TAC o SYM) >> simp[]
+QED
+
 Theorem asl_sim_branch_reg[local]:
   i = Br n ∨ i = Blr n ∨ i = Ret n ⇒ asl_sim i
 Proof
@@ -136,8 +142,11 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
-   gvs (gpr_def :: aslLemmasTheory.w2n_eq_n2w :: aslEvalLib.rel_simps) >>
-   simp[toString_30, EVAL ``i2w 4 : word64``])
+   gvs (gpr_def :: aslEvalLib.rel_simps) >>
+   simp[toString_30, EVAL ``i2w 4 : word64``] >>
+   ASM_SIMP_TAC (srw_ss())
+     [SIMP_RULE (srw_ss()) [] (Q.INST [`k` |-> `16`] branch_reg_index),
+      SIMP_RULE (srw_ss()) [] (Q.INST [`k` |-> `17`] branch_reg_index)])
 QED
 
 Theorem asl_sim_bcond[local]:

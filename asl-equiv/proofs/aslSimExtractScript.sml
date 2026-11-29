@@ -49,7 +49,8 @@ Theorem extract_int_guard[local]:
   (&w2n (k:word6) + 64 − 1 < 128 : int) ∧
   (¬word_bit 5 k ⇒ (&w2n k + 32 − 1 < 64 : int))
 Proof
-  mp_tac extract_guard >> intLib.ARITH_TAC
+  Cases_on `word_bit 5 (k : word6)` >> mp_tac extract_guard >>
+  ASM_REWRITE_TAC[] >> intLib.ARITH_TAC
 QED
 
 Theorem extract_index[local]:
