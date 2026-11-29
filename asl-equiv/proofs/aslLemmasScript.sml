@@ -1,7 +1,7 @@
 (* Word-level equations for the specification's integer and bit-list
    arithmetic, used in place of their definitions in evaluation. *)
 Theory aslLemmas
-Ancestors arm64Asl integer_word bitstring bit list arithmetic
+Ancestors arm64Asl arm64Isa integer_word bitstring bit list arithmetic intreal real
 Libs wordsLib intLib
 
 Theorem bools_of_nat_aux_genlist:
@@ -633,3 +633,171 @@ Proof
   Cases_on `lo = 0 ∧ hi = &dimindex(:α) - 1` >- gvs[integer_subrange_word] >>
   simp[armv9_p1Theory.integer_subrange_def]
 QED
+
+Theorem bools_of_int_w2v[local]:
+  bools_of_int (&dimindex(:α)) z = w2v (i2w z : α word)
+Proof
+  Cases_on `z` using integerTheory.INT_NUM_CASES >>
+  simp[sail2_valuesTheory.bools_of_int_def, bools_of_nat_w2v, i2w_pos, integerTheory.int_ge] >>
+  rename1 `_ = w2v (i2w (-&n) : α word)` >>
+  Cases_on `n = 0` >>
+  gvs[sail2_valuesTheory.bools_of_int_def, bools_of_nat_w2v, i2w_pos, integerTheory.int_ge] >>
+  qmatch_goalsub_abbrev_tac `add_one_bool_ignore_overflow bs` >>
+  `LENGTH (add_one_bool_ignore_overflow bs) = dimindex(:α)` by
+    simp[Abbr `bs`, add_one_length, length_w2v] >>
+  `v2w (add_one_bool_ignore_overflow bs) : α word = i2w (-&n)` by
+    (simp[Abbr `bs`, ETA_THM, length_w2v, v2w_add_one_negate, v2w_w2v, i2w_def] >>
+     ACCEPT_TAC (GSYM (ISPEC ``n2w n : α word`` wordsTheory.WORD_NEG_MUL))) >>
+  qpat_x_assum `v2w (add_one_bool_ignore_overflow bs) = i2w _`
+    (mp_tac o AP_TERM ``w2v : α word -> bool list``) >>
+  simp[w2v_v2w, fixwidth_id]
+QED
+
+Theorem integer_subrange_high64:
+  integer_subrange z 127 64 : word64 = (127 >< 64) (i2w z : word128)
+Proof
+  simp[armv9_p1Theory.integer_subrange_def, sail2_operators_mwordsTheory.get_slice_int_def,
+       sail2_operatorsTheory.get_slice_int_bv_def,
+       sail2_valuesTheory.instance_Sail2_values_Bitvector_Machine_word_mword_dict_def,
+       sail2_valuesTheory.subrange_list_def, sail2_valuesTheory.subrange_list_dec_def,
+       sail2_valuesTheory.subrange_list_inc_def, sail2_valuesTheory.nat_of_int_def,
+       SIMP_RULE (srw_ss()) [] (INST_TYPE [alpha |-> ``:128``] bools_of_int_w2v),
+       length_w2v, v2w_w2v] >>
+  mp_tac (Q.SPECL [`127`, `64`, `w2v (i2w z : word128)`]
+    (INST_TYPE [alpha |-> ``:128``, beta |-> ``:64``] extract_v2w)) >>
+  simp[field_def, shiftr_def, length_w2v, v2w_w2v, fixwidth_id_imp, listTheory.LENGTH_TAKE]
+QED
+
+Theorem execute_mul_high_word =
+  PURE_REWRITE_RULE [integer_subrange_high64]
+    armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_mul_widening_64_128hi_def
+
+Theorem round_towards_zero_neg[local]:
+  RoundTowardsZero (-r) = -RoundTowardsZero r
+Proof
+  Cases_on `r = 0` >- simp[armv9_p1Theory.RoundTowardsZero_def] >>
+  `(-r < 0) ⇔ ¬(r < 0)` by
+    (simp[realTheory.REAL_NEG_LT0, realTheory.REAL_NOT_LT] >>
+     metis_tac[realTheory.REAL_LE_LT, realTheory.REAL_LT_IMP_LE]) >>
+  Cases_on `r < 0` >>
+  ASM_REWRITE_TAC[armv9_p1Theory.RoundTowardsZero_def,
+    intrealTheory.real_of_int_num, intrealTheory.INT_FLOOR_NEG, intrealTheory.INT_CEILING_NEG] >>
+  simp[]
+QED
+
+Theorem round_towards_zero_positive[local]:
+  0 < d ⇒ RoundTowardsZero ((&n : real) / &d) = &(n DIV d)
+Proof
+  strip_tac >>
+  `0 ≤ ((&n : real) / &d)` by simp[realTheory.REAL_LE_DIV, realTheory.REAL_LT] >>
+  simp[armv9_p1Theory.RoundTowardsZero_def, GSYM realTheory.REAL_NOT_LE,
+       intrealTheory.INT_FLOOR_EQNS, integerTheory.INT_DIV]
+QED
+
+Theorem round_towards_zero_quot[local]:
+  d ≠ 0 ⇒ RoundTowardsZero (real_of_int n / real_of_int d) = n quot d
+Proof
+  Cases_on `n` using integerTheory.INT_NUM_CASES >>
+  Cases_on `d` using integerTheory.INT_NUM_CASES >>
+  simp[realTheory.REAL_DIV_LNEG, realTheory.REAL_DIV_RNEG, intrealTheory.real_of_int_num,
+       integerTheory.INT_QUOT_NEG, integerTheory.INT_QUOT,
+       round_towards_zero_positive, round_towards_zero_neg,
+       arithmeticTheory.NOT_ZERO_LT_ZERO] >>
+  simp[armv9_p1Theory.RoundTowardsZero_def, intrealTheory.INT_FLOOR_EQNS]
+QED
+
+Theorem round_towards_zero_divide[local]:
+  RoundTowardsZero (real_of_int n / real_of_int d) = if d = 0 then 0 else n quot d
+Proof
+  Cases_on `d = 0` >-
+    simp[realTheory.real_div, armv9_p1Theory.RoundTowardsZero_def, intrealTheory.INT_FLOOR_EQNS] >>
+  simp[round_towards_zero_quot]
+QED
+
+Theorem execute_divide_quot =
+  PURE_REWRITE_RULE [round_towards_zero_divide]
+    armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_div_def
+
+Theorem shift_reg32:
+  (w2w (shift_reg F 0w k x) : word32) = (w2w x : word32) << k ∧
+  (w2w (shift_reg F 1w k x) : word32) = (w2w x : word32) >>> k ∧
+  (w2w (shift_reg F 2w k x) : word32) = (w2w x : word32) >> k ∧
+  (w2w (shift_reg F 3w k x) : word32) =
+     (w2w x : word32) >>> k || (w2w x : word32) << (32 - k)
+Proof
+  simp[shift_reg_def, lane_def, signed_lane_def, lane_size_def] >>
+  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  rpt strip_tac >>
+  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.w2w, wordsTheory.sw2sw, wordsTheory.word_msb_def, wordsTheory.word_or_def,
+     wordsTheory.word_lsl_def, wordsTheory.word_lsr_def, wordsTheory.word_asr_def] >>
+  Cases_on `k + x' < 64` >>
+  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.w2w] >>
+  Cases_on `k + x' < 32` >> fs[GSYM arithmeticTheory.NOT_LESS] >> decide_tac
+QED
+
+Theorem shift_reg32_result:
+  shift_reg F 0w k x = w2w ((w2w x : word32) << k) ∧
+  shift_reg F 1w k x = w2w ((w2w x : word32) >>> k) ∧
+  shift_reg F 2w k x = w2w ((w2w x : word32) >> k) ∧
+  shift_reg F 3w k x = w2w ((w2w x : word32) >>> k || (w2w x : word32) << (32 - k))
+Proof
+  `∀w : word32. (w2w (w2w w : word64) : word32) = w` by (gen_tac >> blastLib.BBLAST_TAC) >>
+  `∀sh. w2w (w2w (shift_reg F sh k x) : word32) = shift_reg F sh k x`
+    by simp[shift_reg_def, lane_def] >>
+  metis_tac[shift_reg32]
+QED
+
+Theorem amount_top_bit:
+  (amount : word6) ' 5 ⇔ word_bit 5 amount
+Proof
+  simp[wordsTheory.word_bit_def]
+QED
+
+Theorem ror_nonnegative:
+  ROR (x : α word) (&n) = x #>> n
+Proof
+  `0 < dimindex(:α)` by simp[] >>
+  `n MOD dimindex(:α) < dimindex(:α)` by simp[] >>
+  `(&dimindex(:α) − &(n MOD dimindex(:α)) : int) = &(dimindex(:α) − n MOD dimindex(:α))`
+    by (irule integerTheory.INT_SUB >> simp[arithmeticTheory.LESS_IMP_LESS_OR_EQ]) >>
+  Cases_on `n = 0` >- simp[armv9_p1Theory.ROR_def, wordsTheory.SHIFT_ZERO] >>
+  simp[armv9_p1Theory.ROR_def, wordsTheory.word_len_def, integerTheory.INT_MOD] >>
+  simp[
+       sail2_operators_mwordsTheory.or_vec_def,
+       sail2_operators_mwordsTheory.shiftr_def, sail2_operators_mwordsTheory.shiftl_def,
+       sail2_operatorsTheory.shiftr_mword_def, sail2_operatorsTheory.shiftl_mword_def,
+       sail2_valuesTheory.nat_of_int_def, integerTheory.int_ge] >>
+  simp[Once word_ror_alt, Once wordsTheory.WORD_OR_COMM]
+QED
+
+Theorem zero_flag_word[local]:
+  IsZeroBit (w : α word) = (v2w [w = 0w] : word1)
+Proof
+  simp[armv9_p1Theory.IsZeroBit_def, armv9_p1Theory.IsZero_def,
+       sail2_operators_mwordsTheory.zeros_def] >>
+  Cases_on `w = 0w` >> simp[v2w_F, v2w_T]
+QED
+
+Theorem logical_flag_slices[local]:
+  let f = concat_vec (concat_vec (v2w [n] : word1) (v2w [z] : word1) : word2)
+              (0w : word2) : word4
+  in (subrange_vec_dec f 3 3 : word1) = v2w [n] ∧
+     (subrange_vec_dec f 2 2 : word1) = v2w [z] ∧
+     (subrange_vec_dec f 1 1 : word1) = 0w ∧
+     (subrange_vec_dec f 0 0 : word1) = 0w
+Proof
+  Cases_on `n` >> Cases_on `z` >> REWRITE_TAC[LET_THM, v2w_T, v2w_F] >> EVAL_TAC
+QED
+
+Theorem size_itself_dimindex[local]:
+  size_itself_int (size : α itself) = &dimindex(:α)
+Proof
+  simp[sail2_valuesTheory.size_itself_int_def, lem_machine_wordTheory.size_itself_def]
+QED
+
+Theorem execute_logical_shifted_word =
+  SIMP_RULE bool_ss [LET_THM, size_itself_dimindex, zero_flag_word,
+    vec_of_bits_msb, SIMP_RULE bool_ss [LET_THM] logical_flag_slices]
+    armv9_p25Theory.execute_aarch64_instrs_integer_logical_shiftedreg_def

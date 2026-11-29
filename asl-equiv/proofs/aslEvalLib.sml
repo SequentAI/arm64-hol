@@ -70,6 +70,8 @@ local
     aslLemmasTheory.AddWithCarry_add_with_carry, aslLemmasTheory.ConditionHolds_word,
     aslLemmasTheory.execute_test_branch_word,
     aslLemmasTheory.integer_subrange_as_word,
+    aslLemmasTheory.execute_divide_quot, aslLemmasTheory.execute_mul_high_word,
+    aslLemmasTheory.ror_nonnegative, aslLemmasTheory.execute_logical_shifted_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,
@@ -118,6 +120,8 @@ in
     |> optionLib.OPTION_rws
     |> combinLib.add_combin_compset
     |> wordsLib.add_words_compset true
+    |> computeLib.add_thms [wordsTheory.WORD_AND_CLAUSES, wordsTheory.WORD_OR_CLAUSES,
+                            wordsTheory.WORD_XOR_CLAUSES]
     (* add_with_carry stays as it is: AddWithCarry_add_with_carry states the
        specification's AddWithCarry with it, as arm64-hol does. *)
     |> (fn c => computeLib.scrub_const c wordsSyntax.add_with_carry_tm)

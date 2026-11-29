@@ -1,6 +1,6 @@
 (* The Armv9.4-A simulation of scalar arithmetic and logical instructions. *)
 Theory aslSimAlu
-Ancestors aslStep arm64Isa
+Ancestors aslStep aslLemmas arm64Isa
 Libs aslEvalLib
 
 Theorem asl_sim_select[local]:
@@ -28,29 +28,6 @@ Proof
    simp[wordsTheory.WORD_NOT, wordsTheory.WORD_SUB_ADD, wordsTheory.w2w_w2w, EVAL ``i2w 1 : word32``,
         EVAL ``i2w 1 : word64``] >>
    blastLib.BBLAST_TAC)
-QED
-
-Theorem shift_reg32[local]:
-  (w2w (shift_reg F 0w k x) : word32) = (w2w x : word32) << k ∧
-  (w2w (shift_reg F 1w k x) : word32) = (w2w x : word32) >>> k ∧
-  (w2w (shift_reg F 2w k x) : word32) = (w2w x : word32) >> k
-Proof
-  simp[shift_reg_def, lane_def, signed_lane_def] >>
-  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
-  rpt strip_tac >>
-  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.w2w, wordsTheory.sw2sw, wordsTheory.word_msb_def,
-     wordsTheory.word_lsl_def, wordsTheory.word_lsr_def, wordsTheory.word_asr_def] >>
-  Cases_on `k + x' < 64` >>
-  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.w2w] >>
-  fs[GSYM arithmeticTheory.NOT_LESS] >> decide_tac
-QED
-
-Theorem amount_top_bit[local]:
-  (amount : word6) ' 5 ⇔ word_bit 5 amount
-Proof
-  simp[wordsTheory.word_bit_def]
 QED
 
 Theorem asl_sim_add_shift[local]:

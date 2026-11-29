@@ -36,8 +36,9 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
-Theorem word64_mul_word32[local]:
-  (n2w (w2n (x : word32) * w2n (y : word32)) : word64) = w2w x * w2w y
+Theorem mul_widen[local]:
+  dimindex(:α) ≤ dimindex(:β) ⇒
+  (n2w (w2n (x : α word) * w2n (y : α word)) : β word) = w2w x * w2w y
 Proof
   simp[wordsTheory.word_mul_def, wordsTheory.w2n_w2w]
 QED
@@ -85,11 +86,45 @@ Proof
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >>
    simp[i2w_0, i2w_sub, i2w_pos, GSYM word_i2w_add, GSYM word_i2w_mul,
         signed_word32_to64, word_0_w2i, GSYM MULT_MINUS_ONE,
-        word64_mul_word32])
+        mul_widen])
+QED
+
+Theorem signed_word64_to128[local]:
+  (i2w (w2i (w : word64)) : word128) = sw2sw w
+Proof
+  mp_tac (Q.SPEC `w2i (w : word64)`
+    (INST_TYPE [alpha |-> ``:128``, beta |-> ``:64``] sw2sw_i2w)) >>
+  simp[w2i_le, w2i_ge]
+QED
+
+Theorem mul_high_bits[local]:
+  ((127 >< 64) (x : word128) : word64) = w2w (x >>> 64)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Theorem asl_sim_mul_high[local]:
+  asl_sim (MulHigh signed d n m)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `signed` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`DecodeA64 _ _`],
+   gvs[encode_def, flag_field_def, reg_fields_def, insert_field_def, execute_with_def] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (gpr_def :: mul_high_bits :: aslEvalLib.rel_simps) >>
+   rpt strip_tac >> IF_CASES_TAC >>
+   gvs[i2w_0, i2w_pos, word_0_w2i, GSYM word_i2w_mul, signed_word64_to128, mul_widen])
 QED
 
 Theorem asl_sim_multiply_cases:
-  asl_sim (MulAdd sf sub d n m a) ∧ asl_sim (MulLong unsigned sub d n m a)
+  asl_sim (MulAdd sf sub d n m a) ∧ asl_sim (MulLong unsigned sub d n m a) ∧
+  asl_sim (MulHigh signed d n m)
 Proof
-  simp[asl_sim_mul_add, asl_sim_mul_long]
+  simp[asl_sim_mul_add, asl_sim_mul_long, asl_sim_mul_high]
 QED
