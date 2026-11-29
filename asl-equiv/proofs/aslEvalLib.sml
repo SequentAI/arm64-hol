@@ -69,7 +69,7 @@ local
      never added, rather than removed afterwards. *)
   val overrides = [
     aslLemmasTheory.AddWithCarry_add_with_carry, aslLemmasTheory.ConditionHolds_word,
-    aslLemmasTheory.execute_test_branch_word,
+    aslLemmasTheory.execute_test_branch_word, aslLemmasTheory.execute_move_wide_word,
     aslLemmasTheory.integer_subrange_as_word,
     aslLemmasTheory.execute_divide_quot, aslLemmasTheory.execute_mul_high_word,
     aslLemmasTheory.ror_nonnegative, aslLemmasTheory.execute_logical_shifted_word,

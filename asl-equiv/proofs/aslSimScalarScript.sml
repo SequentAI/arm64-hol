@@ -235,32 +235,6 @@ Proof
         aslEvalLib.rel_simps))
 QED
 
-Theorem move_wide_positions[local] =
-  LIST_CONJ (map EVAL
-    [``w2n (((0w : word2) @@ (0w : word4)) : word6)``,
-     ``w2n (((1w : word2) @@ (0w : word4)) : word6)``,
-     ``w2n (((2w : word2) @@ (0w : word4)) : word6)``,
-     ``w2n (((3w : word2) @@ (0w : word4)) : word6)``])
-
-Theorem move_wide_insert[local]:
-  update_subrange_vec_dec (x : word64) 15 0 (imm : word16) =
-    (x && ¬0xffffw) || w2w imm ∧
-  update_subrange_vec_dec x 31 16 imm =
-    (x && ¬(0xffffw << 16)) || (w2w imm << 16) ∧
-  update_subrange_vec_dec x 47 32 imm =
-    (x && ¬(0xffffw << 32)) || (w2w imm << 32) ∧
-  update_subrange_vec_dec x 63 48 imm =
-    (x && ¬(0xffffw << 48)) || (w2w imm << 48) ∧
-  update_subrange_vec_dec (y : word32) 15 0 imm =
-    (y && ¬0xffffw) || w2w imm ∧
-  update_subrange_vec_dec y 31 16 imm =
-    (y && ¬(0xffffw << 16)) || (w2w imm << 16)
-Proof
-  rewrite_tac[sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
-              sail2_valuesTheory.nat_of_int_def] >>
-  simp[] >> blastLib.BBLAST_TAC
-QED
-
 Theorem asl_sim_move_wide[local]:
   asl_sim (MoveWide sf opc hw d imm)
 Proof
@@ -284,10 +258,6 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
-   REWRITE_TAC[move_wide_positions,
-               EVAL ``(16 : int) + 15``, EVAL ``(32 : int) + 15``,
-               EVAL ``(48 : int) + 15``, integerTheory.INT_ADD_LID,
-               move_wide_insert] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC aslEvalLib.FIELDS_CONV >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>

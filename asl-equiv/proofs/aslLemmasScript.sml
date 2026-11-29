@@ -895,6 +895,32 @@ Theorem execute_logical_shifted_word =
     vec_of_bits_msb, SIMP_RULE bool_ss [LET_THM] logical_flag_slices]
     armv9_p25Theory.execute_aarch64_instrs_integer_logical_shiftedreg_def
 
+Theorem int_of_nat_of_int[local]:
+  (&(nat_of_int p) : int) = if p < 0 then 0 else p
+Proof
+  Cases_on `p < 0` >> simp[sail2_valuesTheory.nat_of_int_def] >>
+  `0 ≤ p` by intLib.ARITH_TAC >> simp[]
+QED
+
+Theorem move_wide_insert_word[local]:
+  update_subrange_vec_dec (x : α word) (pos + 15) pos (imm : word16) =
+    let lo = nat_of_int pos in
+    let hi = nat_of_int (pos + 15) in
+    let mask = (hi '' lo) (-1w : α word) in
+    (w2w imm << lo) && mask || x && ¬mask
+Proof
+  simp[sail2_operators_mwordsTheory.update_subrange_vec_dec_def, LET_THM] >>
+  irule (SIMP_RULE bool_ss [LET_THM] wordsTheory.bit_field_insert) >>
+  `(&(nat_of_int (pos + 15)) : int) < &(nat_of_int pos) + 16` by
+    (simp[int_of_nat_of_int] >> rpt IF_CASES_TAC >> intLib.ARITH_TAC) >>
+  fs[GSYM integerTheory.INT_OF_NUM_ADD]
+QED
+
+(* Keep the immediate as a word while inserting it into the result. *)
+Theorem execute_move_wide_word =
+  SIMP_RULE bool_ss [LET_THM, move_wide_insert_word]
+    armv9_p30Theory.execute_aarch64_instrs_integer_ins_ext_insert_movewide_def
+
 Theorem foreachE_rw[local] =
   fst (Defn.tprove_no_defn
     ((sail2_monadic_combinatorsTheory.foreachE_def,
