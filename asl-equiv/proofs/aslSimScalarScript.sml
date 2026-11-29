@@ -368,8 +368,12 @@ Proof
    TRY (qpat_x_assum `word_bit (w2n bit) _` kall_tac) >>
    TRY (qpat_x_assum `¬word_bit (w2n bit) _` kall_tac) >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    split_guard_tac tbi_guard >>
    ASM_REWRITE_TAC [] >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    choose_sim_result_tac >>
