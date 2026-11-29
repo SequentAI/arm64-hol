@@ -873,3 +873,157 @@ Proof
   Cases_on `dimindex(:α) ≤ 64` >>
   simp[count_leading_zero_bits, armv9_p1Theory.CountLeadingZeroBits_def, wordsTheory.word_len_def]
 QED
+
+Theorem leading_zeros_cong[local]:
+  (∀i. i < k ⇒ word_bit i x = word_bit i y) ⇒ leading_zeros k x = leading_zeros k y
+Proof
+  Induct_on `k` >> simp[leading_zeros_def] >> strip_tac >>
+  `word_bit k x = word_bit k y` by metis_tac[prim_recTheory.LESS_SUC_REFL] >>
+  `∀i. i < k ⇒ word_bit i x = word_bit i y`
+    by metis_tac[LESS_TRANS, prim_recTheory.LESS_SUC_REFL] >>
+  simp[]
+QED
+
+Theorem clear_top_xor[local]:
+  dimindex(:α) ≤ 64 ⇒
+  leading_zeros (dimindex(:α)) (w2w ((w : α word) >>> 1 ??
+    update_vec_dec w (&dimindex(:α) - 1) B0)) =
+  SUC (leading_zeros (dimindex(:α) - 1) (w2w (w ?? w >>> 1)))
+Proof
+  strip_tac >>
+  `0 < dimindex(:α)` by simp[] >>
+  `&dimindex(:α) - 1 = &(dimindex(:α) - 1) : int` by intLib.ARITH_TAC >>
+  simp[sail2_operators_mwordsTheory.update_vec_dec_def,
+       sail2_operators_mwordsTheory.update_vec_dec_maybe_def,
+       sail2_valuesTheory.update_mword_dec_def, sail2_valuesTheory.update_mword_bool_dec_def,
+       sail2_valuesTheory.maybe_failwith_def, EVAL ``bool_of_bitU B0``,
+       sail2_valuesTheory.nat_of_int_def] >>
+  `dimindex(:α) = SUC (dimindex(:α) - 1)` by decide_tac >>
+  qpat_x_assum `dimindex(:α) = SUC _`
+    (fn th => CONV_TAC (LHS_CONV (RATOR_CONV (RAND_CONV (REWR_CONV th))))) >>
+  simp[leading_zeros_def] >>
+  `dimindex(:α) - 1 < dimindex(:α) ∧ dimindex(:α) - 1 < 64 ∧
+    dimindex(:α) - 1 + 1 = dimindex(:α)` by decide_tac >>
+  `dimindex(:α) - 1 < dimindex(:64)` by simp[] >>
+  asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_xor_def,
+     wordsTheory.word_lsr_def, fcpTheory.FCP_UPDATE_def] >>
+  irule leading_zeros_cong >> rpt strip_tac >>
+  `i < dimindex(:α) ∧ i < 64 ∧ dimindex(:α) - 1 ≠ i` by decide_tac >>
+  `i < dimindex(:64)` by simp[] >>
+  asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_xor_def,
+     fcpTheory.FCP_UPDATE_def, EQ_SYM_EQ]
+QED
+
+Theorem count_leading_sign_bits_word:
+  CountLeadingSignBits (w : α word) =
+    if dimindex(:α) ≤ 64 then &(leading_zeros (dimindex(:α) - 1) (w2w (w ?? w >>> 1)))
+    else CountLeadingZeroBits (w >>> 1 ?? update_vec_dec w (&dimindex(:α) - 1) B0) - 1
+Proof
+  Cases_on `dimindex(:α) ≤ 64` >>
+  simp[armv9_p25Theory.CountLeadingSignBits_def, wordsTheory.word_len_def, LET_THM,
+       sail2_operators_mwordsTheory.shiftr_def, sail2_operators_mwordsTheory.xor_vec_def,
+       sail2_operatorsTheory.shiftr_mword_def, sail2_valuesTheory.nat_of_int_def,
+       count_leading_zero_bits_word, clear_top_xor] >>
+  REWRITE_TAC[ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC
+QED
+
+Theorem index_list_up[local]:
+  ∀k. index_list (&k) (&(k + n) - 1) 1 = GENLIST (λj. &(k + j)) n
+Proof
+  Induct_on `n` >> gen_tac >-
+    (`¬(&k ≤ &k - 1 : int)` by intLib.ARITH_TAC >>
+     ONCE_REWRITE_TAC[sail2_valuesAuxiliaryTheory.index_list_rw] >> simp[]) >>
+  ONCE_REWRITE_TAC[sail2_valuesAuxiliaryTheory.index_list_rw, GENLIST_CONS] >>
+  `(&k : int) ≤ &(k + SUC n) - 1`
+    by (REWRITE_TAC[ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  `&k + 1 = &(SUC k) : int` by simp[ADD1, integerTheory.INT_ADD] >>
+  `k + SUC n = SUC k + n` by decide_tac >>
+  qpat_x_assum `∀k. index_list _ _ _ = _` (mp_tac o Q.SPEC `SUC k`) >>
+  simp[combinTheory.o_DEF, ADD1, AC ADD_ASSOC ADD_COMM, GENLIST_FUN_EQ] >> decide_tac
+QED
+
+Theorem foreach_foldl[local]:
+  ∀acc. foreach xs acc f = FOLDL (λa x. f x a) acc xs
+Proof
+  Induct_on `xs` >> simp[Once sail2_valuesTheory.foreach_def]
+QED
+
+Theorem access_vec_dec_in_range[local]:
+  n < dimindex(:α) ⇒ access_vec_dec (w : α word) (&n) = bitU_of_bool (word_bit n w)
+Proof
+  strip_tac >>
+  `&dimindex(:α) - 1 - &n = &(dimindex(:α) - 1 - n) : int` by intLib.ARITH_TAC >>
+  `dimindex(:α) - 1 - (dimindex(:α) - 1 - n) = n ∧
+    dimindex(:α) - 1 - n < dimindex(:α)` by decide_tac >>
+  simp[access_vec_dec_word, sail2_valuesTheory.nat_of_int_def, wordsTheory.word_bit_def]
+QED
+
+Theorem reverse_update[local]:
+  n < dimindex(:α) ⇒
+  update_vec_dec (out : α word) (&dimindex(:α) - &n - 1)
+    (Bit (vec_of_bits [access_vec_dec (w : α word) (&n)] : word1)) =
+  $:+ (dimindex(:α) - 1 - n) (word_bit n w) out
+Proof
+  strip_tac >>
+  `&dimindex(:α) - &n - 1 = &(dimindex(:α) - 1 - n) : int` by intLib.ARITH_TAC >>
+  simp[access_vec_dec_in_range] >>
+  Cases_on `word_bit n w` >>
+  simp[sail2_operators_mwordsTheory.update_vec_dec_def,
+       sail2_operators_mwordsTheory.update_vec_dec_maybe_def,
+       sail2_valuesTheory.update_mword_dec_def, sail2_valuesTheory.update_mword_bool_dec_def,
+       sail2_valuesTheory.maybe_failwith_def, sail2_valuesTheory.bitU_of_bool_def,
+       sail2_valuesTheory.nat_of_int_def,
+       EVAL ``bool_of_bitU (Bit (vec_of_bits [B0] : word1))``,
+       EVAL ``bool_of_bitU (Bit (vec_of_bits [B1] : word1))``]
+QED
+
+Theorem reverse_fold[local]:
+  n ≤ dimindex(:α) ∧ k < dimindex(:α) ⇒
+  FOLDL
+    (λ(out : α word) i. update_vec_dec out (&dimindex(:α) - i - 1)
+      (Bit (vec_of_bits [access_vec_dec (w : α word) i] : word1)))
+    acc (GENLIST (λi. &i) n) ' k =
+  if dimindex(:α) - 1 - k < n then w ' (dimindex(:α) - 1 - k) else acc ' k
+Proof
+  Induct_on `n` >- simp[] >>
+  SIMP_TAC bool_ss [GENLIST, SNOC_APPEND, rich_listTheory.FOLDL_APPEND, FOLDL] >>
+  strip_tac >>
+  `n < dimindex(:α) ∧ n ≤ dimindex(:α) ∧ n ≤ dimindex(:α) - 1` by decide_tac >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [reverse_update, fcpTheory.FCP_UPDATE_def, wordsTheory.word_bit_def] >>
+  `dimindex(:α) - 1 - n = k ⇔ dimindex(:α) - 1 - k = n` by decide_tac >>
+  Cases_on `dimindex(:α) - 1 - k < n` >>
+  Cases_on `dimindex(:α) - 1 - k = n` >>
+  ASM_SIMP_TAC bool_ss [DECIDE ``j < SUC n ⇔ j < n ∨ j = n``] >>
+  decide_tac
+QED
+
+Theorem reverse_foreach_word[local]:
+  foreach (index_list 0 (&dimindex(:α) - 1) 1) (acc : α word)
+    (λi out. update_vec_dec out (&dimindex(:α) - i - 1)
+      (Bit (vec_of_bits [access_vec_dec (w : α word) i] : word1))) = word_reverse w
+Proof
+  `index_list 0 (&dimindex(:α) - 1) 1 = GENLIST (λi. &i) (dimindex(:α))` by
+    (mp_tac (Q.SPEC `0` (Q.INST [`n` |-> `dimindex(:α)`] index_list_up)) >> simp[]) >>
+  simp[foreach_foldl, GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  rpt strip_tac >>
+  `dimindex(:α) - 1 - x < dimindex(:α)` by decide_tac >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss) [reverse_fold, wordsTheory.word_reverse_def]
+QED
+
+Theorem bit_reverse_word:
+  BitReverse (w : α word) = returnS (word_reverse w)
+Proof
+  simp[armv9_p3Theory.BitReverse_def, LET_THM, wordsTheory.word_len_def,
+       reverse_foreach_word, undefined_overrideTheory.undefined_bitvector0_def,
+       sail2_concurrency_interfaceTheory.bind_def, FUN_EQ_THM,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Theorem execute_rbit_word =
+  SIMP_RULE bool_ss [LET_THM, size_itself_dimindex, reverse_foreach_word,
+    intLib.ARITH_PROVE ``(x : int) - 1 - i = x - i - 1``]
+    armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_rbit_def
