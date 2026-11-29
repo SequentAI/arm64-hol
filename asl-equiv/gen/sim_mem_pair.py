@@ -54,7 +54,7 @@ def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE):
 QED
 """
 
-SIMD_DEFS = '''val simd_defs = [access_list_dec_32, vreg_index_w2n, CONJUNCT1 listTheory.EL]
+SIMD_DEFS = '''val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, CONJUNCT1 listTheory.EL]
 
 '''
 

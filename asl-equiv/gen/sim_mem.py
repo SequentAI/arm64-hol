@@ -42,7 +42,7 @@ def proof(case_split, store, defs="single_defs", regs="Cases_on `t = 31w` >> Cas
 QED
 """
 
-SIMD_DEFS = '''val simd_defs = [access_list_dec_32, vreg_index_w2n, CONJUNCT1 listTheory.EL]
+SIMD_DEFS = '''val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, CONJUNCT1 listTheory.EL]
 
 '''
 

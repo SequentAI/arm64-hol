@@ -27,7 +27,7 @@ val store_defs =
   [numLib.SUC_RULE arm64IsaTheory.write_bytes_def, arm64IsaTheory.functional_storage_def,
    integer_wordTheory.i2w_pos]
 
-val simd_defs = [access_list_dec_32, vreg_index_w2n, CONJUNCT1 listTheory.EL]
+val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, CONJUNCT1 listTheory.EL]
 
 val load_defs =
   [numLib.SUC_RULE arm64IsaTheory.read_bytes_def, arm64IsaTheory.functional_storage_def,

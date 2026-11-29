@@ -28,7 +28,7 @@ val offset_sums =
   [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.LSR_ADD,
    wordsTheory.SHIFT_ZERO]
 
-val simd_defs = [access_list_dec_32, vreg_index_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
+val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 
 Theorem asl_sim_st1x3_d_b_offset:
   asl_sim (MemMulti F F F m 6w 0w t n)
@@ -185,7 +185,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -348,7 +348,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -463,7 +463,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -578,7 +578,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -669,7 +669,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -760,7 +760,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -839,7 +839,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -918,7 +918,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1177,7 +1177,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1436,7 +1436,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1599,7 +1599,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1762,7 +1762,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1877,7 +1877,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -1992,7 +1992,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -2083,7 +2083,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>
@@ -2174,7 +2174,7 @@ Proof
    CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
    rewrite_tac write_bytes_mems >>
    unabbrev_all_tac >>
-   rewrite_tac (vreg_index_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
    rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
    simp_tac (srw_ss()) [] >>
    aslMemLib.SORT_BYTES_TAC >>

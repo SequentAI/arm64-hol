@@ -547,6 +547,18 @@ fun V2W_BYTES_CONV t =
       end
   end
 
+(* The end of a 16-byte read: the bytes the specification puts together,
+   as arm64-hol reads them. *)
+val read_16_close_tac =
+  irule sing_value_cong >>
+  CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
+  rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
+              read_bytes_16_bytes, functional_storage_get_byte] >>
+  CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
+  simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+    [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.WORD_ADD_0,
+     AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]
+
 Theorem Mem_read_16:
   arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
@@ -580,14 +592,7 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-   irule sing_value_cong >>
-   CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
-   rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
-               read_bytes_16_bytes, functional_storage_get_byte] >>
-   CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
-   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
-     [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.WORD_ADD_0,
-      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   read_16_close_tac)
 QED
 
 (* The specification's pair transfers, as one access of both registers. *)
@@ -663,14 +668,7 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-   irule sing_value_cong >>
-   CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
-   rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
-               read_bytes_16_bytes, functional_storage_get_byte] >>
-   CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
-   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
-     [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w, wordsTheory.WORD_ADD_0,
-      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   read_16_close_tac)
 QED
 
 Theorem Mem_set_pair_8:
@@ -797,13 +795,8 @@ Proof
   `31 − &k = &(31 − k) : int` by simp[integerTheory.INT_SUB] >> simp[]
 QED
 
-Theorem vreg_index_w2n:
-  Num (ABS (31 − &w2n (n:word5))) = 31 − w2n n
-Proof
-  assume_tac (Q.ISPEC `n:word5` wordsTheory.w2n_lt) >> fs[vreg_index]
-QED
-
-(* The same index, as simp leaves it when it reaches it first. *)
+(* The index of Num_ABS_31_w2n, as simp leaves it when it reaches it
+   first. *)
 Theorem vreg_index_cond:
   (if 31 − &w2n (n:word5) < 0i then 0 else 31 − w2n n) = 31 − w2n n
 Proof
@@ -867,7 +860,7 @@ Proof
   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
 QED
 
-(* The memory a store of 1 to 16 bytes leaves, byte by byte. *)
+(* The memory a store of 1 to 8 bytes leaves, byte by byte. *)
 Theorem write_bytes_mem_1:
   (write_bytes ops 1 a v s).mem =
     ops.put_byte a (w2w v) s.mem
@@ -903,28 +896,6 @@ Theorem write_bytes_mem_8:
       (ops.put_byte (a + 2w) (w2w (v >>> 16))
       (ops.put_byte (a + 1w) (w2w (v >>> 8))
       (ops.put_byte a (w2w v) s.mem)))))))
-Proof
-  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
-QED
-
-Theorem write_bytes_mem_16:
-  (write_bytes ops 16 a v s).mem =
-    ops.put_byte (a + 15w) (w2w (v >>> 120))
-      (ops.put_byte (a + 14w) (w2w (v >>> 112))
-      (ops.put_byte (a + 13w) (w2w (v >>> 104))
-      (ops.put_byte (a + 12w) (w2w (v >>> 96))
-      (ops.put_byte (a + 11w) (w2w (v >>> 88))
-      (ops.put_byte (a + 10w) (w2w (v >>> 80))
-      (ops.put_byte (a + 9w) (w2w (v >>> 72))
-      (ops.put_byte (a + 8w) (w2w (v >>> 64))
-      (ops.put_byte (a + 7w) (w2w (v >>> 56))
-      (ops.put_byte (a + 6w) (w2w (v >>> 48))
-      (ops.put_byte (a + 5w) (w2w (v >>> 40))
-      (ops.put_byte (a + 4w) (w2w (v >>> 32))
-      (ops.put_byte (a + 3w) (w2w (v >>> 24))
-      (ops.put_byte (a + 2w) (w2w (v >>> 16))
-      (ops.put_byte (a + 1w) (w2w (v >>> 8))
-      (ops.put_byte a (w2w v) s.mem)))))))))))))))
 Proof
   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
 QED
