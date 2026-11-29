@@ -72,6 +72,7 @@ local
     aslLemmasTheory.integer_subrange_as_word,
     aslLemmasTheory.execute_divide_quot, aslLemmasTheory.execute_mul_high_word,
     aslLemmasTheory.ror_nonnegative, aslLemmasTheory.execute_logical_shifted_word,
+    aslLemmasTheory.count_leading_zero_bits_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,

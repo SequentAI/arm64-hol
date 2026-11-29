@@ -1,7 +1,7 @@
 (* Word-level equations for the specification's integer and bit-list
    arithmetic, used in place of their definitions in evaluation. *)
 Theory aslLemmas
-Ancestors arm64Asl arm64Isa integer_word bitstring bit list arithmetic intreal real
+Ancestors arm64Asl arm64Isa arm64Simd integer_word bitstring bit list arithmetic intreal real
 Libs wordsLib intLib
 
 Theorem bools_of_nat_aux_genlist:
@@ -801,3 +801,75 @@ Theorem execute_logical_shifted_word =
   SIMP_RULE bool_ss [LET_THM, size_itself_dimindex, zero_flag_word,
     vec_of_bits_msb, SIMP_RULE bool_ss [LET_THM] logical_flag_slices]
     armv9_p25Theory.execute_aarch64_instrs_integer_logical_shiftedreg_def
+
+Theorem foreachE_rw[local] =
+  fst (Defn.tprove_no_defn
+    ((sail2_monadic_combinatorsTheory.foreachE_def,
+      sail2_monadic_combinatorsTheory.foreachE_ind),
+     WF_REL_TAC `measure (LENGTH o FST)` >> rw[]))
+
+Theorem vec_of_bits_at[local]:
+  k < dimindex(:α) ⇒
+  ((vec_of_bits [access_vec_dec (w : α word) (&k)] : word1) = 1w ⇔ word_bit k w)
+Proof
+  strip_tac >>
+  `&dimindex(:α) - 1 - &k = &(dimindex(:α) - 1 - k) : int` by intLib.ARITH_TAC >>
+  `dimindex(:α) - 1 - (dimindex(:α) - 1 - k) = k` by decide_tac >>
+  `dimindex(:α) - 1 - k < dimindex(:α)` by decide_tac >>
+  simp[access_vec_dec_word, sail2_valuesTheory.nat_of_int_def, wordsTheory.word_bit_def] >>
+  Cases_on `w ' k` >> simp[sail2_valuesTheory.bitU_of_bool_def] >> EVAL_TAC >> simp[]
+QED
+
+Theorem descending_indices[local]:
+  index_list (&0 - 1) 0 (-1) = [] ∧
+  index_list (&(SUC n) - 1) 0 (-1) = &n :: index_list (&n - 1) 0 (-1)
+Proof
+  `&(SUC n) - 1 = &n : int` by
+    (REWRITE_TAC[arithmeticTheory.ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  ASM_REWRITE_TAC[] >> CONJ_TAC >>
+  CONV_TAC (LHS_CONV (REWR_CONV (SPEC_ALL sail2_valuesAuxiliaryTheory.index_list_rw))) >>
+  simp[integerTheory.int_sub]
+QED
+
+Theorem highest_set_bit_loop[local]:
+  n ≤ dimindex(:α) ∧ n ≤ dimindex(:64) ⇒
+  pure_early_return
+    (either_bind
+       (foreachE (index_list (&n - 1) 0 (-1)) ()
+          (λi u. if (vec_of_bits [access_vec_dec (w : α word) i] : word1) = 1w
+                  then INL i else INR ()))
+       (λu. INR (-1))) = &n - &(leading_zeros n (w2w w)) - 1
+Proof
+  Induct_on `n` >- simp[descending_indices, Once foreachE_rw,
+    sail2_concurrency_interfaceTheory.either_bind_def,
+    sail2_concurrency_interfaceTheory.pure_early_return_def, leading_zeros_def] >>
+  rpt strip_tac >>
+  ASM_SIMP_TAC bool_ss [descending_indices, Once foreachE_rw,
+    sail2_concurrency_interfaceTheory.either_bind_def,
+    sail2_concurrency_interfaceTheory.pure_early_return_def,
+    leading_zeros_def] >>
+  `n < dimindex(:α) ∧ n < dimindex(:64)` by decide_tac >>
+  simp[vec_of_bits_at, wordsTheory.word_bit_def, wordsTheory.w2w] >>
+  Cases_on `w ' n` >> gvs[sail2_concurrency_interfaceTheory.either_bind_def,
+    sail2_concurrency_interfaceTheory.pure_early_return_def] >>
+  REWRITE_TAC[arithmeticTheory.ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC
+QED
+
+Theorem count_leading_zero_bits[local]:
+  dimindex(:α) ≤ 64 ⇒
+  CountLeadingZeroBits (w : α word) = &(leading_zeros (dimindex(:α)) (w2w w))
+Proof
+  strip_tac >>
+  asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss)
+    [armv9_p1Theory.CountLeadingZeroBits_def, armv9_p1Theory.HighestSetBit_def,
+     wordsTheory.word_len_def, LET_THM, highest_set_bit_loop] >> intLib.ARITH_TAC
+QED
+
+Theorem count_leading_zero_bits_word:
+  CountLeadingZeroBits (w : α word) =
+    if dimindex(:α) ≤ 64 then &(leading_zeros (dimindex(:α)) (w2w w))
+    else &dimindex(:α) - (HighestSetBit w + 1)
+Proof
+  Cases_on `dimindex(:α) ≤ 64` >>
+  simp[count_leading_zero_bits, armv9_p1Theory.CountLeadingZeroBits_def, wordsTheory.word_len_def]
+QED
