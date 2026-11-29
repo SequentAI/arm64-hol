@@ -539,3 +539,97 @@ Proof
   fs[sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
      word1_condition_eq, word1_condition_zero]
 QED
+
+Theorem add_one_snoc[local]:
+  add_one_bool_ignore_overflow [] = [] ∧
+  add_one_bool_ignore_overflow (SNOC b bs) =
+    if b then SNOC F (add_one_bool_ignore_overflow bs) else SNOC T bs
+Proof
+  Cases_on `b` >> simp[sail2_valuesTheory.add_one_bool_ignore_overflow_def] >>
+  ntac 2 (simp[Once sail2_valuesTheory.add_one_bool_ignore_overflow_aux_def,
+       listTheory.REVERSE_SNOC])
+QED
+
+Theorem v2n_add_one[local]:
+  ∀bs. v2n (add_one_bool_ignore_overflow bs) =
+       if EVERY I bs then 0 else v2n bs + 1
+Proof
+  Induct using SNOC_INDUCT >> simp[add_one_snoc, v2n] >>
+  gen_tac >> Cases_on `x` >> Cases_on `EVERY I bs` >>
+  gvs[add_one_snoc, SNOC_APPEND, v2n_APPEND, v2n, listTheory.EVERY_MEM, listTheory.EXISTS_MEM] >>
+  asm_rewrite_tac[] >>
+  `¬∀e. MEM e bs ⇒ e` by metis_tac[] >>
+  asm_rewrite_tac[] >> decide_tac
+QED
+
+Theorem v2n_negated[local]:
+  ∀bs. v2n (MAP $¬ bs) + v2n bs + 1 = 2 ** LENGTH bs
+Proof
+  Induct >> simp[v2n, EXP] >> Cases_on `h` >> simp[v2n] >> decide_tac
+QED
+
+Theorem v2n_all_ones[local]:
+  ∀bs. EVERY I bs ⇔ v2n (MAP $¬ bs) = 0
+Proof
+  Induct >> simp[v2n] >> Cases_on `h` >> gvs[v2n, EXP_POS]
+QED
+
+Theorem add_one_length[local]:
+  ∀bs. LENGTH (add_one_bool_ignore_overflow bs) = LENGTH bs
+Proof
+  Induct using SNOC_INDUCT >> simp[add_one_snoc] >>
+  gen_tac >> Cases_on `x` >> simp[LENGTH_SNOC]
+QED
+
+Theorem v2w_v2n[local]:
+  v2w bs = n2w (v2n bs) : α word
+Proof
+  simp[v2w_n2w_thm]
+QED
+
+Theorem v2w_add_one_negate[local]:
+  LENGTH bs = dimindex(:α) ⇒
+  (v2w (add_one_bool_ignore_overflow (MAP $¬ bs)) : α word) = -v2w bs
+Proof
+  strip_tac >>
+  `v2n bs < dimword(:α)` by metis_tac[v2n_lt, wordsTheory.dimword_def] >>
+  `v2n (MAP $¬ bs) + 1 = dimword(:α) - v2n bs`
+    by (mp_tac (Q.SPEC `bs` v2n_negated) >>
+        asm_rewrite_tac[wordsTheory.dimword_def] >> decide_tac) >>
+  Cases_on `EVERY I (MAP $¬ bs)` >>
+  asm_simp_tac bool_ss
+    [v2w_v2n, v2n_add_one, wordsTheory.word_2comp_n2w, LESS_MOD] >>
+  `MAP $¬ (MAP $¬ bs) = bs` by (POP_ASSUM_LIST (K ALL_TAC) >> Induct_on `bs` >> simp[]) >>
+  fs[v2n_all_ones] >> simp[wordsTheory.n2w_dimword]
+QED
+
+Theorem integer_subrange_word:
+  integer_subrange (z : int) (&dimindex(:α) - 1) 0 : α word = i2w z
+Proof
+  Cases_on `z` using integerTheory.INT_NUM_CASES >>
+  simp[integer_subrange_nat, i2w_pos] >>
+  rename1 `integer_subrange (-&n) _ _ = _` >>
+  Cases_on `n = 0` >> gvs[integer_subrange_nat, i2w_pos] >>
+  `0 + &dimindex(:α) - 1 = &dimindex(:α) - 1 : int ∧
+    &dimindex(:α) - 1 - 0 + 1 = &dimindex(:α) : int ∧
+    &dimindex(:α) - 1 - (&dimindex(:α) - 1) = 0 : int` by intLib.ARITH_TAC >>
+  simp[armv9_p1Theory.integer_subrange_def, sail2_operators_mwordsTheory.get_slice_int_def,
+       sail2_operatorsTheory.get_slice_int_bv_def,
+       sail2_valuesTheory.instance_Sail2_values_Bitvector_Machine_word_mword_dict_def,
+       sail2_valuesTheory.bools_of_int_def, sail2_valuesTheory.subrange_list_def,
+       sail2_valuesTheory.subrange_list_dec_def, sail2_valuesTheory.subrange_list_inc_def,
+       bools_of_nat_w2v, length_w2v, v2w_w2v, add_one_length, integerTheory.int_ge,
+       sail2_valuesTheory.nat_of_int_def] >>
+  simp[ETA_THM, TAKE_LENGTH_TOO_LONG, add_one_length, length_w2v,
+       v2w_add_one_negate, i2w_def] >>
+  ACCEPT_TAC (GSYM (ISPEC ``n2w n : α word`` wordsTheory.WORD_NEG_MUL))
+QED
+
+Theorem integer_subrange_as_word:
+  integer_subrange z hi lo : α word =
+  if lo = 0 ∧ hi = &dimindex(:α) - 1 then i2w z
+  else get_slice_int (hi - lo + 1) z lo
+Proof
+  Cases_on `lo = 0 ∧ hi = &dimindex(:α) - 1` >- gvs[integer_subrange_word] >>
+  simp[armv9_p1Theory.integer_subrange_def]
+QED

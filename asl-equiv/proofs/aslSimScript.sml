@@ -172,6 +172,18 @@ Proof
   metis_tac[]
 QED
 
+Theorem asl_step_cv_sim:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_sim i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
+Proof
+  strip_tac >> irule asl_step_sim >>
+  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
+  simp[step_cv_refines, abstract_result_def]
+QED
+
 (* The instructions of the pilot. *)
 Definition asl_pilot_def:
   asl_pilot i ⇔
@@ -205,7 +217,5 @@ Theorem asl_step_cv_pilot:
   ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
          state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
 Proof
-  strip_tac >> irule asl_step_pilot >>
-  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
-  simp[arm64IsaCvTheory.step_cv_refines, arm64IsaCvTheory.abstract_result_def]
+  metis_tac[asl_step_cv_sim, asl_pilot_sim]
 QED
