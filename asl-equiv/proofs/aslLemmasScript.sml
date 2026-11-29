@@ -913,15 +913,15 @@ QED
 
 Theorem move_wide_insert_word[local]:
   sail2_operators_mwords$update_subrange_vec_dec
-    (x : α word) ((pos : int) + 15) pos (imm : word16) =
-    let lo = nat_of_int pos in
-    let hi = nat_of_int (pos + 15) in
+    (x : α word) ((position : int) + 15) position (imm : word16) =
+    let lo = nat_of_int position in
+    let hi = nat_of_int (position + 15) in
     let mask = (hi '' lo) (-1w : α word) in
     (w2w imm << lo) && mask || x && ¬mask
 Proof
   simp[sail2_operators_mwordsTheory.update_subrange_vec_dec_def, LET_THM] >>
   irule (SIMP_RULE bool_ss [LET_THM] wordsTheory.bit_field_insert) >>
-  `(&(nat_of_int (pos + 15)) : int) < &(nat_of_int pos) + 16` by
+  `(&(nat_of_int (position + 15)) : int) < &(nat_of_int position) + 16` by
     (simp[int_of_nat_of_int] >> rpt IF_CASES_TAC >> intLib.ARITH_TAC) >>
   fs[GSYM integerTheory.INT_OF_NUM_ADD]
 QED
