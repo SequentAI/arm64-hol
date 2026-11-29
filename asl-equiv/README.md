@@ -10,7 +10,12 @@ check it by naming its theories:
 ```bash
 holbuild build aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory armv9_p32Theory
 holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
-  aslMemLemmasTheory aslSimMemTheory aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+  aslMemLemmasTheory aslStepTheory \
+  aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
+  aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
+  aslSimMemSimd{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
+  aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
+  aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -41,7 +46,11 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   register offset, pair; PRFM), and every SIMD&FP store (immediate,
   register offset, pair, and ST1–ST4 of multiple structures and of one
   lane), at any address. `aslSimMem` collects the
-  memory forms as `asl_mem_sim`.
+  memory forms as `asl_mem_sim`. Not covered: a single or pair transfer
+  that writes back to a base register it also transfers is CONSTRAINED
+  UNPREDICTABLE, and the specification executes it (a load without the
+  write-back, a store with the register's value), but `arm64-hol` rejects
+  it, so it is a known gap in `arm64-hol`'s coverage.
   Evaluating one instruction in the specification is split into proof
   steps, each bounded by a count of evaluation rounds and decided guards
   rather than by time, so it stays within holbuild's per-step limit.

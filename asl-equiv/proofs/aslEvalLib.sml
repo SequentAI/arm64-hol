@@ -531,16 +531,8 @@ in
   (* Evaluates the left-hand side of the goal. *)
   val EXEC_TAC : tactic = fn (asms, g) =>
     EXEC_AT_TAC (lhs g) [] (asms, g)
-  (* Evaluates the right-hand side of the goal, and proves it if both sides
-     are then the same. *)
-  val EXEC_RHS_TAC : tactic = fn (asms, g) =>
-    let
-      val (fs, eqs) = (List.concat ## List.concat)
-                        (ListPair.unzip (map (assum_facts o ASSUME) asms))
-      val th = EXEC_WITH_RW fs eqs (rhs g)
-    in
-      (CONV_TAC (RHS_CONV (K th)) THEN TRY (MATCH_ACCEPT_TAC EQ_REFL)) (asms, g)
-    end
+  (* One slice of evaluation of the right-hand side of the goal. *)
+  val EXEC_RHS_STEP_TAC = exec_step_tac rhs
 end
 
 end

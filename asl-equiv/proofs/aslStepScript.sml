@@ -46,5 +46,7 @@ Proof
   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  aslEvalLib.EXEC_RHS_TAC
+  aslEvalLib.EXEC_RHS_STEP_TAC >> aslEvalLib.EXEC_RHS_STEP_TAC >>
+  aslEvalLib.EXEC_RHS_STEP_TAC >> aslEvalLib.EXEC_RHS_STEP_TAC >>
+  MATCH_ACCEPT_TAC EQ_REFL
 QED

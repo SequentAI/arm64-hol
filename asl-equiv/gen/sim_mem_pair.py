@@ -95,6 +95,9 @@ def main(thy, mode, mode_name, what):
     out = [HEADER.format(thy=thy, what=what)]
     for opc in range(3):
         for load in (False, True):
+            # LDPSW is the only opcode 1 form: no store, no non-temporal load.
+            if opc == 1 and (not load or mode == "NonTemporal"):
+                continue
             out.append(f"""
 Theorem asl_sim_pair_{mode_name}_{OPC_NAME[opc]}_{KIND[load]}:
   asl_sim (MemPair F {opc}w {"T" if load else "F"} {mode} t u n imm)

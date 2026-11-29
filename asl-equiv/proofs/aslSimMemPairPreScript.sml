@@ -147,64 +147,6 @@ Proof
    aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)
 QED
 
-Theorem asl_sim_pair_pre_sw_store:
-  asl_sim (MemPair F 1w F PreIndex t u n imm)
-Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
-  Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
-  ([`ExecuteA64 _`],
-   gvs pair_defs >>
-   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
-   TRY (qpat_x_assum `_ = Next _`
-          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >> aslMemLib.MEM_STEP_TAC >>
-   CONV_TAC aslEvalLib.FIELDS_CONV >>
-   irule_at (Pos hd) EQ_REFL >>
-   gvs close_defs >>
-   conj_tac >>
-   (* arm64-hol's register writes first, then the relation, each a step
-      of its own. *)
-   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
-        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: rel_simps) >>
-   (* The bytes the specification stores, as arm64-hol writes them. *)
-   AP_TERM_TAC >> simp store_defs >>
-   rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)
-QED
-
 Theorem asl_sim_pair_pre_sw_load:
   asl_sim (MemPair F 1w T PreIndex t u n imm)
 Proof

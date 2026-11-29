@@ -1,6 +1,6 @@
 #!/bin/bash
 # Regenerates every generated memory simulation theory. Run from the repository root.
-set -e
+set -eo pipefail
 G=$(dirname "$0"); P=asl-equiv/proofs
 gen() { out=$1; shift; python3 "$@" | sed '/^ \+$/d' > $P/${out}Script.sml.new && mv $P/${out}Script.sml.new $P/${out}Script.sml; }
 gen aslSimMemImmScaled $G/sim_mem.py aslSimMemImmScaled Scaled scaled ", unsigned and scaled"
