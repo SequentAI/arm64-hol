@@ -787,6 +787,64 @@ Proof
   rpt (pop_assum mp_tac) >> blastLib.BBLAST_TAC
 QED
 
+(* The specification's vector registers are a list, highest first: the
+   element vreg_rel relates to register k, as the specification indexes
+   it. *)
+Theorem vreg_index:
+  k < 32 ⇒ Num (ABS (31 − &k)) = 31 − k ∧ ¬(31 − &k < 0i)
+Proof
+  strip_tac >> reverse conj_tac >- intLib.ARITH_TAC >>
+  `31 − &k = &(31 − k) : int` by simp[integerTheory.INT_SUB] >> simp[]
+QED
+
+Theorem vreg_index_w2n:
+  Num (ABS (31 − &w2n (n:word5))) = 31 − w2n n
+Proof
+  assume_tac (Q.ISPEC `n:word5` wordsTheory.w2n_lt) >> fs[vreg_index]
+QED
+
+Theorem access_list_dec_32:
+  LENGTH (l:'a list) = 32 ∧ k < 32 ⇒ access_list_dec l (&k) = EL (31 - k) l
+Proof
+  rw[sail2_valuesTheory.access_list_dec_def, sail2_valuesTheory.access_list_inc_def,
+     sail2_valuesTheory.nat_of_int_def, vreg_index]
+QED
+
+(* A SIMD&FP register, as the relation gives it from the specification's
+   vector registers. *)
+Theorem vreg_rel_el:
+  LENGTH (z:'b word list) = 32 ∧
+  (∀n. n < 32 ⇒ v (n2w n) : 'a word = w2w (access_list_dec z (&n))) ⇒
+  v (t:word5) = w2w (EL (31 − w2n t) z)
+Proof
+  rw[] >> `w2n t < 32` by (Cases_on `t` >> fs[]) >>
+  first_x_assum (qspec_then `w2n t` mp_tac) >> simp[access_list_dec_32]
+QED
+
+(* Writing 16 bytes, byte by byte. *)
+Theorem write_bytes_16:
+  write_bytes ops 16 a v s =
+  s with mem :=
+    ops.put_byte (a + 15w) (w2w (v >>> 120))
+      (ops.put_byte (a + 14w) (w2w (v >>> 112))
+      (ops.put_byte (a + 13w) (w2w (v >>> 104))
+      (ops.put_byte (a + 12w) (w2w (v >>> 96))
+      (ops.put_byte (a + 11w) (w2w (v >>> 88))
+      (ops.put_byte (a + 10w) (w2w (v >>> 80))
+      (ops.put_byte (a + 9w) (w2w (v >>> 72))
+      (ops.put_byte (a + 8w) (w2w (v >>> 64))
+      (ops.put_byte (a + 7w) (w2w (v >>> 56))
+      (ops.put_byte (a + 6w) (w2w (v >>> 48))
+      (ops.put_byte (a + 5w) (w2w (v >>> 40))
+      (ops.put_byte (a + 4w) (w2w (v >>> 32))
+      (ops.put_byte (a + 3w) (w2w (v >>> 24))
+      (ops.put_byte (a + 2w) (w2w (v >>> 16))
+      (ops.put_byte (a + 1w) (w2w (v >>> 8))
+      (ops.put_byte a (w2w v) s.mem)))))))))))))))
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def, wordsTheory.LSR_ADD]
+QED
+
 Theorem load_extend_0:
   load_extend 0w bytes v = w2w v
 Proof

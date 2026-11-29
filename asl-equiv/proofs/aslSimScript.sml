@@ -133,3 +133,16 @@ Proof
   simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
   simp[arm64IsaCvTheory.step_cv_refines, arm64IsaCvTheory.abstract_result_def]
 QED
+
+(* The same for the general-register loads and stores. *)
+Theorem asl_step_cv_mem:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_mem_instr i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
+Proof
+  strip_tac >> irule asl_step_mem >>
+  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
+  simp[arm64IsaCvTheory.step_cv_refines, arm64IsaCvTheory.abstract_result_def]
+QED

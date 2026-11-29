@@ -88,11 +88,14 @@ fun mem_instance asms t =
     (* The conditions hold of the states the instruction started from. *)
     val rel_asms = List.filter (fn a => can (match_term ``state_rel s asl``) a orelse
                                         can (match_term ``arm64_asl_ok asl``) a) asms
+    (* With the facts evaluation uses, in the form it states registers in
+       (the exception level of a descriptor not yet evaluated, say). *)
+    val rel_facts = List.concat (map (fst o aslEvalLib.assum_facts o ASSUME) rel_asms)
     val hyps_th =
       TAC_PROOF ((rel_asms, fst (dest_imp (concl lemma))),
         FULL_SIMP_TAC mem_ss
           ([plain_acc_def, arm64_asl_ok_memstate, arm64_asl_ok_tagstate] @
-           aslEvalLib.rel_simps))
+           aslEvalLib.rel_simps @ rel_facts))
     val th = MP lemma hyps_th
     (* The address as arm64-hol's access check states it, when the
        specification computes it otherwise (an extended register offset

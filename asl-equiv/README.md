@@ -10,7 +10,7 @@ check it by naming its theories:
 ```bash
 holbuild build aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory armv9_p32Theory
 holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
-  aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+  aslMemLemmasTheory aslSimMemTheory aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -23,6 +23,8 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   model as ancestors: it is the theory to open.
 - `lib/` holds the Lem and Sail support libraries the model needs.
 - `gen/generate.sh` regenerates `model/`; its header says how.
+  `gen/sim_mem.sh` regenerates the memory simulation theories
+  (`proofs/aslSimMem*` but `aslSimMem` itself), one per addressing mode.
 - `proofs/` relates the two. `arm64Asl` defines the state relation, the
   system configuration `arm64-hol` assumes (EL0, not in Debug state, and
   so on), the specification's step, and `asl_complete`, the converse of
@@ -33,10 +35,14 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   that its step, when it doesn't fault, reaches a related state. So an
   instruction `arm64-hol` lacks can't go unnoticed. `aslSim` proves the
   simulation so far, with only the features `arm64-hol` models
-  implemented: NOP, ADD/SUB (immediate), FMOV (vector to general), and
-  64-bit LDR and STR (immediate, unsigned offset) at any address.
-  Evaluating one instruction in the specification takes from about 0.3 s
-  (ADD) to 8.5 s (LDR), split into proof steps of at most about 2 s.
+  implemented: NOP, ADD/SUB (immediate), FMOV (vector to general), every
+  general-register load and store (literal, immediate in every mode,
+  register offset, pair; PRFM), and every SIMD&FP store (immediate,
+  register offset, pair), at any address. `aslSimMem` collects the
+  memory forms as `asl_mem_sim`.
+  Evaluating one instruction in the specification is split into proof
+  steps, each bounded by a count of evaluation rounds and decided guards
+  rather than by time, so it stays within holbuild's per-step limit.
   `aslNonVacuity` and `aslDecodeNonVacuity` show that the hypotheses hold
   for some states, in both feature configurations.
 
