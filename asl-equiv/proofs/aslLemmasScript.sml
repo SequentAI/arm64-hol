@@ -1027,3 +1027,542 @@ Theorem execute_rbit_word =
   SIMP_RULE bool_ss [LET_THM, size_itself_dimindex, reverse_foreach_word,
     intLib.ARITH_PROVE ``(x : int) - 1 - i = x - i - 1``]
     armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_rbit_def
+
+(* For 32- and 64-bit scalar operands, extension followed by a left shift. *)
+Theorem bind_return_fail[local]:
+  bindS (returnS v) f = f v ∧ bindS (failS msg) f = failS msg
+Proof
+  simp[FUN_EQ_THM, sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+       sail2_state_monadTheory.failS_def, pred_setTheory.BIGUNION_INSERT,
+       pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Theorem bit_w2n[local]:
+  i < dimindex(:α) ⇒ BIT i (w2n (w : α word)) = w ' i
+Proof
+  strip_tac >>
+  mp_tac (Q.INST [`n` |-> `w2n (w : α word)`, `i` |-> `i`]
+    (SPEC_ALL wordsTheory.word_index)) >>
+  simp[]
+QED
+
+Theorem extend_reg_word64:
+  (ExtendReg r t shift 64 : (regstate,word64,exception) monadS) =
+    if 0 ≤ shift ∧ shift ≤ 4 then
+      bindS (X_read r 64) (λ(w : word64).
+        returnS (extend_reg
+          (case t of ExtendType_UXTB => 0w | ExtendType_UXTH => 1w
+             | ExtendType_UXTW => 2w | ExtendType_UXTX => 3w
+             | ExtendType_SXTB => 4w | ExtendType_SXTH => 5w
+             | ExtendType_SXTW => 6w | ExtendType_SXTX => 7w)
+          w << nat_of_int shift))
+    else failS "src/v8_base.sail:35743.34-35743.35"
+Proof
+  reverse (Cases_on `0 ≤ (shift : int) ∧ shift ≤ 4`) >-
+    simp[armv9_p7Theory.ExtendReg_def,
+         integerTheory.int_ge, sail2_concurrency_interfaceTheory.bind_def,
+         sail2_state_monadTheory.assert_expS_def, bind_return_fail] >>
+  `(shift : int) = 0 ∨ shift = 1 ∨ shift = 2 ∨ shift = 3 ∨ shift = 4` by intLib.ARITH_TAC >>
+  fs[] >> Cases_on `t` >>
+  simp[armv9_p7Theory.ExtendReg_def, integerTheory.int_ge, integerTheory.INT_MIN,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+       undefined_overrideTheory.undefined_bool0_def, undefined_overrideTheory.undefined_int0_def,
+       combinTheory.I_THM, bind_return_fail, extend_reg_def] >>
+  AP_TERM_TAC >> CONV_TAC (REWR_CONV FUN_EQ_THM) >> gen_tac >> BETA_TAC >>
+  simp[armv9_p1Theory.place_subrange_def, armv9_p1Theory.place_subrange_signed_def,
+       armv9_p1Theory.place_slice_signed_def, armv9_p1Theory.sext_slice_def,
+       armv9_p1Theory.slice_mask_def, armv9_p1Theory.sail_mask_def,
+       armv9_p1Theory.sail_ones_def, sail2_operators_mwordsTheory.zeros_def,
+       sail2_operators_mwordsTheory.extz_vec_def, sail2_operators_mwordsTheory.exts_vec_def,
+       sail2_operators_mwordsTheory.and_vec_def, sail2_operators_mwordsTheory.not_vec_def,
+       sail2_operators_mwordsTheory.sub_vec_def, sail2_operators_mwordsTheory.shiftr_def,
+       sail2_operators_mwordsTheory.shiftl_def, sail2_operators_mwordsTheory.arith_shiftr_def,
+       sail2_operatorsTheory.shiftr_mword_def, sail2_operatorsTheory.shiftl_mword_def,
+       sail2_operatorsTheory.arith_shiftr_mword_def, sail2_valuesTheory.nat_of_int_def,
+       wordsTheory.word_len_def, armv9_p1Theory.id_def,
+       sail2_operators_mwordsTheory.zero_extend_def, sail2_operators_mwordsTheory.vector_truncate_def,
+       sail2_valuesTheory.int_of_mword_def, lemTheory.w2ui_def,
+       wordsTheory.w2w_n2w, wordsTheory.w2n_n2w, integer_wordTheory.i2w_pos, bind_return_fail] >>
+  AP_TERM_TAC >> blastLib.BBLAST_TAC >> simp[bit_w2n]
+QED
+
+Theorem extend_reg_word32:
+  (ExtendReg r t shift 32 : (regstate,word32,exception) monadS) =
+    if 0 ≤ shift ∧ shift ≤ 4 then
+      bindS (X_read r 32) (λ(w : word32).
+        returnS (w2w (extend_reg
+          (case t of ExtendType_UXTB => 0w | ExtendType_UXTH => 1w
+             | ExtendType_UXTW => 2w | ExtendType_UXTX => 3w
+             | ExtendType_SXTB => 4w | ExtendType_SXTH => 5w
+             | ExtendType_SXTW => 6w | ExtendType_SXTX => 7w)
+          (w2w w) << nat_of_int shift) : word32))
+    else failS "src/v8_base.sail:35743.34-35743.35"
+Proof
+  reverse (Cases_on `0 ≤ (shift : int) ∧ shift ≤ 4`) >-
+    simp[armv9_p7Theory.ExtendReg_def,
+         integerTheory.int_ge, sail2_concurrency_interfaceTheory.bind_def,
+         sail2_state_monadTheory.assert_expS_def, bind_return_fail] >>
+  `(shift : int) = 0 ∨ shift = 1 ∨ shift = 2 ∨ shift = 3 ∨ shift = 4` by intLib.ARITH_TAC >>
+  fs[] >> Cases_on `t` >>
+  simp[armv9_p7Theory.ExtendReg_def, integerTheory.int_ge, integerTheory.INT_MIN,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+       undefined_overrideTheory.undefined_bool0_def, undefined_overrideTheory.undefined_int0_def,
+       combinTheory.I_THM, bind_return_fail, extend_reg_def] >>
+  AP_TERM_TAC >> CONV_TAC (REWR_CONV FUN_EQ_THM) >> gen_tac >> BETA_TAC >>
+  simp[armv9_p1Theory.place_subrange_def, armv9_p1Theory.place_subrange_signed_def,
+       armv9_p1Theory.place_slice_signed_def, armv9_p1Theory.sext_slice_def,
+       armv9_p1Theory.slice_mask_def, armv9_p1Theory.sail_mask_def,
+       armv9_p1Theory.sail_ones_def, sail2_operators_mwordsTheory.zeros_def,
+       sail2_operators_mwordsTheory.extz_vec_def, sail2_operators_mwordsTheory.exts_vec_def,
+       sail2_operators_mwordsTheory.and_vec_def, sail2_operators_mwordsTheory.not_vec_def,
+       sail2_operators_mwordsTheory.sub_vec_def, sail2_operators_mwordsTheory.shiftr_def,
+       sail2_operators_mwordsTheory.shiftl_def, sail2_operators_mwordsTheory.arith_shiftr_def,
+       sail2_operatorsTheory.shiftr_mword_def, sail2_operatorsTheory.shiftl_mword_def,
+       sail2_operatorsTheory.arith_shiftr_mword_def, sail2_valuesTheory.nat_of_int_def,
+       wordsTheory.word_len_def, armv9_p1Theory.id_def,
+       sail2_operators_mwordsTheory.zero_extend_def, sail2_operators_mwordsTheory.vector_truncate_def,
+       sail2_valuesTheory.int_of_mword_def, lemTheory.w2ui_def,
+       wordsTheory.w2w_n2w, wordsTheory.w2n_n2w, integer_wordTheory.i2w_pos, bind_return_fail] >>
+  AP_TERM_TAC >> blastLib.BBLAST_TAC >> simp[bit_w2n]
+QED
+
+(* DecodeBitMasks uses the same rotation and replication as the ISA. *)
+Theorem repeat_natural[local]:
+  repeat xs (&n) = FLAT (REPLICATE n xs)
+Proof
+  Induct_on `n` >- simp[Once sail2_valuesAuxiliaryTheory.repeat_rw] >>
+  `&(SUC n) - 1 = &n : int` by
+    (REWRITE_TAC[arithmeticTheory.ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  simp[Once sail2_valuesAuxiliaryTheory.repeat_rw, arithmeticTheory.ADD1,
+       integerTheory.INT_LE]
+QED
+
+Theorem shift_int_pow2[local]:
+  shl_int 1 (&n) = &(2 ** n)
+Proof
+  Induct_on `n` >- simp[Once sail2_valuesAuxiliaryTheory.shl_int_rw] >>
+  `&(SUC n) - 1 = &n : int` by
+    (REWRITE_TAC[ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  simp[Once sail2_valuesAuxiliaryTheory.shl_int_rw, integerTheory.int_gt, integerTheory.INT_LT,
+       arithmeticTheory.EXP, integerTheory.INT_MUL]
+QED
+
+Theorem replicate_snoc[local]:
+  REPLICATE (SUC n) x = REPLICATE n x ++ [x]
+Proof
+  Induct_on `n` >- simp[] >>
+  ONCE_REWRITE_TAC[rich_listTheory.REPLICATE] >> ASM_REWRITE_TAC[listTheory.APPEND]
+QED
+
+Theorem replicate_bits_word[local]:
+  (replicate_bits (w : α word) (&n) : word64) = replicate (dimindex(:α)) n (w2w w)
+Proof
+  REWRITE_TAC[sail2_operators_mwordsTheory.replicate_bits_def, repeat_natural] >>
+  Induct_on `n` >- simp[arm64IsaTheory.replicate_def, v2w_NIL] >>
+  `(v2w (w2v w) : word64) = w2w w`
+    by (mp_tac (Q.SPEC `w2v w` (INST_TYPE [beta |-> ``:64``] w2w_v2w)) >>
+        simp[v2w_w2v, length_w2v, fixwidth_id_imp, v2w_fixwidth] >>
+        IF_CASES_TAC >> simp[fixwidth_id_imp, length_w2v,
+          SIMP_RULE (srw_ss()) [] (INST_TYPE [alpha |-> ``:64``] v2w_fixwidth)]) >>
+  simp[Once replicate_snoc, arm64IsaTheory.replicate_def, v2w_append, length_w2v] >>
+  CONV_TAC (LHS_CONV (REWR_CONV wordsTheory.WORD_OR_COMM)) >> REFL_TAC
+QED
+
+Theorem low_mask_widen[local]:
+  k ≤ dimindex(:α) ∧ k ≤ 64 ⇒
+  (w2w ((1w << k) - 1w : α word) : word64) = low_mask k
+Proof
+  strip_tac >>
+  simp_tac bool_ss [low_mask_def, GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+  asm_simp_tac bool_ss [wordsTheory.word_bit_def, wordsTheory.w2w] >>
+  Cases_on `x < dimindex(:α)` >>
+  asm_simp_tac bool_ss [wordsTheory.SHIFT_1_SUB_1] >>
+  decide_tac
+QED
+
+Theorem replicate_bits_low32[local]:
+  n * dimindex(:α) = 32 ⇒
+  (replicate_bits (w : α word) (&n) : word32) =
+  w2w (replicate (dimindex(:α)) (n + n) (w2w w))
+Proof
+  strip_tac >>
+  `∀(x : word32). x << 32 = 0w` by
+    (gen_tac >> irule wordsTheory.LSL_LIMIT >> simp[]) >>
+  simp[GSYM replicate_bits_word, sail2_operators_mwordsTheory.replicate_bits_def,
+       repeat_natural, w2w_v2w,
+       SIMP_RULE (srw_ss()) [] (INST_TYPE [alpha |-> ``:32``] v2w_fixwidth)] >>
+  ASM_SIMP_TAC (bool_ss ++ wordsLib.SIZES_ss)
+    [arithmeticTheory.TIMES2, GSYM rich_listTheory.REPLICATE_APPEND, FLAT_APPEND, v2w_append,
+     rich_listTheory.LENGTH_FLAT_REPLICATE, length_w2v,
+     wordsTheory.WORD_OR_CLAUSES]
+QED
+
+Theorem rotate_element_widen[local]:
+  n < dimindex(:α) ∧ dimindex(:α) ≤ 64 ⇒
+  (w2w ((w : α word) #>> n) : word64) =
+  ((w2w w >>> n) || (w2w w << (dimindex(:α) - n))) && low_mask (dimindex(:α))
+Proof
+  strip_tac >>
+  simp_tac bool_ss [word_ror_alt, LET_THM] >>
+  asm_simp_tac bool_ss [arithmeticTheory.LESS_MOD,
+                         GSYM wordsTheory.WORD_w2w_OVER_BITWISE] >>
+  simp_tac bool_ss [GSYM wordsTheory.WORD_EQ] >> rpt strip_tac >>
+  `x < 64` by fs[] >>
+  `(low_mask (dimindex(:α))) ' x ⇔ x < dimindex(:α)` by
+    asm_simp_tac bool_ss [low_mask_def, wordsTheory.SHIFT_1_SUB_1] >>
+  Cases_on `x < dimindex(:α)` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_bit_def, wordsTheory.w2w, wordsTheory.word_lsr_def,
+     wordsTheory.word_lsl_def, wordsTheory.word_or_def, wordsTheory.word_and_def, EQ_SYM_EQ] >>
+  `x - (dimindex(:α) - n) < dimindex(:α) ∧
+    x - (dimindex(:α) - n) < dimindex(:64)` by (fs[] >> decide_tac) >>
+  Cases_on `x + n < dimindex(:α)` >-
+    (`x + n < dimindex(:64)` by (fs[] >> decide_tac) >>
+     asm_simp_tac (bool_ss ++ fcpLib.FCP_ss) [wordsTheory.w2w, AC DISJ_ASSOC DISJ_COMM]) >>
+  Cases_on `x + n < dimindex(:64)` >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss) [wordsTheory.w2w, AC DISJ_ASSOC DISJ_COMM]
+QED
+
+Theorem bitmask_levels[local]:
+  w2n ((w : word6) && 1w) = w2n w MOD 2 ∧
+  w2n (w && 3w) = w2n w MOD 4 ∧
+  w2n (w && 7w) = w2n w MOD 8 ∧
+  w2n (w && 15w) = w2n w MOD 16 ∧
+  w2n (w && 31w) = w2n w MOD 32 ∧
+  w2n (w && 63w) = w2n w MOD 64
+Proof
+  wordsLib.Cases_on_word_value `w` >> EVAL_TAC
+QED
+
+Theorem bitmask_highest[local]:
+  HighestSetBit (concat_vec (N : word1) (not_vec (imms : word6)) : word7) =
+  if N = 0w ∧ imms = 63w then -1 else &bit_mask_len (N = 1w) imms
+Proof
+  `∀w : word7. HighestSetBit w = 6 - &(leading_zeros 7 (w2w w))` by
+    (gen_tac >> mp_tac (Q.SPEC `w:word7` (GEN_ALL (INST_TYPE
+      [alpha |-> ``:7``] count_leading_zero_bits_word))) >>
+     simp[Once armv9_p1Theory.CountLeadingZeroBits_def, wordsTheory.word_len_def] >>
+     intLib.ARITH_TAC) >>
+  ASM_REWRITE_TAC[] >> wordsLib.Cases_on_word_value `N` >>
+  wordsLib.Cases_on_word_value `imms` >> EVAL_TAC
+QED
+
+Theorem mask_delta[local]:
+  r < dimword(:α) ⇒
+  w2n (i2w (&s - &r) : α word) = (s + dimword(:α) - r) MOD dimword(:α)
+Proof
+  strip_tac >>
+  qmatch_goalsub_abbrev_tac `s + m - r` >>
+  `0 < m` by simp[Abbr `m`] >>
+  `m ≠ 0 ∧ (&m : int) ≠ 0` by simp[arithmeticTheory.NOT_ZERO_LT_ZERO] >>
+  `&(s + m - r) = 1 * &m + (&s - &r) : int` by
+    (simp[integerTheory.INT_SUB, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC) >>
+  `(&s - &r) % &m = &((s + m - r) MOD m)` by
+    (mp_tac (Q.SPECL [`s + m - r`, `m`] integerTheory.INT_MOD) >>
+     asm_simp_tac bool_ss [GSYM arithmeticTheory.NOT_ZERO_LT_ZERO,
+       integerTheory.INT_MOD_ADD_MULTIPLES]) >>
+  `&w2n (i2w (&s - &r) : α word) = (&s - &r) % &m` by
+    simp[integer_wordTheory.w2n_i2w, Abbr `m`] >>
+  `&w2n (i2w (&s - &r) : α word) = &((s + m - r) MOD m) : int` by metis_tac[] >>
+  pop_assum mp_tac >> simp[integerTheory.INT_INJ]
+QED
+
+Theorem zext_ones_word[local]:
+  k ≤ dimindex(:α) ⇒
+  (zext_ones (&dimindex(:α)) (&k) : α word) = (1w << k) - 1w
+Proof
+  strip_tac >>
+  `&dimindex(:α) - &k = &(dimindex(:α) - k) : int` by simp[integerTheory.INT_SUB] >>
+  `(sw2sw (1w : word1) : α word) = -1w` by
+    (SUBST1_TAC (blastLib.BBLAST_PROVE ``(1w : word1) = -1w``) >>
+     rewrite_tac[wordsTheory.sw2sw_word_T]) >>
+  simp[armv9_p1Theory.zext_ones_def, sail2_operators_mwordsTheory.exts_vec_def,
+       sail2_operators_mwordsTheory.shiftr_def, sail2_operatorsTheory.shiftr_mword_def,
+       sail2_valuesTheory.nat_of_int_def] >>
+  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >> rpt strip_tac >>
+  `x + (dimindex(:α) - k) < dimindex(:α) ⇔ x < k` by decide_tac >>
+  Cases_on `x + (dimindex(:α) - k) < dimindex(:α)` >>
+  ASM_SIMP_TAC (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_lsr_def, wordsTheory.WORD_NEG_1_T,
+     SIMP_RULE bool_ss [wordsTheory.word_sub_def] wordsTheory.SHIFT_1_SUB_1] >>
+  decide_tac
+QED
+
+Theorem mask_levels_word[local]:
+  0 < k ∧ k ≤ 6 ⇒
+  w2n ((w : word6) && ((1w << k) - 1w)) = w2n w MOD 2 ** k
+Proof
+  strip_tac >>
+  `k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6` by decide_tac >>
+  gvs[bitmask_levels, EVAL ``(1w << 1) - 1w : word6``,
+      EVAL ``(1w << 2) - 1w : word6``, EVAL ``(1w << 3) - 1w : word6``,
+      EVAL ``(1w << 4) - 1w : word6``, EVAL ``(1w << 5) - 1w : word6``,
+      EVAL ``(1w << 6) - 1w : word6``] >>
+  ONCE_REWRITE_TAC[wordsTheory.WORD_AND_COMM] >>
+  REWRITE_TAC[bitmask_levels] >>
+  mp_tac (Q.SPEC `w:word6` (GEN_ALL
+    (INST_TYPE [alpha |-> ``:6``] wordsTheory.w2n_lt))) >> simp[]
+QED
+
+Theorem decode_bit_masks_core_formula[local]:
+  let k = dimindex(:α); e = dimindex(:β);
+      s = w2n imms MOD e; r = w2n immr MOD e; d = (s + e - r) MOD e in
+  0 < k ∧ k ≤ 6 ∧ e = 2 ** k ∧ e ≤ m ∧ e * (m DIV e) = m ∧
+  ¬(immediate ∧ s = e - 1) ⇒
+  (DecodeBitMasks_core (len : α itself) (size : β itself) N imms immr immediate (&m) :
+    (regstate, γ word # γ word, exception) monadS) =
+  returnS (replicate_bits (((1w << (s + 1)) - 1w : β word) #>> r) (&(m DIV e)),
+           replicate_bits ((1w << (d + 1)) - 1w : β word) (&(m DIV e)))
+Proof
+  simp_tac bool_ss [LET_THM] >> strip_tac >>
+  qabbrev_tac `k = dimindex(:α)` >> qabbrev_tac `e = dimindex(:β)` >>
+  qabbrev_tac `s = w2n imms MOD e` >> qabbrev_tac `r = w2n immr MOD e` >>
+  qabbrev_tac `d = (s + e - r) MOD e` >>
+  `0 < e ∧ e ≠ 0` by simp[Abbr `e`, fcpTheory.DIMINDEX_NONZERO] >>
+  `s < e ∧ r < e ∧ d < e` by simp[Abbr `s`, Abbr `r`, Abbr `d`] >>
+  `s + 1 ≤ e ∧ d + 1 ≤ e` by decide_tac >>
+  `dimword(:α) = e` by fs[wordsTheory.dimword_def, Abbr `k`] >>
+  `(zext_ones 6 (&k) : word6) = (1w << k) - 1w` by
+    simp[SIMP_RULE (srw_ss()) [] (INST_TYPE [alpha |-> ``:6``] zext_ones_word)] >>
+  `w2n (imms && zext_ones 6 (&k)) = s ∧ w2n (immr && zext_ones 6 (&k)) = r` by
+    asm_simp_tac bool_ss [mask_levels_word, Abbr `s`, Abbr `r`] >>
+  `w2n (zext_ones 6 (&k) : word6) = e - 1` by
+    (`k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6` by decide_tac >>
+     gvs[wordsTheory.word_lsl_n2w, wordsTheory.word_sub_def,
+         wordsTheory.word_2comp_n2w, wordsTheory.w2n_n2w]) >>
+  `¬(immediate ∧ imms && (zext_ones 6 (&k) : word6) = zext_ones 6 (&k))` by
+    metis_tac[] >>
+  `w2n (integer_subrange (&s - &r) (&k - 1) 0 : α word) = d` by
+    simp[integer_subrange_as_word, mask_delta, Abbr `k`, Abbr `d`] >>
+  qpat_x_assum `(zext_ones 6 (&k) : word6) = _` (K ALL_TAC) >>
+  qpat_x_assum `e = 2 ** k` (assume_tac o SYM) >>
+  asm_simp_tac bool_ss [armv9_p25Theory.DecodeBitMasks_core_def, LET_THM,
+    sail2_valuesTheory.size_itself_int_def, lem_machine_wordTheory.size_itself_def,
+    GSYM (ASSUME ``Abbrev (k = dimindex(:α))`` |> REWRITE_RULE[markerTheory.Abbrev_def]),
+    GSYM (ASSUME ``Abbrev (e = dimindex(:β))`` |> REWRITE_RULE[markerTheory.Abbrev_def]),
+    armv9_p1Theory.id_def, shift_int_pow2, integerTheory.int_ge,
+    sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+    bind_return_fail,
+    sail2_operators_mwordsTheory.and_vec_def, lemTheory.w2ui_def,
+    integerTheory.INT_LE, integerTheory.INT_ADD, integerTheory.INT_DIV, integerTheory.INT_MUL,
+    integerTheory.INT_INJ] >>
+  asm_simp_tac bool_ss [ror_nonnegative, zext_ones_word, Abbr `e`]
+QED
+
+Theorem mask_len_bounds[local]:
+  ∀b imms. bit_mask_len b imms ≤ (if b then 6 else 5)
+Proof
+  Cases >> gen_tac >> simp[bit_mask_len_def] >> rpt IF_CASES_TAC >> simp[]
+QED
+
+Theorem mask_len_zero[local]:
+  bit_mask_len F 63w = 0
+Proof
+  EVAL_TAC
+QED
+
+Theorem mod_succ_bound[local]:
+  0 < e ⇒ x MOD e + 1 ≤ e
+Proof
+  strip_tac >> `x MOD e < e` by simp[] >> decide_tac
+QED
+
+Theorem low_mask_mod_widen[local]:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w ((1w << (x MOD dimindex(:α) + 1)) - 1w : α word) : word64) =
+  low_mask (x MOD dimindex(:α) + 1)
+Proof
+  strip_tac >> irule low_mask_widen >>
+  `x MOD dimindex(:α) + 1 ≤ dimindex(:α)` by simp[mod_succ_bound] >>
+  decide_tac
+QED
+
+val low_mask_mod_sizes =
+  map (fn ty => INST_TYPE [alpha |-> ty] low_mask_mod_widen
+    |> SIMP_RULE (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss) [wordsTheory.word_sub_def])
+    [``:2``, ``:4``, ``:8``, ``:16``, ``:32``, ``:64``];
+
+val decode_mask_cores =
+  map (fn (k, e) =>
+         INST_TYPE [alpha |-> k, beta |-> e] decode_bit_masks_core_formula
+         |> SIMP_RULE (bool_ss ++ wordsLib.SIZES_ss) [LET_THM])
+    [(``:1``, ``:2``), (``:2``, ``:4``), (``:3``, ``:8``),
+     (``:4``, ``:16``), (``:5``, ``:32``), (``:6``, ``:64``)];
+
+Theorem decode_bit_masks64_ok[local]:
+  bit_masks_ok (N = 1w) imms immediate ⇒
+  (DecodeBitMasks N imms immr immediate 64 :
+    (regstate, word64 # word64, exception) monadS) =
+  returnS (bit_masks (N = 1w) imms immr)
+Proof
+  simp_tac bool_ss [bit_masks_ok_def, bit_masks_def, LET_THM] >> strip_tac >>
+  qabbrev_tac `k = bit_mask_len (N = 1w) imms` >>
+  `k ≤ 6` by (mp_tac (Q.SPECL [`(N : word1) = 1w`, `imms`] mask_len_bounds) >>
+    simp[Abbr `k`] >> IF_CASES_TAC >> decide_tac) >>
+  `¬(N = 0w ∧ imms = 63w)` by
+    (strip_tac >> fs[Abbr `k`, mask_len_zero]) >>
+  `HighestSetBit (concat_vec N (not_vec imms) : word7) = &k` by
+    asm_simp_tac bool_ss [bitmask_highest, Abbr `k`] >>
+  `k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6` by decide_tac >>
+  gvs[armv9_p25Theory.DecodeBitMasks_def,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+      armv9_p1Theory.id_def, bind_return_fail, Abbr `k`] >>
+  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
+    (decode_mask_cores @ low_mask_mod_sizes @
+     [bind_return_fail, LET_THM, wordsTheory.w2w_id, replicate_bits_word,
+      rotate_element_widen, SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_widen,
+      arithmeticTheory.MOD_LESS, mod_succ_bound,
+      GSYM (SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_def)]) >>
+  REWRITE_TAC (wordsTheory.word_sub_def :: low_mask_mod_sizes) >>
+  REWRITE_TAC [GSYM (SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_def)] >>
+  gvs[arithmeticTheory.MOD_LESS]
+QED
+
+Theorem decode_bit_masks32_ok[local]:
+  bit_masks_ok F imms immediate ⇒
+  (DecodeBitMasks 0w imms immr immediate 32 :
+    (regstate, word32 # word32, exception) monadS) =
+  returnS (w2w (FST (bit_masks F imms immr)), w2w (SND (bit_masks F imms immr)))
+Proof
+  simp_tac bool_ss [bit_masks_ok_def, bit_masks_def, LET_THM] >> strip_tac >>
+  qabbrev_tac `k = bit_mask_len F imms` >>
+  `k ≤ 5` by (mp_tac (Q.SPECL [`F`, `imms`] mask_len_bounds) >> simp[Abbr `k`]) >>
+  `imms ≠ 63w` by
+    (strip_tac >> fs[Abbr `k`, mask_len_zero]) >>
+  `HighestSetBit (concat_vec (0w : word1) (not_vec imms) : word7) = &k` by
+    asm_simp_tac bool_ss [bitmask_highest, Abbr `k`, EVAL ``(0w : word1) = 1w``] >>
+  `k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5` by decide_tac >>
+  gvs[armv9_p25Theory.DecodeBitMasks_def,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+      armv9_p1Theory.id_def, bind_return_fail, Abbr `k`] >>
+  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
+    (decode_mask_cores @ low_mask_mod_sizes @
+     [bind_return_fail, LET_THM, wordsTheory.w2w_id, replicate_bits_low32,
+      rotate_element_widen, SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_widen,
+      arithmeticTheory.MOD_LESS, mod_succ_bound,
+      GSYM (SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_def)]) >>
+  REWRITE_TAC (wordsTheory.word_sub_def :: low_mask_mod_sizes) >>
+  REWRITE_TAC [GSYM (SIMP_RULE bool_ss [wordsTheory.word_sub_def] low_mask_def)] >>
+  gvs[arithmeticTheory.MOD_LESS]
+QED
+
+Theorem bind_throw[local]:
+  bindS (throwS e) f = throwS e
+Proof
+  simp[FUN_EQ_THM, sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.throwS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Theorem mask_core_undefined[local]:
+  0 < dimindex(:α) ∧ dimindex(:α) ≤ 6 ∧ 2 ** dimindex(:α) ≤ m ∧
+  w2n imms MOD 2 ** dimindex(:α) = 2 ** dimindex(:α) - 1 ⇒
+  (DecodeBitMasks_core (len : α itself) (esize : β itself) N imms immr T (&m) :
+    (regstate, γ word # γ word, exception) monadS) = throwS (Error_Undefined ())
+Proof
+  strip_tac >>
+  qabbrev_tac `k = dimindex(:α)` >>
+  `(zext_ones 6 (&k) : word6) = (1w << k) - 1w` by
+    simp[SIMP_RULE (srw_ss()) [] (INST_TYPE [alpha |-> ``:6``] zext_ones_word)] >>
+  `w2n (imms && zext_ones 6 (&k)) = w2n imms MOD 2 ** k` by
+    asm_simp_tac bool_ss [mask_levels_word] >>
+  `w2n (zext_ones 6 (&k) : word6) = 2 ** k - 1` by
+    (`k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6` by decide_tac >>
+     gvs[wordsTheory.word_lsl_n2w, wordsTheory.word_sub_def,
+         wordsTheory.word_2comp_n2w, wordsTheory.w2n_n2w]) >>
+  `imms && zext_ones 6 (&k) = zext_ones 6 (&k)` by
+    (ONCE_REWRITE_TAC[GSYM wordsTheory.w2n_11] >> ASM_REWRITE_TAC[]) >>
+  qpat_x_assum `(zext_ones 6 (&k) : word6) = _` (K ALL_TAC) >>
+  asm_simp_tac bool_ss [armv9_p25Theory.DecodeBitMasks_core_def, LET_THM,
+    sail2_valuesTheory.size_itself_int_def, lem_machine_wordTheory.size_itself_def,
+    GSYM (ASSUME ``Abbrev (k = dimindex(:α))`` |> REWRITE_RULE[markerTheory.Abbrev_def]),
+    shift_int_pow2, integerTheory.int_ge, integerTheory.INT_LE,
+    sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+    sail2_operators_mwordsTheory.and_vec_def, bind_return_fail, bind_throw]
+QED
+
+val undefined_mask_cores =
+  map (fn (k, e) =>
+         INST_TYPE [alpha |-> k, beta |-> e] mask_core_undefined
+         |> SIMP_RULE (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss) [])
+    [(``:1``, ``:2``), (``:2``, ``:4``), (``:3``, ``:8``),
+     (``:4``, ``:16``), (``:5``, ``:32``), (``:6``, ``:64``)];
+
+Theorem decode_bit_masks64_word:
+  (DecodeBitMasks N imms immr immediate 64 :
+    (regstate, word64 # word64, exception) monadS) =
+  if bit_masks_ok (N = 1w) imms immediate then returnS (bit_masks (N = 1w) imms immr)
+  else throwS (Error_Undefined ())
+Proof
+  Cases_on `bit_masks_ok (N = 1w) imms immediate` >- simp[decode_bit_masks64_ok] >>
+  ASM_REWRITE_TAC[] >>
+  qabbrev_tac `k = bit_mask_len (N = 1w) imms` >>
+  `k ≤ 6` by (mp_tac (Q.SPECL [`(N : word1) = 1w`, `imms`] mask_len_bounds) >>
+    simp[Abbr `k`] >> IF_CASES_TAC >> decide_tac) >>
+  Cases_on `N = 0w ∧ imms = 63w` >-
+    gvs[armv9_p25Theory.DecodeBitMasks_def, bitmask_highest,
+        sail2_concurrency_interfaceTheory.bind_def, bind_throw] >>
+  `HighestSetBit (concat_vec N (not_vec imms) : word7) = &k` by
+    asm_simp_tac bool_ss [bitmask_highest, Abbr `k`] >>
+  Cases_on `k = 0` >-
+    gvs[armv9_p25Theory.DecodeBitMasks_def, sail2_concurrency_interfaceTheory.bind_def, bind_throw] >>
+  `0 < k` by decide_tac >>
+  `immediate ∧ w2n imms MOD 2 ** k = 2 ** k - 1` by
+    (fs[bit_masks_ok_def, Abbr `k`] >> metis_tac[]) >>
+  `k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6` by decide_tac >>
+  gvs[armv9_p25Theory.DecodeBitMasks_def,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+      armv9_p1Theory.id_def, bind_return_fail, Abbr `k`] >>
+  asm_simp_tac (bool_ss ++ numSimps.REDUCE_ss) (bind_throw :: undefined_mask_cores)
+QED
+
+Theorem decode_bit_masks32_word:
+  (DecodeBitMasks N imms immr immediate 32 :
+    (regstate, word32 # word32, exception) monadS) =
+  if N = 1w then failS "src/lem-patches/DecodeBitMasks.sail:83.20-83.21"
+  else if bit_masks_ok F imms immediate then
+    returnS (w2w (FST (bit_masks F imms immr)), w2w (SND (bit_masks F imms immr)))
+  else throwS (Error_Undefined ())
+Proof
+  wordsLib.Cases_on_word_value `N` >> simp[] >~
+  [`DecodeBitMasks 1w _ _ _ _`] >-
+    simp[armv9_p25Theory.DecodeBitMasks_def, bitmask_highest, bit_mask_len_def,
+         sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+         armv9_p1Theory.id_def, bind_return_fail] >>
+  Cases_on `bit_masks_ok F imms immediate` >- simp[decode_bit_masks32_ok] >>
+  ASM_REWRITE_TAC[] >>
+  qabbrev_tac `k = bit_mask_len F imms` >>
+  `k ≤ 5` by (mp_tac (Q.SPECL [`F`, `imms`] mask_len_bounds) >> simp[Abbr `k`]) >>
+  Cases_on `imms = 63w` >-
+    gvs[armv9_p25Theory.DecodeBitMasks_def, bitmask_highest,
+        sail2_concurrency_interfaceTheory.bind_def, bind_throw] >>
+  `HighestSetBit (concat_vec (0w : word1) (not_vec imms) : word7) = &k` by
+    asm_simp_tac bool_ss [bitmask_highest, Abbr `k`, EVAL ``(0w : word1) = 1w``] >>
+  Cases_on `k = 0` >-
+    gvs[armv9_p25Theory.DecodeBitMasks_def, sail2_concurrency_interfaceTheory.bind_def, bind_throw] >>
+  `0 < k` by decide_tac >>
+  `immediate ∧ w2n imms MOD 2 ** k = 2 ** k - 1` by
+    (fs[bit_masks_ok_def, Abbr `k`] >> metis_tac[]) >>
+  `k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5` by decide_tac >>
+  gvs[armv9_p25Theory.DecodeBitMasks_def,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+      armv9_p1Theory.id_def, bind_return_fail, Abbr `k`] >>
+  asm_simp_tac (bool_ss ++ numSimps.REDUCE_ss) (bind_throw :: undefined_mask_cores)
+QED
+
+(* The logical-immediate operation writes the same four flags as LogicalReg. *)
+fun logical_immediate_word ty width sub =
+  let
+    val msb = INST_TYPE [alpha |-> ty] vec_of_bits_msb |> SIMP_RULE (srw_ss()) []
+    val def = armv9_p25Theory.execute_aarch64_instrs_integer_logical_immediate_def
+    val sized = INST_TYPE (map (fn v => v |-> ty) (type_vars_in_term (concl def))) def
+  in
+    sized |> SPEC_ALL |> Q.INST [`datasize` |-> width]
+          |> SIMP_RULE bool_ss
+               [LET_THM, sub, msb, zero_flag_word, SIMP_RULE bool_ss [LET_THM] logical_flag_slices]
+  end
+
+Theorem execute_logical_immediate64_word =
+  logical_immediate_word ``:64`` `64 : int` (EVAL ``64 - 1 : int``)
+
+Theorem execute_logical_immediate32_word =
+  logical_immediate_word ``:32`` `32 : int` (EVAL ``32 - 1 : int``)
