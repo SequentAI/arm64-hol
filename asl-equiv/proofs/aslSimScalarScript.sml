@@ -273,6 +273,11 @@ Proof
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
        wordsTheory.word_bit_n2w] >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   ASM_REWRITE_TAC[] >>
+   CONV_TAC (ONCE_DEPTH_CONV
+     (fn tm => if can (match_term ``DecodeA64 _ _``) tm
+               then CHANGED_CONV aslEvalLib.CEVAL tm else raise UNCHANGED)) >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
