@@ -10,6 +10,11 @@ check it by naming its theories:
 ```bash
 holbuild build aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory armv9_p32Theory
 holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
+  aslMemLemmasTheory aslStepTheory \
+  aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
+  aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
+  aslSimMemSimd{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
+  aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
@@ -23,6 +28,9 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   model as ancestors: it is the theory to open.
 - `lib/` holds the Lem and Sail support libraries the model needs.
 - `gen/generate.sh` regenerates `model/`; its header says how.
+  `gen/sim_mem.sh` regenerates the memory simulation theories
+  (`proofs/aslSimMem*` but `aslSimMem` itself), one per addressing mode
+  or structure kind.
 - `proofs/` relates the two. `arm64Asl` defines the state relation, the
   system configuration `arm64-hol` assumes (EL0, not in Debug state, and
   so on), the specification's step, and `asl_complete`, the converse of
@@ -34,12 +42,22 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   instruction `arm64-hol` lacks can't go unnoticed. `aslSim` proves the
   simulation so far, with only the features `arm64-hol` models
   implemented: NOP, ADD/SUB (immediate), FMOV between vector and general
-  registers (64-bit), and 64-bit LDR and STR (immediate, unsigned offset)
-  at any address. The configuration fixes the vector lengths at 128 bits
-  (no wider SME or SVE), which is what `arm64-hol`'s 128-bit vector
-  registers model.
-  Evaluating one instruction in the specification takes from about 0.3 s
-  (ADD) to 8.5 s (LDR), split into proof steps of at most about 2 s.
+  registers (64-bit), every general-register load and store (literal,
+  immediate in every mode, register offset, pair; PRFM), and every SIMD&FP
+  store (immediate, register offset, pair, and ST1–ST4 of multiple
+  structures and of one lane), at any address. `aslSimMem` collects the
+  memory forms as `asl_mem_sim`. The configuration fixes the vector
+  lengths at 128 bits (no wider SME or SVE), which is what `arm64-hol`'s
+  128-bit vector registers model. Not covered yet: the SIMD&FP loads
+  (single register, pair, literal, LD1–LD4 and their lane and replicate
+  forms). Not covered: a single or pair transfer that writes back to a
+  base register it also transfers is CONSTRAINED UNPREDICTABLE, and the
+  specification executes it (a load without the write-back, a store with
+  the register's value), but `arm64-hol` rejects it, so it is a known gap
+  in `arm64-hol`'s coverage.
+  Evaluating one instruction in the specification is split into proof
+  steps, each bounded by a count of evaluation rounds and decided guards
+  rather than by time, so it stays within holbuild's per-step limit.
   `aslNonVacuity` and `aslDecodeNonVacuity` show that the hypotheses hold
   for some states, in both feature configurations.
 
