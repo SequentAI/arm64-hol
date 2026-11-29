@@ -87,7 +87,7 @@ Proof
    irule_at (Pos hd) EQ_REFL >>
    gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
    `w2n d < 32` by (Cases_on `d` >> fs[]) >>
-   rw[Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
+   rw[aslMemLemmasTheory.vreg_index_cond, Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
       w2w_write_low64, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
 QED
 
