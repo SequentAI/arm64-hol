@@ -274,10 +274,13 @@ Proof
        wordsTheory.word_bit_n2w] >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    ASM_REWRITE_TAC[] >>
-   CONV_TAC (ONCE_DEPTH_CONV
-     (fn tm => if can (match_term ``DecodeA64 _ _``) tm
-               then CHANGED_CONV aslEvalLib.CEVAL tm else raise UNCHANGED)) >>
-   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
+   PURE_REWRITE_TAC [armv9_p32Theory.DecodeA64_def, LET_THM] >>
+   SIMP_TAC (bool_ss ++ intReduce.INT_REDUCE_ss)
+     [sail2_operators_mwordsTheory.subrange_vec_dec_def, sail2_valuesTheory.nat_of_int_def,
+      combinTheory.I_THM, integerTheory.INT_ABS_NUM, integerTheory.NUM_OF_INT] >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   SIMP_TAC (bool_ss ++ wordsLib.WORD_ss) [] >>
+   CONV_TAC (BINDER_CONV (LAND_CONV (LAND_CONV aslEvalLib.EXEC))) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
