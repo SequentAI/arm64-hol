@@ -68,6 +68,7 @@ local
      never added, rather than removed afterwards. *)
   val overrides = [
     aslLemmasTheory.AddWithCarry_add_with_carry, aslLemmasTheory.ConditionHolds_word,
+    aslLemmasTheory.execute_test_branch_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,
@@ -182,6 +183,23 @@ in
       th
     end
   val FIELDS_CONV = DEPTH_CONV FIELD_CONV
+
+  (* Fixed fields stay constant even when an overlapping word is symbolic. *)
+  fun LITERAL_FIELD_CONV t =
+    let
+      val (hi, lo, w, _) = wordsSyntax.dest_word_extract t
+      val _ = if type_of w = ``:word32`` andalso
+                 numSyntax.is_numeral hi andalso numSyntax.is_numeral lo
+              then () else raise UNCHANGED
+      fun zero v = v |-> wordsSyntax.mk_n2w (numSyntax.zero_tm, wordsSyntax.dest_word_type (type_of v))
+      val w' = rhs (concl (EVAL (subst (map zero (free_vars t)) t)))
+      val _ = if wordsSyntax.is_word_literal w' then () else raise UNCHANGED
+    in
+      blastLib.BBLAST_PROVE (mk_eq (t, w'))
+      handle HolSatLib.SAT_cex _ => raise UNCHANGED
+    end
+
+  val LITERAL_FIELDS_CONV = DEPTH_CONV LITERAL_FIELD_CONV
 
   (* Proves a guard true or false from facts about bits of registers. Integer
      comparisons of words' values become comparisons of words first. *)

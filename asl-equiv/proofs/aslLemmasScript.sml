@@ -88,6 +88,26 @@ Proof
   PairCases_on `flags` >> simp[word1_flag]
 QED
 
+(* Sail indexes from the high end of a bit list. Keep in-range reads on
+   words, and retain the list's behavior on the other indices. *)
+Theorem access_vec_dec_word[local]:
+  access_vec_dec (w : α word) i =
+    let k = nat_of_int (&dimindex(:α) - 1 - i) in
+      if k < dimindex(:α) then bitU_of_bool (w ' (dimindex(:α) - 1 - k))
+      else EL k (MAP bitU_of_bool (w2v w))
+Proof
+  simp[sail2_operators_mwordsTheory.access_vec_dec_def, sail2_valuesTheory.access_bv_dec_def,
+       sail2_valuesTheory.access_list_def, sail2_valuesTheory.access_list_dec_def,
+       sail2_valuesTheory.access_list_inc_def,
+       sail2_valuesTheory.instance_Sail2_values_Bitvector_Machine_word_mword_dict_def,
+       length_w2v] >>
+  IF_CASES_TAC >> simp[EL_MAP, el_w2v, length_w2v]
+QED
+
+Theorem execute_test_branch_word =
+  PURE_REWRITE_RULE [access_vec_dec_word]
+    armv9_p31Theory.execute_aarch64_instrs_branch_conditional_test_def
+
 Theorem vec_of_bits_msb:
   vec_of_bits [access_vec_dec (w:α word) (&dimindex(:α) - 1)] : 1 word =
   v2w [word_msb w]

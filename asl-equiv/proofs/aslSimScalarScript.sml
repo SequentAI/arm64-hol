@@ -1,7 +1,7 @@
 (* The Armv9.4-A simulation of scalar instructions. *)
 Theory aslSimScalar
 Ancestors aslStep arm64Isa
-Libs aslEvalLib
+Libs aslEvalLib intLib
 
 Theorem page_mask[local]:
   (pc : word64) && ¬i2w 4095 = 0xFFFFFFFFFFFFF000w && pc
@@ -208,21 +208,6 @@ Proof
         aslEvalLib.rel_simps))
 QED
 
-(* Fixed fields stay constant even when an overlapping word is symbolic. *)
-fun literal_field_conv t =
-  let
-    val (hi, lo, w, _) = wordsSyntax.dest_word_extract t
-    val _ = if type_of w = ``:word32`` andalso
-               numSyntax.is_numeral hi andalso numSyntax.is_numeral lo
-            then () else raise UNCHANGED
-    fun zero v = v |-> wordsSyntax.mk_n2w (numSyntax.zero_tm, wordsSyntax.dest_word_type (type_of v))
-    val w' = rhs (concl (EVAL (subst (map zero (free_vars t)) t)))
-    val _ = if wordsSyntax.is_word_literal w' then () else raise UNCHANGED
-  in
-    blastLib.BBLAST_PROVE (mk_eq (t, w'))
-    handle HolSatLib.SAT_cex _ => raise UNCHANGED
-  end
-
 Theorem move_wide_positions[local] =
   LIST_CONJ (map EVAL
     [``w2n (((0w : word2) @@ (0w : word4)) : word6)``,
@@ -263,7 +248,7 @@ Proof
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
    REWRITE_TAC[move_wide_positions,
                EVAL ``(16 : int) + 15``, EVAL ``(32 : int) + 15``,
                EVAL ``(48 : int) + 15``, integerTheory.INT_ADD_LID,
@@ -275,25 +260,111 @@ Proof
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >> blastLib.BBLAST_TAC)
 QED
 
+Theorem test_branch_index[local]:
+  (word_bit 5 (b : word6) ⇒ ((1w : word1) @@ (w2w b : word5)) = b) ∧
+  (¬word_bit 5 b ⇒ ((0w : word1) @@ (w2w b : word5)) = b)
+Proof
+  conj_tac >- blastLib.BBLAST_TAC >> blastLib.BBLAST_TAC
+QED
+
+Theorem test_branch_bound[local]:
+  w2n (b : word6) < 64 ∧ (¬word_bit 5 b ⇒ w2n b < 32)
+Proof
+  conj_tac >- (mp_tac (INST_TYPE [alpha |-> ``:6``] wordsTheory.w2n_lt) >> simp[]) >>
+  simp[w2n_lt_word_lo] >> blastLib.BBLAST_TAC
+QED
+
+Theorem test_branch_access[local]:
+  ∀n p. n < p ⇒
+  nat_of_int (&p - 1 - &n) = p - 1 - n ∧
+  Num (ABS (&p - 1 - &n)) = p - 1 - n ∧
+  p - 1 - n < p ∧ p - 1 - (p - 1 - n) = n
+Proof
+  rpt strip_tac >>
+  `&p - 1 - &n = &(p - 1 - n) : int` by intLib.ARITH_TAC >>
+  simp[sail2_valuesTheory.nat_of_int_def, integerTheory.int_ge] >>
+  decide_tac
+QED
+
+Theorem test_branch_abs[local]:
+  (w2n (b : word6) < 32 ⇒
+    Num (ABS (31 − &w2n b)) = 31 − w2n b ∧
+    31 − w2n b < 32 ∧ 32 − 1 − (31 − w2n b) = w2n b) ∧
+  (Num (ABS (63 − &w2n b)) = 63 − w2n b ∧
+   63 − w2n b < 64 ∧ 64 − 1 − (63 − w2n b) = w2n b)
+Proof
+  mp_tac (Q.SPECL [`w2n (b : word6)`, `32`] test_branch_access) >>
+  mp_tac (Q.SPECL [`w2n (b : word6)`, `64`] test_branch_access) >>
+  simp[test_branch_bound]
+QED
+
+Theorem test_branch_read[local]:
+  (((63 >< 0) x : word64) ' (w2n (b : word6)) ⇔ word_bit (w2n b) (x : word64)) ∧
+  (w2n b < 32 ⇒
+   ((w2w x : word32) ' (w2n b) ⇔ word_bit (w2n b) x))
+Proof
+  `((63 >< 0) x : word64) = x` by blastLib.BBLAST_TAC >>
+  `w2n b ≤ 63` by (mp_tac test_branch_bound >> decide_tac) >>
+  simp[wordsTheory.w2w, wordsTheory.word_bit_def] >>
+  rpt strip_tac >> simp[]
+QED
+
+Theorem test_branch_zero[local]:
+  (∀b : word6. ¬((0w : word64) ' (w2n b))) ∧
+  (∀b : word6. w2n b < 32 ⇒ ¬((0w : word32) ' (w2n b)))
+Proof
+  simp[wordsTheory.word_0, fcpTheory.FCP_BETA, test_branch_bound]
+QED
+
+Theorem test_branch_bit[local]:
+  ((vec_of_bits [bitU_of_bool b] : word1) = 1w ⇔ b) ∧
+  ((vec_of_bits [bitU_of_bool b] : word1) = 0w ⇔ ¬b) ∧
+  (bool_of_bitU (bitU_of_bool b) = SOME b) ∧
+  ((v2w [b] : word1) = 1w ⇔ b) ∧ ((v2w [b] : word1) = 0w ⇔ ¬b)
+Proof
+  Cases_on `b` >> EVAL_TAC
+QED
+
+(* The split index is the low five bits of a six-bit variable. *)
+fun TEST_BRANCH_FIELDS_CONV term =
+  let
+    val (high, low, encoding, _) = wordsSyntax.dest_word_extract term
+    fun prove value = blastLib.BBLAST_PROVE (mk_eq (term, value))
+  in
+    if aconv high ``23 : num`` andalso aconv low ``19 : num`` then
+      case List.find (fn v => type_of v = ``:word6``) (free_vars encoding) of
+        SOME index => prove (mk_comb (``w2w : word6 -> word5``, index))
+      | NONE => raise UNCHANGED
+    else raise UNCHANGED
+  end
+
 Theorem asl_sim_test_branch[local]:
   asl_sim (TestBranch nz bit t imm)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `bit` >> Cases_on `nz` >>
+  Cases_on `word_bit 5 bit` >> Cases_on `nz` >>
   Cases_on `t = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def,
        gpr_def, functional_storage_def, wordsTheory.word_bit_n2w] >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV THENC
+            DEPTH_CONV TEST_BRANCH_FIELDS_CONV) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC (aslEvalLib.FIELDS_CONV THENC DEPTH_CONV literal_field_conv) >>
-   ASM_SIMP_TAC bool_ss [low_word32, word1_flag] >>
-   split_guard_tac ``(x : α word) ' k`` >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV THENC
+            DEPTH_CONV TEST_BRANCH_FIELDS_CONV) >>
+   ASM_SIMP_TAC bool_ss [low_word32, word1_flag, test_branch_index, test_branch_bound,
+                         test_branch_access, test_branch_abs, test_branch_bit, test_branch_zero,
+                         test_branch_read, LET_THM, combinTheory.I_THM, integerTheory.INT_LT,
+                         optionTheory.OPTION_MAP_DEF, optionTheory.option_case_def,
+                         EVAL ``dimindex(:64)``, EVAL ``dimindex(:32)``] >>
+   split_guard_tac ``word_bit (w2n (b : word6)) (x : word64)`` >>
    ASM_REWRITE_TAC [] >>
+   TRY (qpat_x_assum `word_bit (w2n bit) _` kall_tac) >>
+   TRY (qpat_x_assum `¬word_bit (w2n bit) _` kall_tac) >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    split_guard_tac tbi_guard >>
    ASM_REWRITE_TAC [] >>

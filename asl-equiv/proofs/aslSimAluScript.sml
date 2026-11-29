@@ -30,8 +30,57 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
-Theorem asl_sim_alu_cases:
-  asl_sim (Select sf opc d n m cond)
+Theorem shift_reg32[local]:
+  (w2w (shift_reg F 0w k x) : word32) = (w2w x : word32) << k ∧
+  (w2w (shift_reg F 1w k x) : word32) = (w2w x : word32) >>> k ∧
+  (w2w (shift_reg F 2w k x) : word32) = (w2w x : word32) >> k
 Proof
-  simp[asl_sim_select]
+  simp[shift_reg_def, lane_def, signed_lane_def] >>
+  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  rpt strip_tac >>
+  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.w2w, wordsTheory.sw2sw, wordsTheory.word_msb_def,
+     wordsTheory.word_lsl_def, wordsTheory.word_lsr_def, wordsTheory.word_asr_def] >>
+  Cases_on `k + x' < 64` >>
+  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.w2w] >>
+  fs[GSYM arithmeticTheory.NOT_LESS] >> decide_tac
+QED
+
+Theorem amount_top_bit[local]:
+  (amount : word6) ' 5 ⇔ word_bit 5 amount
+Proof
+  simp[wordsTheory.word_bit_def]
+QED
+
+Theorem asl_sim_add_shift[local]:
+  asl_sim (AddShift sf sub flags shift d n m amount)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
+  wordsLib.Cases_on_word_value `shift` >>
+  Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, flag_field_def, reg_fields_def, insert_field_def, execute_with_def] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC (aslEvalLib.FIELDS_CONV THENC aslEvalLib.LITERAL_FIELDS_CONV) >>
+   ASM_SIMP_TAC bool_ss [word1_flag, amount_top_bit] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (write_arith_def :: arm_add_with_carry_def :: shift_reg32 :: gpr_def ::
+        word1_flag :: EVAL ``(-1w : word64)`` :: EVAL ``(-1w : word32)`` ::
+        aslEvalLib.rel_simps) >>
+   gvs[shift_reg_def, lane_def, signed_lane_def,
+       EVAL ``(-1w : word64)``, EVAL ``(-1w : word32)``])
+QED
+
+Theorem asl_sim_alu_cases:
+  asl_sim (Select sf opc d n m cond) ∧
+  asl_sim (AddShift sf sub flags shift d n m amount)
+Proof
+  simp[asl_sim_select, asl_sim_add_shift]
 QED
