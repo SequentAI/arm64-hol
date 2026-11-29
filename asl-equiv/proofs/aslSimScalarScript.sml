@@ -129,7 +129,8 @@ Proof
 QED
 
 Theorem word1_flag[local]:
-  (n2w (l2n 2 (bitify [] [b])) : word1) = 1w ⇔ b
+  ((n2w (l2n 2 (bitify [] [b])) : word1) = 1w ⇔ b) ∧
+  ((v2w [b] : word1) = 1w ⇔ b)
 Proof
   Cases_on `b` >> EVAL_TAC
 QED
@@ -205,13 +206,35 @@ Proof
     blastLib.BBLAST_TAC))
 QED
 
+Theorem asl_sim_add_carry[local]:
+  asl_sim (AddCarry sf sub flags d n m)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
+  Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[encode_def, flag_field_def, reg_fields_def, insert_field_def, execute_with_def] >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (write_arith_def :: arm_add_with_carry_def :: gpr_def :: word1_flag ::
+        EVAL ``(-1w : word64)`` :: EVAL ``(-1w : word32)`` ::
+        aslEvalLib.rel_simps))
+QED
+
 Theorem asl_sim_scalar_cases:
   asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
   asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
   asl_sim (CompareBranch sf nz t bdisp) ∧
   asl_sim (PcAddress page d imm) ∧
+  asl_sim (AddCarry sf sub flags d n m) ∧
   asl_sim (SimdTransfer FmovW d n)
 Proof
   simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
-       asl_sim_compare_branch, asl_sim_pc_address, asl_sim_fmov_w]
+       asl_sim_compare_branch, asl_sim_pc_address, asl_sim_add_carry,
+       asl_sim_fmov_w]
 QED
