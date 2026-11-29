@@ -1,6 +1,9 @@
 (* The simulation of arm64-hol's step by the Armv9.4-A specification's. *)
 Theory aslSim
-Ancestors aslSimScalar aslStep arm64Isa arm64IsaCv
+Ancestors
+  aslStep aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
+  aslSimCrc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
+  aslSimMultiply aslSimShift arm64Isa arm64IsaCv
 Libs aslEvalLib
 
 val rel_simps = aslEvalLib.rel_simps
@@ -252,4 +255,70 @@ Theorem asl_step_cv_pilot:
          state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
 Proof
   metis_tac[asl_step_cv_sim, asl_pilot_sim]
+QED
+
+(* Scalar instruction simulation, including the pilot memory cases. *)
+Definition asl_scalar_def:
+  asl_scalar i ⇔ asl_pilot i ∨
+    case i of
+      BranchImm _ _ => T
+    | BCond _ _ => T
+    | CompareBranch _ _ _ _ => T
+    | TestBranch _ _ _ _ => T
+    | Br _ => T
+    | Blr _ => T
+    | Ret _ => T
+    | PcAddress _ _ _ => T
+    | MoveWide _ _ _ _ _ => T
+    | AddShift _ _ _ _ _ _ _ _ => T
+    | AddExtend _ _ _ _ _ _ _ _ => T
+    | AddCarry _ _ _ _ _ _ => T
+    | CondCompare _ _ _ _ _ _ _ => T
+    | LogicalReg _ _ _ _ _ _ _ _ => T
+    | LogicalImm _ _ _ _ _ _ _ => T
+    | VariableShift _ _ _ _ _ => T
+    | Bitfield _ _ _ _ _ _ => T
+    | Extract _ _ _ _ _ => T
+    | Select _ _ _ _ _ _ => T
+    | MulAdd _ _ _ _ _ _ => T
+    | MulLong _ _ _ _ _ _ => T
+    | MulHigh _ _ _ _ => T
+    | Divide _ _ _ _ _ => T
+    | BitOp _ _ _ _ => T
+    | Crc32 _ _ _ _ _ => T
+    | SimdTransfer opn _ _ => (opn = FmovW ∨ opn = FmovX ∨ opn = FmovToD)
+    | _ => F
+End
+
+Theorem asl_scalar_sim:
+  asl_scalar i ⇒ asl_sim i
+Proof
+  Cases_on `i` >>
+  simp[asl_scalar_def, asl_pilot_sim, asl_pilot_def,
+       asl_sim_scalar_cases, asl_sim_alu_cases, asl_sim_compare_cases,
+       asl_sim_multiply_cases, asl_sim_variable_shift, asl_sim_extract,
+       asl_sim_divide, asl_sim_bit_op, asl_sim_logical_reg, asl_sim_logical_imm,
+       asl_sim_bitfield, asl_sim_add_extend, asl_sim_crc32, asl_sim_fmov_to_d,
+       asl_sim_nop, asl_sim_add_imm, asl_sim_fmov_x, asl_sim_ldr_x, asl_sim_str_x] >>
+  rpt strip_tac >> gvs[asl_sim_scalar_cases, asl_sim_fmov_x, asl_sim_fmov_to_d,
+                        asl_sim_ldr_x, asl_sim_str_x]
+QED
+
+Theorem asl_step_scalar:
+  step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
+  asl_scalar i ∧ state_rel s asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel s' asl' ∧ arm64_asl_ok asl'
+Proof
+  metis_tac[asl_step_sim, asl_scalar_sim]
+QED
+
+Theorem asl_step_cv_scalar:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_scalar i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
+Proof
+  metis_tac[asl_step_cv_sim, asl_scalar_sim]
 QED

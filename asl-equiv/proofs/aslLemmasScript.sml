@@ -1672,20 +1672,46 @@ Proof
   wordsLib.Cases_on_word_value `b` >> EVAL_TAC
 QED
 
+(* Leave the sign bit symbolic while evaluating the register write. *)
+Definition bitfield_sign_fill_def:
+  bitfield_sign_fill n (w : α word) = if word_bit n w then -1w else 0w
+End
+
 Theorem bitfield_sign64:
   n < 64 ⇒
   (replicate_bits (vec_of_bits [access_vec_dec (w : word64) (&n)] : word1) 64 : word64) =
-  if word_bit n w then -1w else 0w
+  bitfield_sign_fill n w
 Proof
-  simp[replicate_sign64, vec_of_bits_at]
+  simp[replicate_sign64, vec_of_bits_at, bitfield_sign_fill_def]
 QED
 
 Theorem bitfield_sign32:
   n < 32 ⇒
   (replicate_bits (vec_of_bits [access_vec_dec (w : word32) (&n)] : word1) 32 : word32) =
-  if word_bit n w then -1w else 0w
+  bitfield_sign_fill n w
 Proof
-  simp[replicate_sign32, vec_of_bits_at]
+  simp[replicate_sign32, vec_of_bits_at, bitfield_sign_fill_def]
+QED
+
+(* The 32-bit sign fill applies only after the ASL range assertion. *)
+Theorem execute_bitfield_sign32:
+  execute_aarch64_instrs_integer_bitfield d 32 T inzero n r (&i) (tmask : word32) wmask =
+  bindS (if inzero then returnS (Zeros 32 : word32) else X_read d 32) (λdst.
+    bindS (X_read n 32) (λsrc.
+      if i < 32 then
+        X_set d 32
+          ((bitfield_sign_fill i src && ¬tmask) ||
+            (((dst && ¬wmask) || (ROR src r && wmask)) && tmask))
+      else failS "src/instrs64.sail:2923.53-2923.54"))
+Proof
+  Cases_on `i < 32` >>
+  asm_simp_tac (srw_ss()) [armv9_p25Theory.execute_aarch64_instrs_integer_bitfield_def,
+    sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+    armv9_p1Theory.id_def, integerTheory.INT_LE, integerTheory.INT_LT,
+    bitfield_sign32, bind_return_fail,
+    sail2_operators_mwordsTheory.and_vec_def, sail2_operators_mwordsTheory.or_vec_def,
+    sail2_operators_mwordsTheory.not_vec_def] >>
+  simp[LET_THM, wordsTheory.WORD_AND_COMM]
 QED
 
 (* The generated CRC uses polynomial division from the most significant bit.

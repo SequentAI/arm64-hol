@@ -81,6 +81,8 @@ local
     armv9_p25Theory.DecodeBitMasks_def,
     aslLemmasTheory.execute_logical_immediate64_word, aslLemmasTheory.execute_logical_immediate32_word,
     armv9_p25Theory.execute_aarch64_instrs_integer_logical_immediate_def,
+    aslLemmasTheory.execute_bitfield_sign32,
+    armv9_p25Theory.execute_aarch64_instrs_integer_bitfield_def,
     armv9_p25Theory.execute_aarch64_instrs_integer_crc_def,
     SIMP_RULE bool_ss [LET_THM] aslLemmasTheory.execute_crc_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
