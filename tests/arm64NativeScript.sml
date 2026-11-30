@@ -1,6 +1,6 @@
 Theory arm64Native
-Ancestors arm64IsaCv arm64NativeCases
-Libs cv_transLib wordsLib
+Ancestors arm64IsaCv arm64NativeCaseTable arm64NativeCases
+Libs cv_transLib wordsLib arm64NativeCaseLib
 
 Definition nzcv_of_bits_def:
   nzcv_of_bits (f:word4) = (word_bit 3 f, word_bit 2 f, word_bit 1 f, word_bit 0 f)
@@ -98,7 +98,7 @@ val () = cv_auto_trans test_state_def;
 fun check i =
   let
     val name = "native_case_" ^ Int.toString i
-    val def = DB.fetch "arm64NativeCases" (name ^ "_def")
+    val def = case_def i
     val vbase = case List.find (fn (index, _) => i = index) simd_cases of
                   SOME (_, base) => base
                 | NONE => 0
@@ -310,7 +310,7 @@ val no_asimd = EVAL ``^enabled with asimd := F``;
 val () = app (fn (index, _) =>
   let
     val name = "native_case_" ^ Int.toString index
-    val sample = rhs (concl (DB.fetch "arm64NativeCases" (name ^ "_def")))
+    val sample = rhs (concl (case_def index))
     val (word, _) = pairSyntax.dest_pair sample
     val state = ``test_state ^word ^initial``
     val result = TRANS (AP_THM (AP_TERM ``step_cv`` no_asimd) state)
