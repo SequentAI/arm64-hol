@@ -34,9 +34,11 @@ With Poly/ML and holbuild on PATH:
 ```sh
 holbuild buildhol
 holbuild -j4 build arm64HolTheory
+case_scripts=(tests/arm64NativeCases[0-9]*Script.sml)
+case_scripts=("${case_scripts[@]##*/}")
 holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64IsaCvTheory \
-  arm64CryptoVectorsTheory arm64NativeCasesTheory arm64NativeTheory \
-  arm64L3Theory arm64HolTheory
+  arm64CryptoVectorsTheory arm64NativeCasesTheory "${case_scripts[@]/Script.sml/Theory}" \
+  arm64NativeCaseTableTheory arm64NativeTheory arm64L3Theory arm64HolTheory
 ```
 
 ## Conformance
@@ -45,6 +47,7 @@ holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64IsaCvTheory
   registers, flags, PC, and memory. It checks that a read-only page
   produces `SEGV_ACCERR` on stores and instruction fetches.
 - The generator checks the probe disassembly with GNU and LLVM tools.
+  It writes independent theories of up to 1,024 hardware observations each.
   `arm64Native` checks the decodes, encodings and hardware observations
   with `cv_eval`. Model-only cases cover permissions, alignment, feature
   gates and unsupported encodings.

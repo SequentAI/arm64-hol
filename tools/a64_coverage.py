@@ -854,10 +854,13 @@ fun emit kind name word =
   TextIO.output (out, kind ^ " " ^ name ^ " " ^
     Arbnum.toString (wordsSyntax.dest_word_literal word) ^ "\n");
 
-(* The final theorem argument is a constant from arm64NativeCases. *)
+(* The final theorem argument is a constant from a native case theory. *)
 fun observed kind (name, thm) =
   let val {Name, Thy, ...} = dest_thy_const (rand (concl thm))
-      val _ = if Thy = "arm64NativeCases" then () else raise Fail name
+      val prefix = "arm64NativeCases"
+      val _ = if String.isPrefix prefix Thy andalso size Thy > size prefix andalso
+                 CharVector.all Char.isDigit (String.extract (Thy, size prefix, NONE))
+              then () else raise Fail name
       val sample = rhs (concl (DB.fetch Thy (Name ^ "_def")))
   in emit kind name (fst (pairSyntax.dest_pair sample)) end;
 
