@@ -105,7 +105,7 @@ Proof
 QED
 
 Theorem execute_test_branch_word =
-  PURE_REWRITE_RULE [access_vec_dec_word]
+  PURE_REWRITE_RULE [LET_THM, access_vec_dec_word]
     armv9_p31Theory.execute_aarch64_instrs_branch_conditional_test_def
 
 Theorem vec_of_bits_msb:
@@ -762,7 +762,7 @@ Proof
 QED
 
 Theorem execute_mul_high_word =
-  PURE_REWRITE_RULE [integer_subrange_high64]
+  PURE_REWRITE_RULE [LET_THM, integer_subrange_high64]
     armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_mul_widening_64_128hi_def
 
 Theorem round_towards_zero_neg[local]:
@@ -808,7 +808,7 @@ Proof
 QED
 
 Theorem execute_divide_quot =
-  PURE_REWRITE_RULE [round_towards_zero_divide]
+  PURE_REWRITE_RULE [LET_THM, round_towards_zero_divide]
     armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_div_def
 
 Theorem shift_reg32:
