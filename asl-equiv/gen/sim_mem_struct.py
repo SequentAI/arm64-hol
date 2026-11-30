@@ -180,19 +180,20 @@ def load_proof(post, elems, regs, lanes=False, cases=""):
 QED
 """
 
-def multi_load(thy, opc, name, what):
-    opc = int(opc)
+def multi_load(thy, opc, size, name, what):
+    """The multiple-structure loads of one element size: a theory each keeps
+    the heap of one build small."""
+    opc, size = int(opc), int(size)
     rpt, selem = LAYOUT[opc]
     out = [HEADER.format(thy=thy, kind="multi",
                          what=f"multiple-structure loads{what}", each="arrangement"),
            LOAD_HEADER]
     for q in (False, True):
-        for size in range(4):
-            if size == 3 and not q and selem != 1:
-                continue
-            elems = (16 if q else 8) // 2 ** size
-            for post in (False, True):
-                out.append(f"""
+        if size == 3 and not q and selem != 1:
+            continue
+        elems = (16 if q else 8) // 2 ** size
+        for post in (False, True):
+            out.append(f"""
 Theorem asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}:
   asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)
 """ + load_proof(post, rpt * selem * elems, rpt * selem))
