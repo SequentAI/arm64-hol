@@ -68,7 +68,23 @@ local
      side as they are when it is added, so the definitions these replace are
      never added, rather than removed afterwards. *)
   val overrides = [
-    aslLemmasTheory.AddWithCarry_add_with_carry,
+    aslLemmasTheory.AddWithCarry_add_with_carry, aslLemmasTheory.ConditionHolds_word,
+    aslLemmasTheory.execute_test_branch_word, aslLemmasTheory.execute_move_wide_word,
+    aslLemmasTheory.integer_subrange_as_word,
+    aslLemmasTheory.execute_divide_quot, aslLemmasTheory.execute_mul_high_word,
+    aslLemmasTheory.ror_nonnegative, aslLemmasTheory.execute_logical_shifted_word,
+    aslLemmasTheory.count_leading_zero_bits_word, aslLemmasTheory.count_leading_sign_bits_word,
+    aslLemmasTheory.bit_reverse_word, aslLemmasTheory.execute_rbit_word,
+    aslLemmasTheory.execute_add_extend64_word, aslLemmasTheory.execute_add_extend32_word,
+    armv9_p25Theory.execute_aarch64_instrs_integer_arithmetic_add_sub_extendedreg_def,
+    aslLemmasTheory.decode_bit_masks64_word, aslLemmasTheory.decode_bit_masks32_word,
+    armv9_p25Theory.DecodeBitMasks_def,
+    aslLemmasTheory.execute_logical_immediate64_word, aslLemmasTheory.execute_logical_immediate32_word,
+    armv9_p25Theory.execute_aarch64_instrs_integer_logical_immediate_def,
+    aslLemmasTheory.execute_bitfield_sign32,
+    armv9_p25Theory.execute_aarch64_instrs_integer_bitfield_def,
+    armv9_p25Theory.execute_aarch64_instrs_integer_crc_def,
+    SIMP_RULE bool_ss [LET_THM] aslLemmasTheory.execute_crc_word,
     aslLemmasTheory.read_gpr_eq, aslLemmasTheory.write_gpr_eq,
     aslLemmasTheory.n2w_w2n_add, aslLemmasTheory.bool_of_bitU_eq,
     aslLemmasTheory.add_vec_word, aslLemmasTheory.add_vec_int_word,
@@ -117,6 +133,8 @@ in
     |> optionLib.OPTION_rws
     |> combinLib.add_combin_compset
     |> wordsLib.add_words_compset true
+    |> computeLib.add_thms [wordsTheory.WORD_AND_CLAUSES, wordsTheory.WORD_OR_CLAUSES,
+                            wordsTheory.WORD_XOR_CLAUSES]
     (* add_with_carry stays as it is: AddWithCarry_add_with_carry states the
        specification's AddWithCarry with it, as arm64-hol does. *)
     |> (fn c => computeLib.scrub_const c wordsSyntax.add_with_carry_tm)
@@ -284,6 +302,23 @@ in
                        (computeLib.add_thms (wordsTheory.word_bit_def :: defs) exec_cmp))
        |> CONJUNCTS
 
+
+  (* Fixed fields stay constant even when an overlapping word is symbolic. *)
+  fun LITERAL_FIELD_CONV t =
+    let
+      val (hi, lo, w, _) = wordsSyntax.dest_word_extract t
+      val _ = if type_of w = ``:word32`` andalso
+                 numSyntax.is_numeral hi andalso numSyntax.is_numeral lo
+              then () else raise UNCHANGED
+      fun zero v = v |-> wordsSyntax.mk_n2w (numSyntax.zero_tm, wordsSyntax.dest_word_type (type_of v))
+      val w' = rhs (concl (EVAL (subst (map zero (free_vars t)) t)))
+      val _ = if wordsSyntax.is_word_literal w' then () else raise UNCHANGED
+    in
+      blastLib.BBLAST_PROVE (mk_eq (t, w'))
+      handle HolSatLib.SAT_cex _ => raise UNCHANGED
+    end
+
+  val LITERAL_FIELDS_CONV = DEPTH_CONV LITERAL_FIELD_CONV
 
   (* Proves a guard true or false from facts about bits of registers. Integer
      comparisons of words' values become comparisons of words first. *)

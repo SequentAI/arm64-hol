@@ -1,6 +1,6 @@
 Theory arm64L3
 Ancestors arm64Native arm8_step
-Libs wordsLib utilsLib Import intReduce
+Libs wordsLib utilsLib arm64NativeCaseLib Import intReduce
 
 Definition l3_state_def:
   l3_state (s:arm64_state) =
@@ -62,7 +62,7 @@ val l3_eval = REWRITE_CONV [l3_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.Ne
 fun compare predicate name_prefix mismatch i =
   let
     val name = "native_case_" ^ Int.toString i
-    val def = DB.fetch "arm64NativeCases" (name ^ "_def")
+    val def = case_def i
     val statement = mk_comb (predicate, rhs (concl def))
     val observed = l3_eval statement
       handle HOL_ERR err =>

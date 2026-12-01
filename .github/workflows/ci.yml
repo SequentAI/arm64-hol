@@ -23,15 +23,17 @@ jobs:
 
       - uses: ./.github/actions/setup-holbuild
         with:
-          holbuild-ref: v0.15.24
+          holbuild-ref: v0.15.38
 
       - name: Build and check HOL theories
         run: |
           holbuild buildhol
           holbuild -j"$(nproc)" build --skip-proof-steps arm64HolTheory
+          case_scripts=(tests/arm64NativeCases[0-9]*Script.sml)
+          case_scripts=("${case_scripts[@]##*/}")
           holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64IsaCvTheory \
-            arm64CryptoVectorsTheory arm64NativeCasesTheory arm64NativeTheory arm64L3Theory \
-            arm64HolTheory
+            arm64CryptoVectorsTheory arm64NativeCasesTheory "${case_scripts[@]/Script.sml/Theory}" \
+            arm64NativeCaseTableTheory arm64NativeTheory arm64L3Theory arm64HolTheory
 
       - name: Check A64 coverage and the ADD regression
         run: python3 tools/a64_coverage.py --samples 0 --json a64-coverage.json --accept-add
