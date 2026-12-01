@@ -1,7 +1,8 @@
-(* The simulation of arm64-hol's step by the Armv9.4-A specification's. *)
+(* The forward simulation. The opt-in ASL build also checks reverse
+   completeness through the aslComplete ancestor. *)
 Theory aslSim
 Ancestors
-  aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
+  aslComplete aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
   aslSimCrc aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
   aslSimMultiply aslSimShift arm64Isa arm64IsaCv
 Libs aslEvalLib

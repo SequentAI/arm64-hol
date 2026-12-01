@@ -354,15 +354,6 @@ fun split_decode_width prefixes (asms, g) =
      else ALL_TAC (asms, g)
   end
 
-fun rejection_step_tac (goal as (_, g)) =
-  if not (can (pred_setSyntax.dest_in o dest_neg) g) then ALL_TAC goal else
-  let val rounds = !aslEvalLib.rounds_per_step
-      val _ = aslEvalLib.rounds_per_step := 1
-      fun reset () = aslEvalLib.rounds_per_step := rounds
-  in (aslEvalLib.exec_step_tac (snd o pred_setSyntax.dest_in o dest_neg) goal before reset ())
-     handle e => (reset (); raise e)
-  end
-
 Triviality value_not_exception:
   (Value v,t) ≠ (Ex e,s)
 Proof
