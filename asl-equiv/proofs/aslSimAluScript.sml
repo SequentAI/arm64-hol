@@ -3,11 +3,31 @@ Theory aslSimAlu
 Ancestors aslStep aslLemmas arm64Isa
 Libs aslEvalLib
 
-Theorem asl_sim_select[local]:
-  asl_sim (Select sf opc d n m cond)
+Theorem asl_sim_add_imm_both:
+  asl_sim_both (AddImm sf sub flags shift d n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >> Cases_on `shift` >>
+  Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.flag_field_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (arm64IsaTheory.write_arith_def :: arm64IsaTheory.arm_add_with_carry_def :: aslEvalLib.rel_simps))
+QED
+
+Theorem asl_sim_select_both[local]:
+  asl_sim_both (Select sf opc d n m cond)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   Cases_on `condition_holds cond s.nzcv` >> Cases_on `d = 31w` >>
@@ -33,17 +53,19 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
-Theorem asl_sim_add_shift[local]:
-  asl_sim (AddShift sf sub flags shift d n m amount)
+Theorem asl_sim_add_shift_both[local]:
+  asl_sim_both (AddShift sf sub flags shift d n m amount)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
   wordsLib.Cases_on_word_value `shift` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
-   gvs[encode_def, flag_field_def, reg_fields_def, insert_field_def, execute_with_def] >>
+   qpat_x_assum `encode _ = _` mp_tac >>
+   simp[encode_def, flag_field_def, reg_fields_def, insert_field_def] >>
+   strip_tac >> fs[execute_with_def] >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
@@ -61,9 +83,11 @@ Proof
        EVAL ``(-1w : word64)``, EVAL ``(-1w : word32)``])
 QED
 
-Theorem asl_sim_alu_cases:
-  asl_sim (Select sf opc d n m cond) ∧
-  asl_sim (AddShift sf sub flags shift d n m amount)
+Theorem asl_sim_alu_cases_both:
+  asl_sim_both (Select sf opc d n m cond) ∧
+  asl_sim_both (AddShift sf sub flags shift d n m amount)
 Proof
-  simp[asl_sim_select, asl_sim_add_shift]
+  simp[asl_sim_select_both, asl_sim_add_shift_both]
 QED
+
+Theorem asl_sim_alu_cases = aslEvalLib.pilot_simulation asl_sim_alu_cases_both

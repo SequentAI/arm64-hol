@@ -47,11 +47,11 @@ Proof
   simp[integerTheory.INT_ADD, integerTheory.INT_LT]
 QED
 
-Theorem asl_sim_extract:
-  asl_sim (Extract sf d n m amount)
+Theorem asl_sim_extract_both:
+  asl_sim_both (Extract sf d n m amount)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`DecodeA64 _ _`],
@@ -78,3 +78,5 @@ Proof
         SIMP_RULE (srw_ss()) [wordsTheory.w2w_0]
           (Q.SPECL [`a`, `0w`] (CONJUNCT2 extract_concat))])
 QED
+
+Theorem asl_sim_extract = aslEvalLib.pilot_simulation asl_sim_extract_both

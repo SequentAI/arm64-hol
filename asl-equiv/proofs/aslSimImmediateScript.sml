@@ -3,11 +3,11 @@ Theory aslSimImmediate
 Ancestors aslStep aslLemmas arm64Isa bitstring
 Libs aslEvalLib
 
-Theorem asl_sim_logical_imm:
-  asl_sim (LogicalImm sf opc N immr imms d n)
+Theorem asl_sim_logical_imm_both:
+  asl_sim_both (LogicalImm sf opc N immr imms d n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `N` >> wordsLib.Cases_on_word_value `opc` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
@@ -42,3 +42,5 @@ Proof
    gvs[word5_eq_n2w, v2w_F, v2w_T, wordsTheory.word_0,
        AC CONJ_ASSOC CONJ_COMM, AC DISJ_ASSOC DISJ_COMM, EQ_SYM_EQ])
 QED
+
+Theorem asl_sim_logical_imm = aslEvalLib.pilot_simulation asl_sim_logical_imm_both

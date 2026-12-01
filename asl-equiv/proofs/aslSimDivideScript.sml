@@ -24,11 +24,11 @@ Proof
       arithmeticTheory.LESS_MOD]
 QED
 
-Theorem asl_sim_divide:
-  asl_sim (Divide sf signed d n m)
+Theorem asl_sim_divide_both:
+  asl_sim_both (Divide sf signed d n m)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `lane sf (gpr functional_storage s m) = 0w` >>
   Cases_on `sf` >> Cases_on `signed` >> Cases_on `d = 31w` >>
@@ -48,3 +48,5 @@ Proof
        w2i_eq_0, word_0_w2i, integerTheory.INT_QUOT_0, wordsTheory.WORD_ALL_BITS,
        wordsTheory.word_div_def, GSYM divide_word32, wordsTheory.w2w_w2w, wordsTheory.w2n_eq_0])
 QED
+
+Theorem asl_sim_divide = aslEvalLib.pilot_simulation asl_sim_divide_both

@@ -21,11 +21,11 @@ QED
 Theorem extend_low32_slice[local] =
   SIMP_RULE (srw_ss()) [wordsTheory.w2w_w2w] extend_low32
 
-Theorem asl_sim_add_extend:
-  asl_sim (AddExtend sf sub flags ext d n m amount)
+Theorem asl_sim_add_extend_both:
+  asl_sim_both (AddExtend sf sub flags ext d n m amount)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>
@@ -69,3 +69,5 @@ Proof
         EVAL ``(-1w : word32)``, EVAL ``(-1w : word64)``] >>
    rpt IF_CASES_TAC >> gvs[word5_eq_n2w, extend_low32_slice])
 QED
+
+Theorem asl_sim_add_extend = aslEvalLib.pilot_simulation asl_sim_add_extend_both

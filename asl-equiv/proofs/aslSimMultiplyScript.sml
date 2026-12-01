@@ -43,11 +43,11 @@ Proof
   simp[wordsTheory.word_mul_def, wordsTheory.w2n_w2w]
 QED
 
-Theorem asl_sim_mul_add[local]:
-  asl_sim (MulAdd sf sub d n m a)
+Theorem asl_sim_mul_add_both[local]:
+  asl_sim_both (MulAdd sf sub d n m a)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `d = 31w` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >> Cases_on `a = 31w` >>~-
@@ -69,11 +69,11 @@ Proof
                EVAL ``(-1w : word32)``])
 QED
 
-Theorem asl_sim_mul_long[local]:
-  asl_sim (MulLong unsigned sub d n m a)
+Theorem asl_sim_mul_long_both[local]:
+  asl_sim_both (MulLong unsigned sub d n m a)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `unsigned` >> Cases_on `sub` >> Cases_on `d = 31w` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >> Cases_on `a = 31w` >>~-
@@ -109,11 +109,11 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
-Theorem asl_sim_mul_high[local]:
-  asl_sim (MulHigh signed d n m)
+Theorem asl_sim_mul_high_both[local]:
+  asl_sim_both (MulHigh signed d n m)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `signed` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`DecodeA64 _ _`],
@@ -131,9 +131,11 @@ Proof
    gvs[i2w_0, i2w_pos, word_0_w2i, GSYM word_i2w_mul, signed_word64_to128, mul_widen])
 QED
 
-Theorem asl_sim_multiply_cases:
-  asl_sim (MulAdd sf sub d n m a) ∧ asl_sim (MulLong unsigned sub d n m a) ∧
-  asl_sim (MulHigh signed d n m)
+Theorem asl_sim_multiply_cases_both:
+  asl_sim_both (MulAdd sf sub d n m a) ∧ asl_sim_both (MulLong unsigned sub d n m a) ∧
+  asl_sim_both (MulHigh signed d n m)
 Proof
-  simp[asl_sim_mul_add, asl_sim_mul_long, asl_sim_mul_high]
+  simp[asl_sim_mul_add_both, asl_sim_mul_long_both, asl_sim_mul_high_both]
 QED
+
+Theorem asl_sim_multiply_cases = aslEvalLib.pilot_simulation asl_sim_multiply_cases_both

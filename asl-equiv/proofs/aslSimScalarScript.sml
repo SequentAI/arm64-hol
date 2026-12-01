@@ -9,11 +9,11 @@ Proof
   REWRITE_TAC[integer_wordTheory.i2w_pos] >> blastLib.BBLAST_TAC
 QED
 
-Theorem asl_sim_pc_address[local]:
-  asl_sim (PcAddress page d imm)
+Theorem asl_sim_pc_address_both:
+  asl_sim_both (PcAddress page d imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   Cases_on `page` >> Cases_on `d = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def] >>
@@ -30,6 +30,8 @@ Proof
    CONV_TAC (TRY_CONV (LHS_CONV (REWR_CONV wordsTheory.WORD_ADD_COMM))) >>
    blastLib.BBLAST_TAC)
 QED
+
+Theorem asl_sim_pc_address[local] = aslEvalLib.pilot_simulation asl_sim_pc_address_both
 
 Theorem extract_low32_64[local]:
   w2w ((63 >< 0) (z : 2048 word) : word64) = (31 >< 0) z : word32
@@ -212,11 +214,11 @@ Proof
     blastLib.BBLAST_TAC))
 QED
 
-Theorem asl_sim_add_carry[local]:
-  asl_sim (AddCarry sf sub flags d n m)
+Theorem asl_sim_add_carry_both:
+  asl_sim_both (AddCarry sf sub flags d n m)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -235,11 +237,13 @@ Proof
         aslEvalLib.rel_simps))
 QED
 
-Theorem asl_sim_move_wide[local]:
-  asl_sim (MoveWide sf opc hw d imm)
+Theorem asl_sim_add_carry[local] = aslEvalLib.pilot_simulation asl_sim_add_carry_both
+
+Theorem asl_sim_move_wide_both:
+  asl_sim_both (MoveWide sf opc hw d imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   wordsLib.Cases_on_word_value `hw` >> Cases_on `d = 31w` >>~-
@@ -267,6 +271,8 @@ Proof
    gvs (gpr_def :: lane_def :: aslEvalLib.rel_simps) >>
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >> blastLib.BBLAST_TAC)
 QED
+
+Theorem asl_sim_move_wide[local] = aslEvalLib.pilot_simulation asl_sim_move_wide_both
 
 Theorem test_branch_index[local]:
   (word_bit 5 (b : word6) ⇒ ((1w : word1) @@ (w2w b : word5)) = b) ∧
