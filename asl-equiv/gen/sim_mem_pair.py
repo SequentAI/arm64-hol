@@ -26,7 +26,43 @@ GPR_REGS = "Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-"
 # SIMD&FP transfer registers are never the stack pointer.
 SIMD_REGS = "Cases_on `n = 31w` >>~-"
 
-def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE):
+# The specification leaves open whether a vector write zeroes the bits above
+# it up to the maximum vector length or to the current one (both 128 here).
+SIMD_LOAD_SPLIT = "Cases_on `ARB:bool` >> "
+
+# The values a load writes to the two vector registers, kept from the
+# relation's simplification.
+SIMD_LOAD_PRE = """   (* The register index as LENGTH Z - 1 - t, where the offset forms leave
+      it, read as 31 - t: the writes to one register then merge. *)
+   `LENGTH (asl.regstate.vector_32_bitvector_2048_reg "_Z") = 32`
+     by fs[state_rel_def, vreg_rel_def, armv9_typesTheory.Z_ref_def] >>
+   pop_assum (fn th => PURE_REWRITE_TAC [th]) >>
+   CONV_TAC intReduce.REDUCE_CONV >>
+   PURE_REWRITE_TAC [LUPDATE_LUPDATE_same] >>
+   qmatch_goalsub_abbrev_tac `LUPDATE zu _ (LUPDATE zt _ _)` >>
+"""
+
+SIMD_LOAD_CLOSE = """   (* The vector registers a load writes, as arm64-hol writes them: their
+      low bits the values read, the bits above zero. *)
+   (* Which register is n first, with the values still abbreviated. *)
+   rpt strip_tac >>
+   assume_tac (Q.ISPEC `t:word5` wordsTheory.w2n_lt) >>
+   assume_tac (Q.ISPEC `u:word5` wordsTheory.w2n_lt) >>
+   `w2n t ≠ w2n u` by fs[wordsTheory.w2n_11] >> fs[] >>
+   simp[aslLemmasTheory.Num_ABS_31_w2n, aslLemmasTheory.access_list_dec_LUPDATE] >>
+   rpt IF_CASES_TAC >> rpt BasicProvers.VAR_EQ_TAC >> fs[wordsTheory.w2n_11] >>
+   `31 − w2n u ≠ 31 − w2n t ∧ 31 − w2n t ≠ 31 − w2n u`
+     by (`w2n t ≠ w2n u` by fs[wordsTheory.w2n_11] >> decide_tac) >>
+   unabbrev_all_tac >>
+   simp[aslLemmasTheory.Num_ABS_31_w2n, LUPDATE_LUPDATE_same, listTheory.EL_LUPDATE] >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_WRITE_CONV) >>
+   simp (wordsTheory.w2w_w2w :: wordsTheory.WORD_ALL_BITS :: load_defs) >>
+   (* A write whose mask simp has only now reached (under if T, say). *)
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_WRITE_CONV) >>
+   simp[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS] >>
+   aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)"""
+
+def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE, load_close=LOAD_CLOSE, pre_rel=""):
     steps = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
@@ -49,8 +85,8 @@ def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE):
       of its own. *)
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: rel_simps) >>
-{LOAD_CLOSE if load else store_close}
+{pre_rel}   gvs (write_bytes_fields :: rel_simps) >>
+{load_close if load else store_close}
 QED
 """
 
@@ -116,8 +152,20 @@ Theorem asl_sim_simd_pair_{mode_name}_{SIMD_OPC_NAME[opc]}_store:
 """ + proof(False, SIMD_REGS, SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
 
+def main_simd_load(thy, mode, mode_name, what):
+    out = [HEADER.format(thy=thy, what=what).replace(
+        "general-register pair loads and stores", "SIMD&FP register pair loads").replace("val load_defs", SIMD_DEFS + "val load_defs")]
+    for opc in range(3):
+        out.append(f"""
+Theorem asl_sim_simd_pair_{mode_name}_{SIMD_OPC_NAME[opc]}_load:
+  asl_sim (MemPair T {opc}w T {mode} t u n imm)
+""" + proof(True, SIMD_LOAD_SPLIT + SIMD_REGS, load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
+    sys.stdout.write("".join(out))
+
 if __name__ == "__main__":
-    if sys.argv[1] == "simd":
+    if sys.argv[1] == "simd_load":
+        main_simd_load(*sys.argv[2:])
+    elif sys.argv[1] == "simd":
         main_simd(*sys.argv[2:])
     else:
         main(*sys.argv[1:])

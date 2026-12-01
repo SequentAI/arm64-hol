@@ -17,7 +17,7 @@ SIMD_STORE_CLOSE = """   (* The bytes the specification stores, as arm64-hol wri
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)"""
 
 def proof(case_split, store, defs="single_defs", regs="Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-",
-          store_close=None):
+          store_close=None, load_close=None, pre_rel=""):
     steps = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
@@ -37,10 +37,31 @@ def proof(case_split, store, defs="single_defs", regs="Cases_on `t = 31w` >> Cas
    irule_at (Pos hd) EQ_REFL >>
    gvs close_defs >>
    conj_tac >>
-   gvs (write_bytes_fields :: rel_simps) >>
-{(store_close or STORE_CLOSE) if store else LOAD_CLOSE}
+{pre_rel}   gvs (write_bytes_fields :: rel_simps) >>
+{(store_close or STORE_CLOSE) if store else (load_close or LOAD_CLOSE)}
 QED
 """
+
+# The value a load writes to a vector register, kept from the relation's
+# simplification.
+SIMD_LOAD_PRE = """   PURE_REWRITE_TAC [LUPDATE_LUPDATE_same] >>
+   qmatch_goalsub_abbrev_tac `LUPDATE zv _ _` >>
+"""
+
+SIMD_LOAD_CLOSE = """   (* The vector register a load writes, as arm64-hol writes it: its low
+      bits the value read, the bits above zero. *)
+   rpt strip_tac >> unabbrev_all_tac >>
+   assume_tac (Q.ISPEC `t:word5` wordsTheory.w2n_lt) >> fs[] >>
+   simp[aslLemmasTheory.Num_ABS_31_w2n, LUPDATE_LUPDATE_same, listTheory.EL_LUPDATE,
+        aslLemmasTheory.access_list_dec_LUPDATE] >>
+   IF_CASES_TAC >> simp[] >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_WRITE_CONV) >>
+   simp[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS] >>
+   aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)"""
+
+# The specification leaves open whether a vector write zeroes the bits above
+# it up to the maximum vector length or to the current one (both 128 here).
+SIMD_LOAD_SPLIT = "Cases_on `ARB:bool` >>"
 
 SIMD_DEFS = '''val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, CONJUNCT1 listTheory.EL]
 
@@ -143,8 +164,54 @@ Theorem asl_sim_simd_reg_ext{ext}_{SIMD_NAME[opc]}:
             store_close=SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
 
+SIMD_LOAD_NAME = {1: "load", 3: "load_q"}
+
+def main_simd_load(thy, mode, mode_name, what):
+    out = [HEADER.format(thy=thy, what=what).replace(
+        "single general-register loads and stores", "single SIMD&FP register loads").replace("val load_defs", SIMD_DEFS + "val load_defs")]
+    for opc in (1, 3):
+        out.append(f"""
+Theorem asl_sim_simd_imm_{mode_name}_{SIMD_LOAD_NAME[opc]}:
+  asl_sim (MemImm T {opc}w size t n ({mode} imm))
+""" + proof("wordsLib.Cases_on_word_value `size` >> " + SIMD_LOAD_SPLIT, False, regs=SIMD_REGS,
+            load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
+    sys.stdout.write("".join(out))
+
+def main_simd_reg_load(thy, ext, what):
+    out = [HEADER.format(thy=thy, what=what).replace(
+        "single general-register loads and stores with an\n   immediate offset",
+        "single SIMD&FP register loads with a\n   register offset").replace("val load_defs", SIMD_DEFS + "val load_defs")]
+    for opc in (1, 3):
+        out.append(f"""
+Theorem asl_sim_simd_reg_ext{ext}_{SIMD_LOAD_NAME[opc]}:
+  asl_sim (MemReg T {opc}w size t n m {ext}w scaled)
+""" + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >> " +
+            SIMD_LOAD_SPLIT, False, "(arm64IsaTheory.extend_reg_def :: single_defs)", SIMD_REGS,
+            load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
+    sys.stdout.write("".join(out))
+
+SIMD_LIT_NAME = {0: "s", 1: "d", 2: "q"}
+
+def main_simd_lit(thy):
+    out = [HEADER.format(thy=thy, what="").replace(
+        "single general-register loads and stores with an\n   immediate offset",
+        "SIMD&FP literal loads").replace("val load_defs", SIMD_DEFS + "val load_defs")]
+    for opc in range(3):
+        out.append(f"""
+Theorem asl_sim_simd_literal_{SIMD_LIT_NAME[opc]}:
+  asl_sim (LoadLiteral T {opc}w t imm)
+""" + proof(SIMD_LOAD_SPLIT, False, "single_defs", "ALL_TAC >>~-",
+            load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
+    sys.stdout.write("".join(out))
+
 if __name__ == "__main__":
-    if sys.argv[1] == "simd_reg":
+    if sys.argv[1] == "simd_lit":
+        main_simd_lit(*sys.argv[2:])
+    elif sys.argv[1] == "simd_load":
+        main_simd_load(*sys.argv[2:])
+    elif sys.argv[1] == "simd_reg_load":
+        main_simd_reg_load(*sys.argv[2:])
+    elif sys.argv[1] == "simd_reg":
         main_simd_reg(*sys.argv[2:])
     elif sys.argv[1] == "simd":
         main_simd(*sys.argv[2:])

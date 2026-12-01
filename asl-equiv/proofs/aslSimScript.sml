@@ -159,8 +159,8 @@ Proof
   metis_tac[asl_step_sim, asl_pilot_sim]
 QED
 
-(* An arm64-hol step of a general-register load or store, or of a SIMD&FP
-   store, is simulated by the specification's step. *)
+(* An arm64-hol step of a general-register or SIMD&FP load or store is
+   simulated by the specification's step. *)
 Theorem asl_step_mem:
   step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
   asl_mem_instr i ∧ state_rel s asl ∧ arm64_asl_ok asl ⇒
