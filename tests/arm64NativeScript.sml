@@ -150,6 +150,8 @@ val () = check_fault "crc_rejects_wrong_sf" enabled
 val () = app (fn (name, word) =>
     check_fault name ``^enabled with cssc := F`` ``test_state ^word ^initial`` ``Unsupported``)
   [("cssc_abs_requires_cssc", ``0xdac02020w : word32``),
+   ("cssc_cnt_requires_cssc", ``0xdac01c20w : word32``),
+   ("cssc_ctz_requires_cssc", ``0xdac01820w : word32``),
    ("cssc_smax_imm_requires_cssc", ``0x11c00420w : word32``),
    ("cssc_umin_reg_requires_cssc", ``0x9ac26c20w : word32``)];
 val () = check_fault "pmull_requires_pmull" ``^enabled with pmull := F``

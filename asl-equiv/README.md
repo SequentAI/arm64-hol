@@ -15,7 +15,7 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
   aslSimMemSimd{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
-  aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+  aslSimTheory aslSimCsscTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -34,12 +34,16 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
 - `proofs/` relates the two. `arm64Asl` defines the state relation, the
   system configuration `arm64-hol` assumes (EL0, not in Debug state, and
   so on), the specification's step, and `asl_complete`, the converse of
-  the simulation (not yet proved). `asl_complete` takes a related state in
+  the simulation. `asl_complete` takes a related state in
   that configuration with every feature Armv9.4-A requires implemented, an
   aligned PC that `arm64-hol` may execute from, and a successful step of
   the specification; it states that `arm64-hol` decodes the instruction and
   that its step, when it doesn't fault, reaches a related state. So an
-  instruction `arm64-hol` lacks can't go unnoticed. `aslSim` proves the
+  instruction `arm64-hol` lacks can't go unnoticed. `aslComplete` proves
+  this property for all immediate data-processing encodings and the
+  five unallocated top-level groups. It proves it for register
+  data-processing encodings outside the FlagM and pointer-authentication
+  dispatch clauses. `aslSim` proves the
   simulation so far, with only the features `arm64-hol` models
   implemented: NOP, ADD/SUB (immediate), FMOV between vector and general
   registers (64-bit), every general-register load and store (literal,

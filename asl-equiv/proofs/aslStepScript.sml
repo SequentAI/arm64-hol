@@ -152,6 +152,24 @@ Proof
   metis_tac[asl_execute_decode_config, arm64_asl_ok_def]
 QED
 
+Theorem asl_next_decode_profiles[local]:
+  state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w ⇒
+  arm64_asl_next asl =
+  seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
+    (bindS (read_regS BranchTaken_ref)
+       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
+    (asl with regstate :=
+       asl.regstate with <|
+         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
+Proof
+  disch_then (fn th =>
+    SUBST1_TAC (MATCH_MP asl_next_fetch_profiles th) >> strip_assume_tac th) >>
+  simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def] >>
+  DEP_REWRITE_TAC[asl_execute_decode_config] >>
+  gvs aslEvalLib.rel_simps
+QED
+
 Theorem asl_next_decode:
   state_rel s asl ∧ arm64_asl_ok asl ∧ s.pc && 3w = 0w ⇒
   arm64_asl_next asl =
@@ -163,10 +181,7 @@ Theorem asl_next_decode:
          bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
          int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
 Proof
-  strip_tac >> drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def] >>
-  DEP_REWRITE_TAC[asl_execute_decode] >>
-  gvs aslEvalLib.rel_simps
+  metis_tac[asl_next_decode_profiles]
 QED
 
 Theorem asl_next_decode_full:
@@ -180,8 +195,5 @@ Theorem asl_next_decode_full:
          bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
          int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
 Proof
-  strip_tac >> drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
-  simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def] >>
-  DEP_REWRITE_TAC[asl_execute_decode_config] >>
-  gvs aslEvalLib.rel_simps
+  metis_tac[asl_next_decode_profiles]
 QED

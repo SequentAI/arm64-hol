@@ -3,7 +3,7 @@ Theory aslSimCompare
 Ancestors aslStep arm64Isa
 Libs aslEvalLib
 
-Theorem asl_sim_cond_compare_both[local]:
+Theorem asl_sim_compare_cases_both:
   asl_sim_both (CondCompare sf sub imm n y cond fbits)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
@@ -27,12 +27,6 @@ Proof
         aslEvalLib.rel_simps) >>
    gvs[wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS] >>
    blastLib.BBLAST_TAC)
-QED
-
-Theorem asl_sim_compare_cases_both:
-  asl_sim_both (CondCompare sf sub imm n y cond fbits)
-Proof
-  simp[asl_sim_cond_compare_both]
 QED
 
 Theorem asl_sim_compare_cases = aslEvalLib.pilot_simulation asl_sim_compare_cases_both
