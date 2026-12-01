@@ -214,10 +214,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -230,7 +230,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_offset_1[local]:
@@ -409,10 +451,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -425,7 +467,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_offset_2[local]:
@@ -604,10 +688,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -620,7 +704,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_offset_3[local]:
@@ -799,10 +925,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -815,7 +941,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_offset:
@@ -1001,10 +1169,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1017,7 +1185,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_1[local]:
@@ -1196,10 +1406,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1212,7 +1422,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_2[local]:
@@ -1391,10 +1643,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1407,7 +1659,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_3[local]:
@@ -1586,10 +1880,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1602,7 +1896,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_4[local]:
@@ -1781,10 +2117,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1797,7 +2133,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_5[local]:
@@ -1976,10 +2354,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -1992,7 +2370,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_6[local]:
@@ -2171,10 +2591,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -2187,7 +2607,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post_7[local]:
@@ -2366,10 +2828,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -2382,7 +2844,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_d_d_post:
@@ -2612,10 +3116,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -2628,7 +3132,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_offset_1[local]:
@@ -2851,10 +3397,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -2867,7 +3413,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_offset_2[local]:
@@ -3090,10 +3678,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -3106,7 +3694,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_offset_3[local]:
@@ -3329,10 +3959,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -3345,7 +3975,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_offset:
@@ -3575,10 +4247,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -3591,7 +4263,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_1[local]:
@@ -3814,10 +4528,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -3830,7 +4544,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_2[local]:
@@ -4053,10 +4809,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -4069,7 +4825,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_3[local]:
@@ -4292,10 +5090,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -4308,7 +5106,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_4[local]:
@@ -4531,10 +5371,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -4547,7 +5387,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_5[local]:
@@ -4770,10 +5652,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -4786,7 +5668,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_6[local]:
@@ -5009,10 +5933,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -5025,7 +5949,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post_7[local]:
@@ -5248,10 +6214,10 @@ Proof
    aslMemLib.REG_CASE_TAC `t = r` >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 1w = r`) >>>
    aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 2w = r`) >>>
-   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >>
+   aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `t + 3w = r`) >|
    (* The value the specification wrote, as the OR of its elements shifted,
       against arm64-hol's, the same from gather. *)
-   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   [(PURE_REWRITE_TAC [w2w_vreg_low] >>
    unabbrev_all_tac >>
    PURE_REWRITE_TAC
      (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
@@ -5264,7 +6230,49 @@ Proof
       GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
       wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
    asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
-   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]),
+    (PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES :: offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM])])
 QED
 
 Theorem asl_sim_ld1x4_q_d_post:
