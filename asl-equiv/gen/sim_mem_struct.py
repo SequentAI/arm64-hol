@@ -4,7 +4,7 @@ arrangement, or the single-structure stores (ST1-ST4 of one lane) of one
 element size, every lane; each offset and post-indexed.
 
   sim_mem_struct.py multi <theory> <opcode> <name> <what>
-  sim_mem_struct.py multi_load <theory> <opcode> <name> <what>
+  sim_mem_struct.py multi_load <theory> <opcode> <size> <name> <what>
   sim_mem_struct.py lane <theory> <scale> <what>
   sim_mem_struct.py lane_load <theory> <scale> <selem> <what>
 """
