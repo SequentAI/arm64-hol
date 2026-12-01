@@ -401,6 +401,7 @@ QED
 
 (* The feature register as a list of literals, for evaluation. *)
 Theorem asl_features_eq = EVAL ``asl_features``
+Theorem asl_features_v94_eq = EVAL ``features_of asl_profile_v94``
 
 (* The instruction the specification fetches, as bits of memory. *)
 Theorem fetch_bits:
