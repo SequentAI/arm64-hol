@@ -277,6 +277,27 @@ in
     (* Fields of the encoding as what they are, so that evaluation goes
        on with the field (a register number, say) rather than its bits. *)
     |> computeLib.add_conv (wordsSyntax.word_extract_tm, 3, FIELD_CONV)
+  (* A variant of exec_cmp: extend applied to the base compset, then the
+     model's definitions but those of the constants cs. A rule refers to
+     the entries of the constants on its right-hand side as they are when
+     it is added, so a definition left out must never be added (rather than
+     scrubbed afterwards), and rules in place of one go in before the
+     definitions whose right-hand sides call it. *)
+  fun exec_cmp_with cs extend =
+    let
+      fun keep th = not (List.exists (same_const (head th)) cs) handle HOL_ERR _ => true
+      fun add_defs_but thy cmp =
+        List.foldl add_def cmp
+          (List.filter keep
+             (map (PURE_REWRITE_RULE def_rewrites o unpack o #thm)
+                (DefnBase.thy_userdefs {thyname = thy})))
+    in
+      List.foldl (fn (thy, c) => add_defs_but thy c) (extend (computeLib.copy cmp))
+        (List.filter (fn t => t <> "armv9_types") model_thys)
+      |> (fn c => computeLib.set_skip c boolSyntax.conditional (SOME 1))
+      |> computeLib.add_thms [WhileTheory.WHILE]
+      |> computeLib.add_conv (wordsSyntax.word_extract_tm, 3, FIELD_CONV)
+    end
   (* The compset evaluation uses: exec_cmp, or a variant of it a theory
      sets (one leaving some definitions out, say). *)
   val exec_compset = ref exec_cmp
@@ -365,6 +386,33 @@ in
           in MP imp (LIST_CONJ (bounds @ nonneg_ths)) end
     in SOME (EQ_MP (SYM th) proved) end
     handle HOL_ERR _ => NONE | UNCHANGED => NONE
+  (* The terms bit-blasting treats as unknowns: words and booleans that are
+     not built by the word, bit and logical operations it reasons about. *)
+  local
+    val operator_thys = ["bool", "min", "words", "fcp", "arithmetic", "num", "numeral",
+                         "bit", "pair", "integer_word", "integer", "sum_num"]
+    fun is_unknown x =
+      (wordsSyntax.is_word_type (type_of x) orelse type_of x = bool) andalso
+      not (null (free_vars x)) andalso
+      (is_var x orelse
+       let val h = fst (strip_comb x)
+       in is_const h andalso not (mem (#Thy (dest_thy_const h)) operator_thys) end)
+    fun unknowns t = HOLset.addList (empty_tmset, find_terms is_unknown t)
+  in
+    (* The facts sharing an unknown with t, or with such a fact, and so on. *)
+    fun connected_facts facts t =
+      let
+        fun grow (known, chosen, rest) =
+          let val (new, rest') =
+                List.partition (fn (_, us) => not (HOLset.isEmpty (HOLset.intersection (us, known)))) rest
+          in
+            if null new then rev chosen
+            else grow (List.foldl (fn ((_, us), k) => HOLset.union (us, k)) known new,
+                       List.revAppend (map fst new, chosen), rest')
+          end
+      in grow (unknowns t, [], map (fn th => (th, unknowns (concl th))) facts) end
+  end
+
   fun decide facts g =
     let
       (* Facts fix registers or their bits to values (the feature register,
@@ -395,14 +443,12 @@ in
       fun prove_alone t = SOME (blastLib.BBLAST_PROVE t)
                           handle HOL_ERR _ => NONE | UNCHANGED => NONE
                                | HolSatLib.SAT_cex _ => NONE
-      (* Only the facts about the guard's variables: bit-blasting the rest
-         costs time and cannot help. *)
+      (* Only the facts connected to the guard through the words and bits
+         they constrain (a register read, say), directly or through other
+         such facts: bit-blasting the rest costs time and cannot help. *)
       fun prove t =
         let
-          val vs = free_vars t
-          val fs = List.filter
-                     (fn th => List.exists (fn v => tmem v vs) (free_vars (concl th)))
-                     word_facts
+          val fs = connected_facts word_facts t
         in
           if null fs then NONE
           else SOME (MP (blastLib.BBLAST_PROVE (mk_imp (list_mk_conj (map concl fs), t)))
@@ -454,19 +500,31 @@ in
       fun closed g = List.all (fn v => tmem v globals) (free_vars g)
       (* The guards evaluation is stuck on: those of conditionals outside
          any binder (the code under a binder has not been reached yet),
-         but for bits nothing can decide (those of a loaded byte). *)
+         but for bits nothing can decide (those of a loaded byte) and T and
+         F, which need no decision and would use up a round's. *)
       fun guards t =
         if is_cond t then
           let val (g, _, _) = dest_cond t
-          in (if closed g andalso not (free_bit facts g) then [g] else []) @ guards g end
+              val wanted = closed g andalso not (aconv g T orelse aconv g F) andalso
+                           not (free_bit facts g)
+          in (if wanted then [g] else []) @ guards g end
         else if is_comb t then guards (rator t) @ guards (rand t)
         else []
       val fact_vars = map (fn th => (concl th, free_vars (concl th))) facts
+      (* The facts a decision of g can use: those sharing a variable with g,
+         and those connected to it as decide's bit-blasting finds them. *)
+      val keys = ref (Redblackmap.mkDict Term.compare)
       fun key g =
-        let val vs = free_vars g
-            val fs = List.filter (fn (_, fvs) => null fvs orelse List.exists (fn v => tmem v vs) fvs)
-                       fact_vars
-        in mk_imp (list_mk_conj (map fst fs) handle HOL_ERR _ => T, g) end
+        case Redblackmap.peek (!keys, g) of
+          SOME k => k
+        | NONE =>
+          let val vs = free_vars g
+              val connected = map concl (connected_facts facts g)
+              val fs = List.filter (fn (c, fvs) => null fvs orelse List.exists (fn v => tmem v vs) fvs
+                                                   orelse tmem c connected)
+                         fact_vars
+              val k = mk_imp (list_mk_conj (map fst fs) handle HOL_ERR _ => T, g)
+          in keys := Redblackmap.insert (!keys, g, k); k end
       (* A decision made under other assumptions with the same facts
          holds here only if it rests on assumptions made here too. *)
       val asms = List.foldl (fn (th, s) => HOLset.addList (s, hyp th)) empty_tmset facts

@@ -417,6 +417,18 @@ Proof
 QED
 
 (* The bytes read fill only the low bits. *)
+Theorem read_bytes_1_bound:
+  read_bytes ops 1 s a >>> 8 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
+Theorem read_bytes_2_bound:
+  read_bytes ops 2 s a >>> 16 = 0w
+Proof
+  simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
 Theorem read_bytes_4_bound:
   read_bytes ops 4 s a >>> 32 = 0w
 Proof
@@ -441,27 +453,13 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
-(* The specification's unaligned 16-byte load, which inserts the bytes
-   into an unknown word one at a time, as arm64-hol reads them: bit by
-   bit, since bit-blasting all 128 bits at once takes too long. *)
-Theorem byte_insert_16[local]:
-  bit_field_insert 127 120 (b15:word8)
-      (bit_field_insert 119 112 (b14:word8)
-      (bit_field_insert 111 104 (b13:word8)
-      (bit_field_insert 103 96 (b12:word8)
-      (bit_field_insert 95 88 (b11:word8)
-      (bit_field_insert 87 80 (b10:word8)
-      (bit_field_insert 79 72 (b9:word8)
-      (bit_field_insert 71 64 (b8:word8)
-      (bit_field_insert 63 56 (b7:word8)
-      (bit_field_insert 55 48 (b6:word8)
-      (bit_field_insert 47 40 (b5:word8)
-      (bit_field_insert 39 32 (b4:word8)
-      (bit_field_insert 31 24 (b3:word8)
-      (bit_field_insert 23 16 (b2:word8)
-      (bit_field_insert 15 8 (b1:word8)
-      (bit_field_insert 7 0 (b0:word8)
-      ((x:word128))))))))))))))))) =
+(* A register the specification fills one element at a time (Elem_set),
+   inserting each into the word before: the elements shifted into place,
+   for each element size and count of a 64- or 128-bit register. Proved
+   bit by bit, since bit-blasting a whole register at once takes too
+   long. *)
+Theorem insert_chain_8_16:
+  bit_field_insert 127 120 (b15:word8) (bit_field_insert 119 112 (b14:word8) (bit_field_insert 111 104 (b13:word8) (bit_field_insert 103 96 (b12:word8) (bit_field_insert 95 88 (b11:word8) (bit_field_insert 87 80 (b10:word8) (bit_field_insert 79 72 (b9:word8) (bit_field_insert 71 64 (b8:word8) (bit_field_insert 63 56 (b7:word8) (bit_field_insert 55 48 (b6:word8) (bit_field_insert 47 40 (b5:word8) (bit_field_insert 39 32 (b4:word8) (bit_field_insert 31 24 (b3:word8) (bit_field_insert 23 16 (b2:word8) (bit_field_insert 15 8 (b1:word8) (bit_field_insert 7 0 (b0:word8) (x:word128)))))))))))))))) =
   w2w b0 ‖ w2w b1 ≪ 8 ‖ w2w b2 ≪ 16 ‖ w2w b3 ≪ 24 ‖ w2w b4 ≪ 32 ‖ w2w b5 ≪ 40 ‖ w2w b6 ≪ 48 ‖ w2w b7 ≪ 56 ‖ w2w b8 ≪ 64 ‖ w2w b9 ≪ 72 ‖ w2w b10 ≪ 80 ‖ w2w b11 ≪ 88 ‖ w2w b12 ≪ 96 ‖ w2w b13 ≪ 104 ‖ w2w b14 ≪ 112 ‖ w2w b15 ≪ 120
 Proof
   simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
@@ -485,6 +483,156 @@ Proof
   simp[]
 QED
 
+Theorem insert_chain_16_8:
+  bit_field_insert 127 112 (b7:word16) (bit_field_insert 111 96 (b6:word16) (bit_field_insert 95 80 (b5:word16) (bit_field_insert 79 64 (b4:word16) (bit_field_insert 63 48 (b3:word16) (bit_field_insert 47 32 (b2:word16) (bit_field_insert 31 16 (b1:word16) (bit_field_insert 15 0 (b0:word16) (x:word128)))))))) =
+  w2w b0 ‖ w2w b1 ≪ 16 ‖ w2w b2 ≪ 32 ‖ w2w b3 ≪ 48 ‖ w2w b4 ≪ 64 ‖ w2w b5 ≪ 80 ‖ w2w b6 ≪ 96 ‖ w2w b7 ≪ 112
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  Cases_on `i < 64` >- simp[] >>
+  Cases_on `i < 80` >- simp[] >>
+  Cases_on `i < 96` >- simp[] >>
+  Cases_on `i < 112` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_32_4:
+  bit_field_insert 127 96 (b3:word32) (bit_field_insert 95 64 (b2:word32) (bit_field_insert 63 32 (b1:word32) (bit_field_insert 31 0 (b0:word32) (x:word128)))) =
+  w2w b0 ‖ w2w b1 ≪ 32 ‖ w2w b2 ≪ 64 ‖ w2w b3 ≪ 96
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 64` >- simp[] >>
+  Cases_on `i < 96` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_64_2:
+  bit_field_insert 127 64 (b1:word64) (bit_field_insert 63 0 (b0:word64) (x:word128)) =
+  w2w b0 ‖ w2w b1 ≪ 64
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 64` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_8_8:
+  bit_field_insert 63 56 (b7:word8) (bit_field_insert 55 48 (b6:word8) (bit_field_insert 47 40 (b5:word8) (bit_field_insert 39 32 (b4:word8) (bit_field_insert 31 24 (b3:word8) (bit_field_insert 23 16 (b2:word8) (bit_field_insert 15 8 (b1:word8) (bit_field_insert 7 0 (b0:word8) (x:word64)))))))) =
+  w2w b0 ‖ w2w b1 ≪ 8 ‖ w2w b2 ≪ 16 ‖ w2w b3 ≪ 24 ‖ w2w b4 ≪ 32 ‖ w2w b5 ≪ 40 ‖ w2w b6 ≪ 48 ‖ w2w b7 ≪ 56
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 8` >- simp[] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 24` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 40` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  Cases_on `i < 56` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_16_4:
+  bit_field_insert 63 48 (b3:word16) (bit_field_insert 47 32 (b2:word16) (bit_field_insert 31 16 (b1:word16) (bit_field_insert 15 0 (b0:word16) (x:word64)))) =
+  w2w b0 ‖ w2w b1 ≪ 16 ‖ w2w b2 ≪ 32 ‖ w2w b3 ≪ 48
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_32_2:
+  bit_field_insert 63 32 (b1:word32) (bit_field_insert 31 0 (b0:word32) (x:word64)) =
+  w2w b0 ‖ w2w b1 ≪ 32
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 32` >- simp[] >>
+  simp[]
+QED
+
+(* An element a load reads, as the specification truncates it to the
+   element size and extends it back: the same, as reads of k bytes are
+   below 2^(8k). *)
+(* The same for the 64-bit arrangements, which the specification writes
+   zero-extended to 128 bits. *)
+Theorem insert_chain_8_8_w2w:
+  (w2w (bit_field_insert 63 56 (b7:word8) (bit_field_insert 55 48 (b6:word8) (bit_field_insert 47 40 (b5:word8) (bit_field_insert 39 32 (b4:word8) (bit_field_insert 31 24 (b3:word8) (bit_field_insert 23 16 (b2:word8) (bit_field_insert 15 8 (b1:word8) (bit_field_insert 7 0 (b0:word8) (x:word64))))))))) : word128) =
+  w2w b0 ‖ w2w b1 ≪ 8 ‖ w2w b2 ≪ 16 ‖ w2w b3 ≪ 24 ‖ w2w b4 ≪ 32 ‖ w2w b5 ≪ 40 ‖ w2w b6 ≪ 48 ‖ w2w b7 ≪ 56
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >> Cases_on `i < 64` >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 8` >- simp[] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 24` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 40` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  Cases_on `i < 56` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_16_4_w2w:
+  (w2w (bit_field_insert 63 48 (b3:word16) (bit_field_insert 47 32 (b2:word16) (bit_field_insert 31 16 (b1:word16) (bit_field_insert 15 0 (b0:word16) (x:word64))))) : word128) =
+  w2w b0 ‖ w2w b1 ≪ 16 ‖ w2w b2 ≪ 32 ‖ w2w b3 ≪ 48
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >> Cases_on `i < 64` >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 16` >- simp[] >>
+  Cases_on `i < 32` >- simp[] >>
+  Cases_on `i < 48` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_32_2_w2w:
+  (w2w (bit_field_insert 63 32 (b1:word32) (bit_field_insert 31 0 (b0:word32) (x:word64))) : word128) =
+  w2w b0 ‖ w2w b1 ≪ 32
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >> Cases_on `i < 64` >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  Cases_on `i < 32` >- simp[] >>
+  simp[]
+QED
+
+Theorem insert_chain_64_1_w2w:
+  (w2w (bit_field_insert 63 0 (b0:word64) (x:word64)) : word128) =
+  w2w b0
+Proof
+  simp[fcpTheory.CART_EQ] >> rpt strip_tac >> Cases_on `i < 64` >>
+  simp[wordsTheory.bit_field_insert_def, wordsTheory.word_modify_def, fcpTheory.FCP_BETA,
+       wordsTheory.word_or_def, wordsTheory.word_lsl_def, wordsTheory.w2w] >>
+  simp[]
+QED
+
+Theorem read_bytes_w2w:
+  (w2w (w2w (read_bytes ops 1 s a) : word8) : word128 = read_bytes ops 1 s a) ∧
+  (w2w (w2w (read_bytes ops 2 s a) : word16) : word128 = read_bytes ops 2 s a) ∧
+  (w2w (w2w (read_bytes ops 4 s a) : word32) : word128 = read_bytes ops 4 s a) ∧
+  (w2w (w2w (read_bytes ops 8 s a) : word64) : word128 = read_bytes ops 8 s a)
+Proof
+  rpt conj_tac
+  >- (mp_tac read_bytes_1_bound >> blastLib.BBLAST_TAC)
+  >- (mp_tac read_bytes_2_bound >> blastLib.BBLAST_TAC)
+  >- (mp_tac read_bytes_4_bound >> blastLib.BBLAST_TAC)
+  >- (mp_tac read_bytes_8_bound >> blastLib.BBLAST_TAC)
+QED
 (* Reading 16 bytes, byte by byte. *)
 Theorem read_bytes_16_bytes[local]:
   read_bytes ops 16 s a =
@@ -552,7 +700,7 @@ fun V2W_BYTES_CONV t =
 val read_16_close_tac =
   irule sing_value_cong >>
   CONV_TAC (LAND_CONV (DEPTH_CONV BYTE_INSERT_CONV)) >>
-  rewrite_tac[byte_v2w, byte_insert_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
+  rewrite_tac[byte_v2w, insert_chain_8_16, integer_wordTheory.i2w_pos, wordsTheory.w2w_id,
               read_bytes_16_bytes, functional_storage_get_byte] >>
   CONV_TAC (LAND_CONV V2W_BYTES_CONV) >>
   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
@@ -795,6 +943,159 @@ Proof
   `31 − &k = &(31 − k) : int` by simp[integerTheory.INT_SUB] >> simp[]
 QED
 
+(* A vector register's low 128 bits after a write of its low k + 1 bits,
+   from a value b of at least k + 1 bits, that zeroes the bits above them up
+   to 128 (by the mask m). *)
+Theorem vreg_write_low:
+  k < 128 ∧ k < dimindex(:'a) ∧ (127 >< SUC k) (m : 2048 word) = 0w : word128 ⇒
+  (w2w (word_modify (λi. COND (i ≤ k) ((b : 'a word) ' i)) (m && z)) : word128) =
+  (k -- 0) (w2w b)
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.w2w, wordsTheory.word_modify_def,
+                           wordsTheory.word_and_def, wordsTheory.word_bits_def] >>
+  `i < 2048` by simp[] >> simp[fcpTheory.FCP_BETA, wordsTheory.w2w] >>
+  Cases_on `i ≤ k` >> simp[] >>
+  qpat_x_assum `_ = 0w` mp_tac >>
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+                           wordsTheory.w2w] >>
+  first_x_assum (qspec_then `i − SUC k` mp_tac) >> simp[fcpTheory.FCP_BETA, wordsTheory.word_0]
+QED
+
+(* A read of the vector register a write just wrote, with its index in
+   range: the value written. *)
+Theorem EL_LUPDATE_same:
+  EL n (LUPDATE x n l) = if n < LENGTH l then x else EL n l
+Proof
+  rw[listTheory.EL_LUPDATE]
+QED
+
+Theorem vreg_index_lt:
+  31 − w2n (t:word5) < 32
+Proof
+  simp[]
+QED
+
+Theorem vreg_index_nonneg:
+  ¬(31 − &w2n (t:word5) < 0i)
+Proof
+  `w2n t < 32` by (Cases_on `t` >> fs[]) >> intLib.ARITH_TAC
+QED
+
+(* A structure load writes a register's low k + 1 bits once per element
+   and reads them back for the next: the read is the value written, and a
+   write over another of the same bits keeps only the new one. *)
+(* The low bits of a widened word: the word. *)
+Theorem extract_w2w_same:
+  dimindex(:'a) = SUC k ∧ dimindex(:'a) ≤ dimindex(:'b) ⇒
+  ((k >< 0) (w2w (x:'a word) : 'b word) : 'a word) = x
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def]
+QED
+
+(* Register t + a + b, as the specification counts registers up from t:
+   t + (a + b), so that each register has one index. *)
+Theorem word_add_n2w_assoc:
+  (w + n2w a) + n2w b = w + n2w (a + b)
+Proof
+  REWRITE_TAC [GSYM wordsTheory.WORD_ADD_ASSOC, wordsTheory.word_add_n2w]
+QED
+
+(* Two vector registers t + a and t + b, as the specification indexes them,
+   are one register when a and b agree mod 32. *)
+Theorem vreg_index_eq:
+  (31 − w2n (x:word5) = 31 − w2n y) ⇔ x = y
+Proof
+  `w2n x < 32 ∧ w2n y < 32` by (Cases_on `x` >> Cases_on `y` >> fs[]) >>
+  `(31 − w2n x = 31 − w2n y) ⇔ w2n x = w2n y` by decide_tac >>
+  simp[]
+QED
+
+Theorem word_add_eq_self:
+  ((x:'a word) = x + w ⇔ w = 0w) ∧ (x + w = x ⇔ w = 0w)
+Proof
+  metis_tac[wordsTheory.WORD_ADD_INV_0_EQ]
+QED
+
+(* Writes of two vector registers, in either order. *)
+Theorem LUPDATE_vreg_commute:
+  x ≠ y ⇒
+  LUPDATE a (31 − w2n (x:word5)) (LUPDATE b (31 − w2n y) l) =
+  LUPDATE b (31 − w2n y) (LUPDATE a (31 − w2n x) l)
+Proof
+  rw[listTheory.LIST_EQ_REWRITE, listTheory.EL_LUPDATE] >>
+  rw[] >> gvs[vreg_index_eq]
+QED
+
+(* A read of vector register t + a after a write of register t + b: the
+   value written when they are one register, else a read before it. *)
+Theorem EL_LUPDATE_vreg:
+  EL (31 − w2n ((t:word5) + n2w a)) (LUPDATE x (31 − w2n (t + n2w b)) l) =
+    (if a MOD 32 = b MOD 32 then
+       (if 31 − w2n (t + n2w b) < LENGTH l then x
+        else EL (31 − w2n (t + n2w a)) l)
+     else EL (31 − w2n (t + n2w a)) l) ∧
+  EL (31 − w2n t) (LUPDATE x (31 − w2n (t + n2w b)) l) =
+    (if b MOD 32 = 0 then
+       (if 31 − w2n (t + n2w b) < LENGTH l then x else EL (31 − w2n t) l)
+     else EL (31 − w2n t) l) ∧
+  EL (31 − w2n (t + n2w a)) (LUPDATE x (31 − w2n t) l) =
+    (if a MOD 32 = 0 then
+       (if 31 − w2n t < LENGTH l then x else EL (31 − w2n (t + n2w a)) l)
+     else EL (31 − w2n (t + n2w a)) l)
+Proof
+  rw[listTheory.EL_LUPDATE, vreg_index_eq, wordsTheory.WORD_EQ_ADD_LCANCEL,
+     word_add_eq_self] >>
+  gvs[vreg_index_eq, wordsTheory.WORD_EQ_ADD_LCANCEL, word_add_eq_self]
+QED
+
+Theorem vreg_read_write:
+  dimindex(:'a) = SUC k ∧ k < dimindex(:'b) ⇒
+  ((k >< 0) (word_modify (λi. COND (0 ≤ i ∧ i ≤ k) ((b : 'a word) ' (i − 0)))
+               (z : 'b word)) : 'a word) = b
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def]
+QED
+
+(* The same, with the update's bounds simplified, as simplification
+   leaves a write. *)
+Theorem vreg_read_write_low:
+  dimindex(:'a) = SUC k ∧ k < dimindex(:'b) ⇒
+  ((k >< 0) (word_modify (λi. COND (i ≤ k) ((b : 'a word) ' i)) (z : 'b word)) : 'a word) = b
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def]
+QED
+
+Theorem vreg_write_write:
+  word_modify (λi. COND (0 ≤ i ∧ i ≤ k) ((b : 'a word) ' (i − 0)))
+    (word_modify (λi. COND (0 ≤ i ∧ i ≤ k) ((c : 'a word) ' (i − 0))) z && m) =
+  word_modify (λi. COND (0 ≤ i ∧ i ≤ k) (b ' (i − 0))) ((z : 'b word) && m)
+Proof
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.word_modify_def, wordsTheory.word_and_def] >>
+  rw[]
+QED
+
+Theorem word_and_and_same:
+  (x && m) && m = x && m
+Proof
+  rw[wordsTheory.WORD_AND_ASSOC, wordsTheory.WORD_AND_IDEM]
+QED
+
+(* A vector write reads the register it writes: the second update wins. *)
+Theorem LUPDATE_LUPDATE_same:
+  LUPDATE a n (LUPDATE b n l) = LUPDATE a n l
+Proof
+  rw[listTheory.LIST_EQ_REWRITE, listTheory.EL_LUPDATE] >> rw[]
+QED
+
 (* The index of Num_ABS_31_w2n, as simp leaves it when it reaches it
    first. *)
 Theorem vreg_index_cond:
@@ -819,6 +1120,86 @@ Theorem vreg_rel_el:
 Proof
   rw[] >> `w2n t < 32` by (Cases_on `t` >> fs[]) >>
   first_x_assum (qspec_then `w2n t` mp_tac) >> simp[access_list_dec_32]
+QED
+
+(* Reads of memory, whatever the vector registers hold: a load of several
+   registers reads every one's elements from the state the loads of the
+   ones before it wrote. *)
+Theorem read_bytes_vregs:
+  read_bytes ops n (s with vregs := v) a = read_bytes ops n s a
+Proof
+  qid_spec_tac `a` >> Induct_on `n` >> simp[arm64IsaTheory.read_bytes_def]
+QED
+
+Theorem gather_vregs:
+  gather ops n bytes stride (s with vregs := v) a = gather ops n bytes stride s a
+Proof
+  qid_spec_tac `a` >> Induct_on `n` >> simp[arm64IsaTheory.gather_def, read_bytes_vregs]
+QED
+
+(* The low 128 bits of a vector register, as extraction: what the read
+   collapsing rules state. *)
+(* A read of the low 128 bits of a vector register after a write of 64
+   bits, which zero-extends: as the bits of a w2w (the ARB choice of the
+   specification) or a word_modify of the register masked (the other). *)
+Theorem extract_w2w_wide:
+  dimindex(:'c) = SUC k ∧ dimindex(:'a) ≤ dimindex(:'c) ∧ dimindex(:'c) ≤ dimindex(:'b) ⇒
+  ((k >< 0) (w2w (x:'a word) : 'b word) : 'c word) = w2w x
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def]
+QED
+
+Theorem vreg_read_write_zext:
+  dimindex(:'a) = SUC k ∧ dimindex(:'c) = SUC j ∧ k ≤ j ∧ j < dimindex(:'b) ∧
+  ((j -- SUC k) (m : 'b word) = 0w) ⇒
+  ((j >< 0) (word_modify (λi. COND (i ≤ k) ((b : 'a word) ' i)) (m && z)) : 'c word) = w2w b
+Proof
+  strip_tac >> qpat_x_assum `_ = 0w` mp_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def, wordsTheory.word_and_def, wordsTheory.word_0] >>
+  Cases_on `i ≤ k` >> simp[] >>
+  first_x_assum (qspec_then `i - SUC k` mp_tac) >> simp[]
+QED
+
+(* The same, with the field as the specification writes it (bit_field_insert
+   k 0 unfolded). *)
+Theorem vreg_read_write_zext_field:
+  dimindex(:'a) = SUC k ∧ dimindex(:'c) = SUC j ∧ k ≤ j ∧ j < dimindex(:'b) ∧
+  ((j -- SUC k) (m : 'b word) = 0w) ⇒
+  ((j >< 0) (word_modify (λi. COND (0 ≤ i ∧ i ≤ k) ((b : 'a word) ' (i − 0))) (m && z)) : 'c word) = w2w b
+Proof
+  strip_tac >> qpat_x_assum `_ = 0w` mp_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def, wordsTheory.word_and_def, wordsTheory.word_0] >>
+  Cases_on `i ≤ k` >> simp[] >>
+  first_x_assum (qspec_then `i - SUC k` mp_tac) >> simp[]
+QED
+
+Theorem w2w_vreg_low:
+  (w2w (x:2048 word) : word128) = (127 >< 0) x
+Proof
+  srw_tac [fcpLib.FCP_ss] [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+                           wordsTheory.w2w] >>
+  `i < 2048` by simp[] >> simp[fcpTheory.FCP_BETA, wordsTheory.w2w]
+QED
+
+(* The relation of the vector registers, register by register as arm64-hol
+   names them. *)
+Theorem vreg_rel_words:
+  vreg_rel (s:arm64_state) r ⇔
+  LENGTH (Z_ref.read_from r) = 32 ∧
+  ∀t:word5. s.vregs t = w2w (EL (31 − w2n t) (Z_ref.read_from r))
+Proof
+  simp[arm64AslTheory.vreg_rel_def] >>
+  Cases_on `LENGTH (Z_ref.read_from r) = 32` >> simp[] >>
+  eq_tac >> rpt strip_tac
+  >- (irule vreg_rel_el >> simp[])
+  >- (first_x_assum (qspec_then `n2w n` mp_tac) >>
+      simp[access_list_dec_32, arithmeticTheory.LESS_MOD])
 QED
 
 (* The low 128 and 64 bits of the specification's vector registers, as the
@@ -950,6 +1331,19 @@ Proof
   Cases_on `w` >> fs[integerTheory.INT_MOD]
 QED
 
+(* The same, as the evaluator unfolds the modulus. *)
+Theorem int_mod_w2n_5_unfolded:
+  (&w2n (w:word5) − &w2n w / 32 * 32 : int) = &w2n w
+Proof
+  Cases_on `w` >> rename1 `k < dimword _` >>
+  `k < 32` by fs[] >>
+  `w2n (n2w k : word5) = k` by simp[] >>
+  pop_assum SUBST1_TAC >>
+  `k DIV 32 = 0` by simp[arithmeticTheory.LESS_DIV_EQ_ZERO] >>
+  `&k / 32 = &(k DIV 32) : int` by (irule integerTheory.INT_DIV >> simp[]) >>
+  pop_assum SUBST1_TAC >> pop_assum SUBST1_TAC >> simp[]
+QED
+
 Theorem int_mod_w2n_5_add:
   (&w2n (w:word5) + &n) % 32 = &w2n (w + n2w n)
 Proof
@@ -974,6 +1368,27 @@ Proof
   intLib.ARITH_TAC
 QED
 
+(* The same, as the evaluator unfolds fmod_int. *)
+Theorem fmod_int_w2n_5_unfolded:
+  (&w2n (w:word5) − 32 * (ABS (&w2n w) / 32) : int) = &w2n w
+Proof
+  `ABS (&w2n w : int) = &w2n w` by simp[integerTheory.INT_ABS_NUM] >>
+  pop_assum SUBST1_TAC >>
+  ONCE_REWRITE_TAC [integerTheory.INT_MUL_COMM] >>
+  REWRITE_TAC [int_mod_w2n_5_unfolded]
+QED
+
+Theorem fmod_int_w2n_5_add_unfolded:
+  (&w2n (w:word5) + &n − 32 * (ABS (&w2n w + &n) / 32) : int) = &w2n (w + n2w n)
+Proof
+  `ABS (&w2n w + &n : int) = &w2n w + &n`
+    by simp[integerTheory.INT_ADD, integerTheory.INT_ABS_NUM] >>
+  pop_assum SUBST1_TAC >>
+  ONCE_REWRITE_TAC [integerTheory.INT_MUL_COMM] >>
+  REWRITE_TAC [GSYM int_mod_w2n_5_add] >>
+  irule (GSYM integerTheory.int_mod) >> simp[]
+QED
+
 (* A prefetch is a hint: whatever its operation, the specification's
    Prefetch changes nothing and cannot fail, as arm64-hol's PRFM. *)
 Theorem Prefetch_returnS:
@@ -981,4 +1396,64 @@ Theorem Prefetch_returnS:
 Proof
   CONV_TAC FUN_EQ_CONV >> gen_tac >> wordsLib.Cases_on_word_value `w` >>~-
   ([`Prefetch _ _ _ = _`], CONV_TAC aslEvalLib.EXEC >> simp[])
+QED
+
+(* The specification's replication of an element (replicate_bits, of a
+   replicating structure load) as the OR of the element shifted, one count
+   at a time. *)
+Theorem v2w_w2v_w2w:
+  v2w (w2v (v:'a word)) : 'b word = w2w v
+Proof
+  rw[fcpTheory.CART_EQ, wordsTheory.w2w] >>
+  `(v2w (w2v v) : 'b word) ' i ⇔ word_bit i (v2w (w2v v) : 'b word)`
+    by simp[wordsTheory.word_bit_def] >>
+  `i ≤ dimindex(:'a) − 1 ⇔ i < dimindex(:'a)`
+    by (`0 < dimindex(:'a)` by simp[] >> decide_tac) >>
+  simp[bitstringTheory.bit_v2w, bitstringTheory.testbit_w2v, wordsTheory.word_bit_def]
+QED
+
+Theorem LENGTH_repeat_num[local]:
+  LENGTH (repeat xs (&k)) = k * LENGTH xs
+Proof
+  Induct_on `k` >> rw[Once sail2_valuesAuxiliaryTheory.repeat_rw] >>
+  `&SUC k − 1 = &k : int` by intLib.COOPER_TAC >>
+  fs[arithmeticTheory.MULT_SUC]
+QED
+
+Theorem replicate_bits_suc:
+  (replicate_bits (v:'a word) (&SUC k) : 'b word) =
+  w2w v << (k * dimindex(:'a)) || replicate_bits v (&k)
+Proof
+  `&SUC k − 1 = &k : int` by intLib.COOPER_TAC >>
+  `¬(&SUC k ≤ 0 : int)` by intLib.COOPER_TAC >>
+  rw[sail2_operators_mwordsTheory.replicate_bits_def,
+     Once sail2_valuesAuxiliaryTheory.repeat_rw] >>
+  simp[bitstringTheory.v2w_append, LENGTH_repeat_num, bitstringTheory.length_w2v,
+       v2w_w2v_w2w]
+QED
+
+Theorem replicate_bits_zero:
+  (replicate_bits (v:'a word) 0 : 'b word) = 0w
+Proof
+  rw[sail2_operators_mwordsTheory.replicate_bits_def,
+     Once sail2_valuesAuxiliaryTheory.repeat_rw, bitstringTheory.v2w_NIL]
+QED
+
+(* An element zero-extended, shifted within the bits it was extended to,
+   and zero-extended again. *)
+Theorem w2w_lsl_w2w:
+  k + dimindex(:'a) ≤ dimindex(:'b) ∧ dimindex(:'b) ≤ dimindex(:'c) ⇒
+  (w2w ((w2w (v:'a word) : 'b word) ≪ k) : 'c word) = w2w v ≪ k
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, ARITH_ss] [wordsTheory.w2w, wordsTheory.word_lsl_def] >>
+  eq_tac >> rw[] >> rfs[fcpTheory.FCP_BETA, wordsTheory.w2w]
+QED
+
+Theorem w2w_w2w_wide:
+  dimindex(:'a) ≤ dimindex(:'b) ⇒
+  (w2w (w2w (v:'a word) : 'b word) : 'c word) = w2w v
+Proof
+  strip_tac >> rewrite_tac[wordsTheory.w2w_w2w] >> AP_TERM_TAC >>
+  irule wordsTheory.WORD_ALL_BITS >> decide_tac
 QED

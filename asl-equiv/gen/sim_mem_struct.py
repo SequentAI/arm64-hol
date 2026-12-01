@@ -1,10 +1,12 @@
-"""Generates the asl_sim proofs of the A64 structure stores: the
-multiple-structure stores (ST1-ST4) of one opcode, every arrangement, or
-the single-structure stores (ST1-ST4 of one lane) of one element size,
-every lane; each offset and post-indexed.
+"""Generates the asl_sim proofs of the A64 structure stores and loads: the
+multiple-structure stores (ST1-ST4) or loads (LD1-LD4) of one opcode, every
+arrangement, or the single-structure stores (ST1-ST4 of one lane) of one
+element size, every lane; each offset and post-indexed.
 
   sim_mem_struct.py multi <theory> <opcode> <name> <what>
+  sim_mem_struct.py multi_load <theory> <opcode> <size> <name> <what>
   sim_mem_struct.py lane <theory> <scale> <what>
+  sim_mem_struct.py lane_load <theory> <scale> <selem> <what>
 """
 import sys
 
@@ -88,6 +90,143 @@ def proof(cases, post, stores):
 QED
 """
 
+# Evaluation of the loads in slices of one round: a slice of a structure
+# load holds many elements.
+LOAD_HEADER = """
+val _ = aslEvalLib.rounds_per_step := 1
+
+(* close_defs without w2w_w2w, which would cut a loaded element to its bits
+   before read_bytes_w2w widens it. *)
+val load_close_defs =
+  [wordsTheory.WORD_ALL_BITS, wordsTheory.EXTRACT_ALL_BITS, arm64IsaTheory.finish_mem_def,
+   arm64IsaTheory.writes_back_def, integer_wordTheory.i2w_pos]
+"""
+
+def load_proof(post, elems, regs, lanes=False, cases="", split=False):
+    """The proof for a structure load of elems elements in all into the
+    vector registers t, t + 1w, ..., regs of them: of whole registers
+    (load_vectors), or with lanes, of one lane of each (load_lanes) or of
+    one element replicated (load_vectors again). With split, the statement
+    assumes one case of ARB, n = 31w and m = 31w instead of splitting on them."""
+    # A slice (of one round) or a load per step; a load takes about 40.
+    steps = (44 * elems + 400) // 4
+    regs_cases = ("Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-" if post
+                  else "Cases_on `n = 31w` >>~-")
+    load_defs = ("numLib.SUC_RULE arm64IsaTheory.load_lanes_def, numLib.SUC_RULE arm64IsaTheory.load_vectors_def, gather_vregs, read_bytes_vregs"
+                 if lanes else "numLib.SUC_RULE arm64IsaTheory.load_vectors_def, gather_vregs")
+    defs = "load_close_defs" if lanes else "close_defs"
+    # A loaded lane (bit_field_insert into the old value) as arm64-hol's
+    # mask and OR, and a replicated 64-bit arrangement's elements widened
+    # once.
+    lane_close = ("""
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_OR_CONV)) >>
+   PURE_REWRITE_TAC [GSYM wordsTheory.WORD_w2w_OVER_BITWISE] >>
+   CONV_TAC (DEPTH_CONV aslMemLib.W2W_LSL_W2W_CONV) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.W2W_W2W_CONV) >>""" if lanes else "")
+    zero = " wordsTheory.w2w_0 ::" if lanes else ""
+    lines = "\n".join(
+        "   " + " >> ".join(["aslMemLib.MEM_LOAD_STEP_TAC"] * 4) + " >>"
+        for _ in range(steps))
+    reg = lambda k: "t" if k == 0 else f"t + {k}w"
+    reg_cases = " >>>\n   ".join(
+        (f"aslMemLib.REG_CASE_TAC `{reg(k)} = r`" if k == 0
+         else f"aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `{reg(k)} = r`)")
+        for k in range(regs))
+    # The close for each register written: with split, one branch per
+    # register, so each proof step works on one register's goal.
+    close = f"""
+   PURE_REWRITE_TAC [w2w_vreg_low] >>
+   unabbrev_all_tac >>
+   PURE_REWRITE_TAC
+     (aslMemLib.vreg_read_write_128 :: aslMemLib.extract_w2w_64_128 :: aslMemLib.vreg_collapse) >>
+   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+   CONV_TAC (RAND_CONV (DEPTH_CONV aslMemLib.BFI_INTRO_CONV)) >>
+   PURE_REWRITE_TAC aslMemLib.insert_chains >>{lane_close}
+   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
+     (numLib.SUC_RULE arm64IsaTheory.gather_def :: read_bytes_w2w :: wordsTheory.WORD_ADD_0 ::
+      arm64IsaTheory.functional_storage_def ::
+      GSYM wordsTheory.LSL_BITWISE :: wordsTheory.LSL_ADD :: wordsTheory.ZERO_SHIFT ::
+      wordsTheory.WORD_OR_CLAUSES ::{zero} offset_sums) >>
+   asm_simp_tac (srw_ss()) [wordsTheory.EXTRACT_ALL_BITS] >>
+   simp_tac bool_ss [AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]"""
+    comment = """
+   (* The value the specification wrote, as the OR of its elements shifted,
+      against arm64-hol's, the same from gather. *)"""
+    if split and regs > 1:
+        close = (" >|" + comment + "\n   [" +
+                 ",\n    ".join(["(" + close.strip() + ")"] * regs) + "]")
+    else:
+        close = " >>" + comment + close
+    case_split = "~-" if split else f"\n  {cases}Cases_on `ARB:bool` >> {regs_cases}"
+    return f"""Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>{case_split}
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+{lines}
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   qpat_x_assum `finish_mem _ _ _ _ _ _ = _` (SUBST1_TAC o SYM) >>
+   aslMemLib.abbrev_merges >>
+   simp_tac (srw_ss()) [{load_defs}] >>
+   simp {defs} >>
+   qpat_assum `state_rel s asl`
+     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
+   qpat_assum `arm64_asl_ok asl`
+     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   simp aslMemLib.rel_no_vreg >>
+   simp (vreg_rel_words :: aslMemLib.vreg_index_eq_sym :: listTheory.EL_LUPDATE :: vreg_index_lt ::
+         listTheory.LENGTH_LUPDATE :: aslMemLib.rel_no_vreg) >>
+   (* Each register the load wrote, and the others. *)
+   qx_gen_tac `r` >>
+   {reg_cases}{close})
+QED
+"""
+
+def multi_load(thy, opc, size, name, what):
+    """The multiple-structure loads of one element size: a theory each keeps
+    the heap of one build small."""
+    opc, size = int(opc), int(size)
+    rpt, selem = LAYOUT[opc]
+    out = [HEADER.format(thy=thy, kind="multi",
+                         what=f"multiple-structure loads{what}", each="arrangement"),
+           LOAD_HEADER]
+    for q in (False, True):
+        if size == 3 and not q and selem != 1:
+            continue
+        elems = (16 if q else 8) // 2 ** size
+        for post in (False, True):
+            thm = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
+            goal = f"""asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
+            # A theorem per case of ARB (the specification's unknown values),
+            # n = 31w and, post-indexed, m = 31w: holbuild keeps every goal of
+            # a proof until it ends, which for all cases at once outgrows the heap.
+            hyps = ["(ARB:bool)", "n = 31w"] + (["m = 31w"] if post else [])
+            cases = [[h if (k >> j) & 1 else f"¬{h}" if j == 0 else h.replace("=", "≠")
+                      for j, h in enumerate(hyps)] for k in range(2 ** len(hyps))]
+            for k, hs in enumerate(cases):
+                out.append(f"""
+Theorem {thm}_{k}[local]:
+  {" ∧ ".join(hs)} ⇒ {goal}
+""" + load_proof(post, rpt * selem * elems, rpt * selem, split=True))
+            splits = " >> ".join(f"Cases_on `{h}`" for h in hyps)
+            out.append(f"""
+Theorem {thm}:
+  {goal}
+Proof
+  {splits} >>
+  simp[{", ".join(f"{thm}_{k}" for k in range(len(cases)))}]
+QED
+""")
+    sys.stdout.write("".join(out))
+
 def multi(thy, opc, name, what):
     opc = int(opc)
     rpt, selem = LAYOUT[opc]
@@ -122,5 +261,29 @@ Theorem asl_sim_lane_st{selem}_{SIZE_NAME[scale]}_{"post" if post else "offset"}
 """ + proof(cases, post, selem))
     sys.stdout.write("".join(out))
 
+def lane_load(thy, scale, selem, what):
+    """The single-structure loads LD<selem> of one element size, every lane,
+    or with scale 3 their replicating forms LD<selem>R, every arrangement."""
+    scale, selem = int(scale), int(selem)
+    opc = 2 * scale + (selem - 1) // 2
+    r = "T" if selem % 2 == 0 else "F"
+    out = [HEADER.format(thy=thy, kind="lane",
+                         what=f"single-structure loads {what}",
+                         each="arrangement" if scale == 3 else "lane"),
+           LOAD_HEADER]
+    # q, S (sbit) and size select the lane or arrangement; the encodings
+    # arm64-hol rejects close at the first step.
+    cases = "Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>\n  "
+    name = f"ld{selem}r" if scale == 3 else f"lane_ld{selem}_{SIZE_NAME[scale]}"
+    # The specification reads one element per register, replicated or not.
+    elems = selem
+    for post in (False, True):
+        out.append(f"""
+Theorem asl_sim_{name}_{"post" if post else "offset"}:
+  asl_sim (MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)
+""" + load_proof(post, elems, selem, lanes=True, cases=cases))
+    sys.stdout.write("".join(out))
+
 if __name__ == "__main__":
-    {"multi": multi, "lane": lane}[sys.argv[1]](*sys.argv[2:])
+    {"multi": multi, "multi_load": multi_load, "lane": lane,
+     "lane_load": lane_load}[sys.argv[1]](*sys.argv[2:])
