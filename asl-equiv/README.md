@@ -51,12 +51,14 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   at any address. `aslSimMem` collects the
   memory forms as `asl_mem_sim`. The configuration fixes the vector
   lengths at 128 bits (no wider SME or SVE), which is what `arm64-hol`'s
-  128-bit vector registers model. Not covered, since `arm64-hol` rejects
-  them: a general-register single or pair transfer that writes back to a
-  base register it also transfers, and a pair load (LDP, LDNP, LDPSW, of
-  either register class) whose two destinations are the same register.
-  Both are CONSTRAINED UNPREDICTABLE and the specification executes them,
-  so they are known gaps in `arm64-hol`'s coverage.
+  128-bit vector registers model. Not covered: a general-register single
+  or pair transfer that writes back to a base register it also transfers
+  is CONSTRAINED UNPREDICTABLE, and the specification executes it (a load
+  without the write-back, a store with the register's value), but
+  `arm64-hol` rejects it, so it is a known gap in `arm64-hol`'s coverage.
+  A pair load whose two destinations are the same register is CONSTRAINED
+  UNPREDICTABLE too, but the specification makes it undefined, matching
+  `arm64-hol`'s rejection.
   Evaluating one instruction in the specification is split into proof
   steps, each bounded by a count of evaluation rounds and decided guards
   rather than by time, so it stays within holbuild's per-step limit.

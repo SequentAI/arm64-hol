@@ -503,11 +503,20 @@ in
         else if is_comb t then guards (rator t) @ guards (rand t)
         else []
       val fact_vars = map (fn th => (concl th, free_vars (concl th))) facts
+      (* The facts a decision of g can use: those sharing a variable with g,
+         and those connected to it as decide's bit-blasting finds them. *)
+      val keys = ref (Redblackmap.mkDict Term.compare)
       fun key g =
-        let val vs = free_vars g
-            val fs = List.filter (fn (_, fvs) => null fvs orelse List.exists (fn v => tmem v vs) fvs)
-                       fact_vars
-        in mk_imp (list_mk_conj (map fst fs) handle HOL_ERR _ => T, g) end
+        case Redblackmap.peek (!keys, g) of
+          SOME k => k
+        | NONE =>
+          let val vs = free_vars g
+              val connected = map concl (connected_facts facts g)
+              val fs = List.filter (fn (c, fvs) => null fvs orelse List.exists (fn v => tmem v vs) fvs
+                                                   orelse tmem c connected)
+                         fact_vars
+              val k = mk_imp (list_mk_conj (map fst fs) handle HOL_ERR _ => T, g)
+          in keys := Redblackmap.insert (!keys, g, k); k end
       (* A decision made under other assumptions with the same facts
          holds here only if it rests on assumptions made here too. *)
       val asms = List.foldl (fn (th, s) => HOLset.addList (s, hyp th)) empty_tmset facts
