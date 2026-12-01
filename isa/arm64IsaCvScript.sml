@@ -444,24 +444,25 @@ fun translate_specialised th =
 
 val () = cv_auto_trans bitTheory.BIT_REVERSE_def;
 
-(* For the eight byte indices, use the translated word_bit operation. *)
-Triviality byte_index_is_bit:
-  n < 8 ⇒ ((w:word8) ' n ⇔ word_bit n w)
+(* At each in-range index, use the translated word_bit operation. *)
+Triviality in_range_index_is_bit:
+  n < dimindex(:α) ⇒ ((w:α word) ' n ⇔ word_bit n w)
 Proof
   simp[word_bit_thm]
 QED
 
-val () =
+val () = app (fn width =>
   let
-    fun at_byte th = INST_TYPE [alpha |-> ``:8``] th
+    val size = wordsSyntax.dest_word_type (wordsSyntax.mk_int_word_type width)
+    fun at_width th = INST_TYPE [alpha |-> size] th
     fun count_clause i =
       SIMP_RULE (srw_ss()) [] (Q.INST [`n` |-> `^(numSyntax.term_of_int i)`]
-        (SPEC_ALL (at_byte bit_count_upto_SUC)))
-    val clauses = at_byte bit_count_upto_0 :: List.tabulate (8, count_clause)
+        (SPEC_ALL (at_width bit_count_upto_SUC)))
+    val clauses = at_width bit_count_upto_0 :: List.tabulate (width, count_clause)
   in
-    cv_auto_trans (SIMP_RULE (srw_ss()) (byte_index_is_bit :: clauses)
-      (at_byte bit_count_def))
-  end;
+    cv_auto_trans (SIMP_RULE (srw_ss()) (at_width in_range_index_is_bit :: clauses)
+      (at_width bit_count_def))
+  end) [8, 32, 64];
 val () = app (fn ty =>
   cv_auto_trans (INST_TYPE [alpha |-> ty] word_quot_def)) [``:32``, ``:64``];
 val aes_sbox_pre_def = cv_auto_trans_pre "aes_sbox_pre" Sbox_def;

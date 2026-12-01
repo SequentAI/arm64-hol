@@ -10,10 +10,15 @@ struct
 open HolKernel boolLib bossLib
 open armv9_p32Theory arm64AslTheory aslLemmasTheory
 
+fun pilot_simulation th =
+  LIST_CONJ (map (CONJUNCT1 o REWRITE_RULE [asl_sim_both_def])
+                 (CONJUNCTS (SPEC_ALL th)))
+
 (* After the evaluation of an instruction: the definitions relating the two
    states, and arm64-hol's for the instruction's effect. *)
 val rel_simps = [
-  state_rel_def, arm64_asl_ok_def, arm64_asl_config_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
+  state_rel_def, arm64_asl_ok_def, arm64_asl_full_def, arm64_asl_config_def,
+  gpr_rel_def, vreg_rel_def, flag_rel_def,
   armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
   armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
   armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
@@ -74,7 +79,7 @@ local
     aslLemmasTheory.execute_divide_quot, aslLemmasTheory.execute_mul_high_word,
     aslLemmasTheory.ror_nonnegative, aslLemmasTheory.execute_logical_shifted_word,
     aslLemmasTheory.count_leading_zero_bits_word, aslLemmasTheory.count_leading_sign_bits_word,
-    aslLemmasTheory.bit_reverse_word, aslLemmasTheory.execute_rbit_word,
+    aslLemmasTheory.bit_count_word, aslLemmasTheory.bit_reverse_word, aslLemmasTheory.execute_rbit_word,
     aslLemmasTheory.execute_add_extend64_word, aslLemmasTheory.execute_add_extend32_word,
     armv9_p25Theory.execute_aarch64_instrs_integer_arithmetic_add_sub_extendedreg_def,
     aslLemmasTheory.decode_bit_masks64_word, aslLemmasTheory.decode_bit_masks32_word,
@@ -138,6 +143,9 @@ in
     (* add_with_carry stays as it is: AddWithCarry_add_with_carry states the
        specification's AddWithCarry with it, as arm64-hol does. *)
     |> (fn c => computeLib.scrub_const c wordsSyntax.add_with_carry_tm)
+    (* Keep CSSC CNT in the shared word-level form, avoiding a sum of
+       individual register bits in the symbolic result. *)
+    |> (fn c => computeLib.scrub_const c wordsSyntax.bit_count_tm)
     |> intReduce.add_int_compset
     |> computeLib.add_conv
          (bitstringSyntax.v2w_tm, 1, bitstringLib.v2w_n2w_CONV)
@@ -590,12 +598,14 @@ in
   fun EXEC_WITH_RW facts rws tm = exec_with NONE facts rws tm
   fun EXEC_WITH facts tm = EXEC_WITH_RW facts [] tm
 
-  (* Facts from assumptions: arm64_asl_ok and state_rel split into the
+  (* Facts from assumptions: the ASL configurations and state_rel split into the
      conditions they state, evaluated as the specification's registers are;
      other assumptions as they are. *)
   val ok_facts =
     facts_of [arm64AslTheory.arm64_asl_ok_def, arm64AslTheory.arm64_asl_config_def,
               aslLemmasTheory.asl_features_eq]
+  val config_facts = facts_of [arm64_asl_config_def]
+  val full_facts = facts_of [arm64_asl_full_def, arm64_asl_config_def, asl_features_v94_eq]
   (* Equations evaluated on each side, so that word equations stay
      equations. *)
   fun rel_facts th =
@@ -617,6 +627,8 @@ in
                guard. *)
             if is_app ``Abbrev`` th then ([], [])
             else if is_app ``arm64_asl_ok`` th then (ok_facts th, [])
+            else if is_app ``arm64_asl_config`` th then (config_facts th, [])
+            else if is_app ``arm64_asl_full`` th then (full_facts th, [])
             else if is_app ``state_rel`` th then
               let val fs = rel_facts th in (fs, List.filter (is_eq o concl) fs) end
             else ([th], if is_eq (concl th) then [th] else [])

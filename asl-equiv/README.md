@@ -18,7 +18,7 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+  aslSimTheory aslSimCsscTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -37,12 +37,18 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
 - `proofs/` relates the two. `arm64Asl` defines the state relation, the
   system configuration `arm64-hol` assumes (EL0, not in Debug state, and
   so on), the specification's step, and `asl_complete`, the converse of
-  the simulation (not yet proved). `asl_complete` takes a related state in
+  the simulation. `asl_complete` takes a related state in
   that configuration with every feature Armv9.4-A requires implemented, an
   aligned PC that `arm64-hol` may execute from, and a successful step of
   the specification; it states that `arm64-hol` decodes the instruction and
   that its step, when it doesn't fault, reaches a related state. So an
-  instruction `arm64-hol` lacks can't go unnoticed. `aslSim` proves the
+  instruction `arm64-hol` lacks can't go unnoticed. `aslComplete` proves
+  this property for all immediate data-processing encodings and the
+  five unallocated top-level groups. It proves it for register
+  data-processing encodings outside the FlagM and pointer-authentication
+  dispatch clauses. The full-profile forward proofs used here cover
+  integer immediate and register data processing, including CRC32 and
+  CSSC. The branch and FMOV proofs use the pilot profile. `aslSim` proves the
   simulation so far, with only the features `arm64-hol` models
   implemented: NOP, ADD/SUB (immediate), FMOV between vector and general
   registers (64-bit), and every general-register and SIMD&FP load and

@@ -1,32 +1,15 @@
-(* The simulation of arm64-hol's step by the Armv9.4-A specification's. *)
+(* The forward simulation. The opt-in ASL build also checks reverse
+   completeness through the aslComplete ancestor. *)
 Theory aslSim
 Ancestors
-  aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
-  aslSimCrc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
+  aslComplete aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
+  aslSimCrc aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
   aslSimMultiply aslSimShift arm64Isa arm64IsaCv
 Libs aslEvalLib
 
 val rel_simps = aslEvalLib.rel_simps
 
-Theorem asl_sim_add_imm:
-  asl_sim (AddImm sf sub flags shift d n imm)
-Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
-  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >> Cases_on `shift` >>
-  Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
-  ([`ExecuteA64 _`],
-   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.flag_field_def,
-       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
-       arm64IsaTheory.execute_with_def] >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC aslEvalLib.FIELDS_CONV >>
-   irule_at (Pos hd) EQ_REFL >>
-   gvs (arm64IsaTheory.write_arith_def :: arm64IsaTheory.arm_add_with_carry_def :: rel_simps))
-QED
+Theorem asl_sim_add_imm = aslEvalLib.pilot_simulation asl_sim_add_imm_both
 
 Theorem asl_sim_nop:
   asl_sim Nop
@@ -225,6 +208,9 @@ Definition asl_scalar_def:
     | Divide _ _ _ _ _ => T
     | BitOp _ _ _ _ => T
     | Crc32 _ _ _ _ _ => T
+    | CsscUnary _ _ _ _ => T
+    | CsscMinMaxImm _ _ _ _ _ => T
+    | CsscMinMaxReg _ _ _ _ _ => T
     | SimdTransfer opn _ _ => (opn = FmovW ∨ opn = FmovX ∨ opn = FmovToD)
     | _ => F
 End
@@ -240,6 +226,9 @@ Proof
        asl_sim_multiply_cases, asl_sim_variable_shift, asl_sim_extract,
        asl_sim_divide, asl_sim_bit_op, asl_sim_logical_reg, asl_sim_logical_imm,
        asl_sim_bitfield, asl_sim_add_extend, asl_sim_crc32, asl_sim_fmov_to_d,
+       aslEvalLib.pilot_simulation asl_sim_cssc_unary,
+       aslEvalLib.pilot_simulation asl_sim_cssc_min_max_imm,
+       aslEvalLib.pilot_simulation asl_sim_cssc_min_max_reg,
        asl_sim_nop, asl_sim_add_imm, asl_sim_fmov_x, asl_sim_ldr_x, asl_sim_str_x] >>
   rpt strip_tac >> gvs[asl_sim_scalar_cases, asl_sim_fmov_x, asl_sim_fmov_to_d,
                         asl_sim_ldr_x, asl_sim_str_x]

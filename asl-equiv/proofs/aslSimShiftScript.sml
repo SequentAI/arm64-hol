@@ -28,11 +28,11 @@ Proof
   simp[GSYM integerTheory.int_mod, integerTheory.INT_MOD]
 QED
 
-Theorem asl_sim_variable_shift:
-  asl_sim (VariableShift sf shift d n m)
+Theorem asl_sim_variable_shift_both:
+  asl_sim_both (VariableShift sf shift d n m)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `shift` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -54,3 +54,5 @@ Proof
    CONV_TAC (TRY_CONV (LHS_CONV (RAND_CONV (REWR_CONV wordsTheory.WORD_OR_COMM)))) >>
    blastLib.BBLAST_TAC)
 QED
+
+Theorem asl_sim_variable_shift = aslEvalLib.pilot_simulation asl_sim_variable_shift_both

@@ -401,6 +401,7 @@ QED
 
 (* The feature register as a list of literals, for evaluation. *)
 Theorem asl_features_eq = EVAL ``asl_features``
+Theorem asl_features_v94_eq = EVAL ``features_of asl_profile_v94``
 
 (* The instruction the specification fetches, as bits of memory. *)
 Theorem fetch_bits:
@@ -938,7 +939,7 @@ Theorem foreachE_rw[local] =
       sail2_monadic_combinatorsTheory.foreachE_ind),
      WF_REL_TAC `measure (LENGTH o FST)` >> rw[]))
 
-Theorem vec_of_bits_at[local]:
+Theorem vec_of_bits_at:
   k < dimindex(:α) ⇒
   ((vec_of_bits [access_vec_dec (w : α word) (&k)] : word1) = 1w ⇔ word_bit k w)
 Proof
@@ -1090,6 +1091,39 @@ Proof
   simp[access_vec_dec_word, sail2_valuesTheory.nat_of_int_def, wordsTheory.word_bit_def]
 QED
 
+Theorem bit_count_fold[local]:
+  ∀n (acc:int). n ≤ dimindex(:α) ⇒
+    FOLDL
+      (λacc i. if (vec_of_bits [access_vec_dec (w:α word) i] : word1) = 1w
+                then acc + 1 else acc)
+      acc (GENLIST (λi. &i) n) =
+    acc + &bit_count_upto n w
+Proof
+  Induct >- simp[wordsTheory.bit_count_upto_0] >>
+  rpt strip_tac >>
+  `n < dimindex(:α) ∧ n ≤ dimindex(:α)` by decide_tac >>
+  asm_simp_tac bool_ss
+    [GENLIST, SNOC_APPEND, rich_listTheory.FOLDL_APPEND, FOLDL,
+     access_vec_dec_in_range, wordsTheory.bit_count_upto_SUC] >>
+  `(w:α word) ' n ⇔ word_bit n w` by
+    asm_simp_tac bool_ss [wordsTheory.word_bit_thm] >>
+  ASM_REWRITE_TAC [] >>
+  Cases_on `word_bit n w` >>
+  simp[GSYM integerTheory.INT_ADD, v2w_T, v2w_F,
+       sail2_valuesTheory.bitU_of_bool_def,
+       EVAL ``(vec_of_bits [B0] : word1)``, EVAL ``(vec_of_bits [B1] : word1)``] >>
+  POP_ASSUM_LIST (K ALL_TAC) >> intLib.ARITH_TAC
+QED
+
+Theorem bit_count_word:
+  BitCount (w:α word) = &bit_count w
+Proof
+  `index_list 0 (&dimindex(:α) - 1) 1 = GENLIST (λi. &i) (dimindex(:α))` by
+    (mp_tac (Q.SPEC `0` (Q.INST [`n` |-> `dimindex(:α)`] index_list_up)) >> simp[]) >>
+  simp[armv9_p1Theory.BitCount_def, wordsTheory.word_len_def, LET_THM,
+       foreach_foldl, bit_count_fold, wordsTheory.bit_count_def]
+QED
+
 Theorem reverse_update[local]:
   n < dimindex(:α) ⇒
   update_vec_dec (out : α word) (&dimindex(:α) - &n - 1)
@@ -1159,7 +1193,7 @@ Theorem execute_rbit_word =
     armv9_p30Theory.execute_aarch64_instrs_integer_arithmetic_rbit_def
 
 (* For 32- and 64-bit scalar operands, extension followed by a left shift. *)
-Theorem bind_return_fail[local]:
+Theorem bind_return_fail:
   bindS (returnS v) f = f v ∧ bindS (failS msg) f = failS msg
 Proof
   simp[FUN_EQ_THM, sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
@@ -1596,7 +1630,7 @@ Proof
   gvs[arithmeticTheory.MOD_LESS]
 QED
 
-Theorem bind_throw[local]:
+Theorem bind_throw:
   bindS (throwS e) f = throwS e
 Proof
   simp[FUN_EQ_THM, sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.throwS_def,

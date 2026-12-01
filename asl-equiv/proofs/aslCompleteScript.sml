@@ -1,0 +1,720 @@
+(* Per-encoding reverse completeness for the Armv9.4-A profile. *)
+Theory aslComplete
+Ancestors
+  aslStep aslLemmas aslSimAlu aslSimBitOp aslSimBitfield aslSimCompare aslSimCrc
+  aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
+  aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
+Libs aslEvalLib intLib wordsLib
+
+Definition asl_complete_word_def:
+  asl_complete_word (w:word32) ⇔
+    ∀s asl asl'.
+      state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ∧
+      access_ok functional_storage Execute 4 s s.pc ∧
+      fetch functional_storage s = w ∧
+      (Value (), asl') ∈ arm64_asl_next asl ⇒
+      IS_SOME (decode armv9_4 w) ∧
+      ∀s'. step armv9_4 s = Next s' ⇒ state_rel s' asl'
+End
+
+Theorem asl_complete_iff:
+  asl_complete ⇔ ∀w. asl_complete_word w
+Proof
+  metis_tac[asl_complete_def, asl_complete_word_def]
+QED
+
+Theorem asl_complete_word_of_sim:
+  decode armv9_4 w = SOME i ∧ asl_sim_full i ⇒ asl_complete_word w
+Proof
+  rw[asl_complete_word_def, step_def, step_with_def] >>
+  fs[asl_sim_full_def] >>
+  imp_res_tac encode_of_decode >>
+  first_x_assum (drule_all_then strip_assume_tac) >>
+  fs[]
+QED
+
+Triviality seq_no_value:
+  (∀s'. (Value (), s') ∉ m s) ⇒ (Value v, t) ∉ seqS m k s
+Proof
+  strip_tac >> CCONTR_TAC >> pop_assum mp_tac >>
+  simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def,
+       pred_setTheory.IN_BIGUNION, pred_setTheory.IN_IMAGE, PULL_EXISTS] >>
+  rpt strip_tac >>
+  PairCases_on `x` >> Cases_on `x0` >> gvs[]
+QED
+
+Theorem asl_complete_word_of_no_value:
+  (∀pc asl asl'.
+     arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
+     (Value (), asl') ∉ DecodeA64 pc w asl) ⇒
+  asl_complete_word w
+Proof
+  strip_tac >> rewrite_tac[asl_complete_word_def] >>
+  rpt gen_tac >> strip_tac >>
+  drule_all_then assume_tac asl_next_decode_full >>
+  qpat_x_assum `arm64_asl_next _ = _`
+    (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
+  qpat_x_assum `fetch _ _ = _`
+    (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
+  qmatch_asmsub_abbrev_tac `seqS (DecodeA64 pc w) k prepared` >>
+  `arm64_asl_full prepared ∧ SEE_ref.read_from prepared.regstate = -1` by
+    fs (Abbr`prepared` :: armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps) >>
+  `∀t. (Value (), t) ∉ DecodeA64 pc w prepared` by metis_tac[] >>
+  metis_tac[seq_no_value]
+QED
+
+Triviality decode_reserved_undefined:
+  ∃asl'. DecodeA64_Reserved pc w asl = {(Ex (Throw (Error_Undefined ())), asl')}
+Proof
+  simp[armv9_p32Theory.DecodeA64_Reserved_def,
+       armv9_p31Theory.decode_udf_perm_undef_aarch64_instrs_udf_def,
+       sail2_monadic_combinatorsTheory.and_boolM_def,
+       sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
+       sail2_state_monadTheory.updateS_def,
+       sail2_state_monadTheory.returnS_def, sail2_state_monadTheory.throwS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY,
+       COND_RAND, COND_RATOR] >>
+  Cases_on `subrange_vec_dec w 31 16 = (0w:word16)` >>
+  Cases_on `SEE_ref.read_from asl.regstate < 1017` >>
+  simp[]
+QED
+
+Theorem asl_top_unallocated_undefined:
+  ∀w pc asl.
+    ((28 >< 25) w : word4) ∈ {0w; 1w; 2w; 3w} ⇒
+    ∃asl'. DecodeA64 pc w asl = {(Ex (Throw (Error_Undefined ())), asl')}
+Proof
+  rpt strip_tac >>
+  gvs[armv9_p32Theory.DecodeA64_def,
+      sail2_operators_mwordsTheory.subrange_vec_dec_def,
+      sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM,
+      armv9_p32Theory.DecodeA64_SME_def, armv9_p32Theory.DecodeA64_SVE_def,
+      armv9_p32Theory.DecodeA64_Unallocated1_def,
+      armv9_p32Theory.DecodeA64_Unallocated2_def,
+      sail2_state_monadTheory.throwS_def, decode_reserved_undefined] >>
+  `((31 >< 31) w : word1) = 0w ∨ ((31 >< 31) w : word1) = 1w` by
+    blastLib.BBLAST_TAC >>
+  gvs[armv9_p32Theory.DecodeA64_SME_def, sail2_state_monadTheory.throwS_def,
+      decode_reserved_undefined]
+QED
+
+Theorem asl_complete_top_unallocated:
+  ∀w. ((28 >< 25) w : word4) ∈ {0w; 1w; 2w; 3w} ⇒ asl_complete_word w
+Proof
+  rpt strip_tac >> irule asl_complete_word_of_no_value >>
+  rpt strip_tac >> drule_then (qspecl_then [`pc`, `asl`] strip_assume_tac)
+    asl_top_unallocated_undefined >>
+  fs[]
+QED
+
+Triviality asl_dispatch_dataproc_imm:
+  ((28 >< 26) w : word3) = 4w ⇒ DecodeA64 pc w = DecodeA64_DataProcImm pc w
+Proof
+  strip_tac >>
+  `((28 >< 25) w : word4) ≠ 0w ∧ ((28 >< 25) w : word4) ≠ 1w ∧
+   ((28 >< 25) w : word4) ≠ 2w ∧ ((28 >< 25) w : word4) ≠ 3w` by
+    (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  simp[armv9_p32Theory.DecodeA64_def,
+       sail2_operators_mwordsTheory.subrange_vec_dec_def,
+       sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
+QED
+
+Triviality asl_dispatch_dataproc_reg:
+  ((27 >< 25) w : word3) = 5w ⇒ DecodeA64 pc w = DecodeA64_DataProcReg pc w
+Proof
+  strip_tac >>
+  `((28 >< 25) w : word4) ≠ 0w ∧ ((28 >< 25) w : word4) ≠ 1w ∧
+   ((28 >< 25) w : word4) ≠ 2w ∧ ((28 >< 25) w : word4) ≠ 3w ∧
+   ((28 >< 26) w : word3) ≠ 4w ∧ ((28 >< 26) w : word3) ≠ 5w ∧
+   ((25 >< 25) w : word1) ≠ 0w` by
+    (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  simp[armv9_p32Theory.DecodeA64_def,
+       sail2_operators_mwordsTheory.subrange_vec_dec_def,
+       sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
+QED
+
+(* Each dispatch clause tests the word, then reads SEE and records the
+   selected clause's number before entering its own decoder. *)
+Triviality asl_decode_clause:
+  SEE_ref.read_from a.regstate = -1 ∧ -1 < see ⇒
+  bindS
+    (and_boolM (returnS matches)
+       (bindS (read_regS SEE_ref) (λseen. returnS (seen < see))))
+    (λselected. if selected then bindS (write_regS SEE_ref see) body else rest) a =
+  if matches then body () (a with regstate := SEE_ref.write_to see a.regstate)
+  else rest a
+Proof
+  Cases_on `matches` >>
+  simp[sail2_monadic_combinatorsTheory.and_boolM_def,
+       sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
+       sail2_state_monadTheory.updateS_def, sail2_state_monadTheory.returnS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Triviality asl_complete_word_of_successful_decode:
+  (∀pc asl asl'.
+     arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
+     (Value (), asl') ∈ DecodeA64 pc w asl ⇒
+     ∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i) ⇒
+  asl_complete_word w
+Proof
+  Cases_on `∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i` >>
+  metis_tac[asl_complete_word_of_sim, asl_complete_word_of_no_value]
+QED
+
+val dispatch_simps = [asl_decode_clause, sail2_concurrency_interfaceTheory.bind_def,
+  sail2_operators_mwordsTheory.subrange_vec_dec_def,
+  sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM,
+  sail2_state_monadTheory.throwS_def]
+
+(* Split one Sail dispatch test, keeping the selected sub-decoder intact. *)
+fun dispatch_once (asms, g) =
+  let val tm = find_term (fn tm => is_cond tm andalso
+        can (match_term ``f (a with regstate := SEE_ref.write_to k a.regstate)``)
+            (#2 (boolSyntax.dest_cond tm))) g
+      val (guard, _, _) = boolSyntax.dest_cond tm
+  in (ASM_CASES_TAC guard >> asm_rewrite_tac []) (asms, g) end
+
+(* Use only encoding tests as hypotheses of the bit-vector proof. *)
+fun word_facts asms =
+  List.filter (fn tm => (not (is_neg tm) orelse
+    aconv (fst (strip_comb (dest_neg tm))) ``word_bit : num -> word32 -> bool``) andalso
+    (case free_vars tm of [v] => aconv v ``w:word32`` | _ => false)) asms
+
+fun word_implies facts tm =
+  let val prove = EQT_ELIM o blastLib.BBLAST_CONV
+  in if null facts then prove tm
+     else MP (prove (mk_imp (list_mk_conj facts, tm)))
+             (LIST_CONJ (map ASSUME facts))
+  end
+
+fun word_truth facts tm =
+  let val th = QCONV (PURE_REWRITE_CONV [COND_RAND, COND_RATOR]) tm
+      val reduced = rhs (concl th)
+      val decided = EQF_INTRO (word_implies facts (mk_neg reduced))
+        handle HOL_ERR _ => EQT_INTRO (word_implies facts reduced)
+  in TRANS th decided end
+
+val classification = SIMP_CONV (srw_ss())
+  [classify_def, armv9_4_def, LET_THM, bit_op_base_def, cssc_unary_base_def]
+  ``classify armv9_4 (w:word32)``
+
+fun classify_with facts_of maximum (asms, g) =
+  let val opt_case = find_term
+        (can (match_term ``option$option_CASE (if c then x else y : arm64_instr option) z k``)) g
+      val tm = hd (snd (strip_comb opt_case))
+      val facts = facts_of asms
+      fun pick remaining tm =
+        if remaining = 0 orelse not (is_cond tm) then REFL tm else
+        (let val (guard, _, no) = boolSyntax.dest_cond tm
+            val th = word_truth facts guard
+            val selected = (RATOR_CONV (RATOR_CONV (RAND_CONV (K th))) THENC
+                            PURE_ONCE_REWRITE_CONV [COND_CLAUSES]) tm
+        in if aconv (rhs (concl th)) ``T`` then selected
+           else TRANS selected (pick (remaining - 1) no)
+        end handle HOL_ERR _ => REFL tm)
+  in PURE_ONCE_REWRITE_TAC [pick maximum tm] (asms, g) end
+
+val classify_at_most = classify_with word_facts
+
+Triviality decoded_sim_if:
+  (∃j. (if ok then SOME i else NONE) = SOME j ∧ asl_sim_full j) ⇔
+  ok ∧ asl_sim_full i
+Proof
+  Cases_on `ok` >> simp[]
+QED
+
+Triviality encoding_if:
+  ((if invalid then NONE else SOME v) = SOME w) ⇔ ¬invalid ∧ v = w
+Proof
+  Cases_on `invalid` >> simp[]
+QED
+
+(* Expose Boolean tests to the bit prover without expanding each flag into
+   a conditional word. *)
+val flag_bits = map (fn n =>
+  let val bit = numSyntax.term_of_int n
+  in Q.prove (`flag_field (word_bit ^bit w) ^bit =
+                (w:word32) && (1w << ^bit)`,
+       Cases_on `word_bit ^bit w` >> simp[flag_field_def] >>
+       pop_assum mp_tac >> blastLib.BBLAST_TAC)
+  end) [10, 11, 12, 15, 21, 22, 23, 24, 29, 30, 31]
+
+val encoding_simps = [encode_def, reg_fields_def, insert_field_def,
+  bit_op_base_def, cssc_unary_base_def, decoded_sim_if, encoding_if]
+
+fun full_simulations th =
+  map (CONJUNCT2 o REWRITE_RULE [asl_sim_both_def]) (CONJUNCTS (SPEC_ALL th))
+
+val imm_simps = List.concat (map full_simulations [asl_sim_add_imm_both,
+  asl_sim_pc_address_both, asl_sim_move_wide_both, asl_sim_logical_imm_both,
+  asl_sim_bitfield_both, asl_sim_extract_both, asl_sim_cssc_min_max_imm])
+
+val reg_simps = List.concat (map full_simulations [asl_sim_add_carry_both,
+  asl_sim_alu_cases_both, asl_sim_add_extend_both, asl_sim_compare_cases_both,
+  asl_sim_logical_reg_both, asl_sim_variable_shift_both, asl_sim_multiply_cases_both,
+  asl_sim_divide_both, asl_sim_bit_op_both, asl_sim_crc32_both,
+  asl_sim_cssc_unary, asl_sim_cssc_min_max_reg])
+
+fun encoding_tac (asms, g) =
+  let val facts = word_facts asms
+      val tm = find_term (fn tm => is_eq tm andalso aconv (rhs tm) ``w:word32``) g
+      val th = EQT_INTRO (word_implies facts tm)
+        handle HOL_ERR _ => word_truth facts tm
+  in PURE_ONCE_REWRITE_TAC [th] (asms, g) end
+
+Triviality full_write_see:
+  arm64_asl_full asl ⇒
+  arm64_asl_full (asl with regstate := SEE_ref.write_to see asl.regstate)
+Proof
+  simp (armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps)
+QED
+
+fun mte_tac (asms, g) =
+  let val outcome = rand (fst (dest_imp g))
+      fun is_mte tm = is_const tm andalso
+        let val name = #Name (dest_thy_const tm)
+        in List.exists (fn prefix => String.isPrefix prefix name)
+             ["decode_addg_", "decode_subg_", "decode_gmi_", "decode_irg_",
+              "decode_subp_", "decode_subps_"]
+        end
+      val _ = find_term is_mte outcome
+      val prepared = rand outcome
+      val preservation = PART_MATCH (rand o snd o dest_imp) full_write_see prepared
+  in (drule_then assume_tac preservation >>
+      TRY (COND_CASES_TAC >> asm_rewrite_tac []) >>
+      aslEvalLib.EXEC_AT_TAC ``(Value (),_) ∈ _`` [] >>
+      simp dispatch_simps) (asms, g)
+  end
+
+val slice_simps = [sail2_operators_mwordsTheory.slice_def,
+  sail2_operators_mwordsTheory.subrange_vec_dec_def,
+  sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
+
+fun slice_word (offset, width) =
+  let val pos = numSyntax.term_of_int offset
+      val off = intSyntax.term_of_int (Arbint.fromInt offset)
+      val size = intSyntax.term_of_int (Arbint.fromInt width)
+      val ty = wordsSyntax.mk_int_word_type width
+      val input = inst [beta |-> wordsSyntax.dest_word_type ty]
+                    ``slice (w:word32) ^off ^size : β word``
+      val output = wordsSyntax.mk_w2w (``(w:word32) >>> ^pos``, wordsSyntax.dest_word_type ty)
+  in Q.prove (`^input = ^output`,
+       simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) slice_simps >>
+       blastLib.BBLAST_TAC)
+  end
+
+fun condition_bit n =
+  let val pos = numSyntax.term_of_int n
+      val off = intSyntax.term_of_int (Arbint.fromInt n)
+  in Q.prove (`(slice (w:word32) ^off 1 : word1) =
+                if word_bit ^pos w then 1w else 0w`,
+       simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) slice_simps >>
+       Cases_on `word_bit ^pos w` >> asm_rewrite_tac [] >>
+       pop_assum mp_tac >> blastLib.BBLAST_TAC)
+  end
+
+val imm_fields = map slice_word [(10,6), (16,6), (21,2), (29,2)] @
+                 map condition_bit [22,31]
+
+(* An invalid encoding can be rejected without evaluating its execution. *)
+fun split_imm_width (asms, g) =
+  let val _ = find_term (fn tm => is_eq tm andalso aconv (rhs tm) ``w:word32``) g
+  in (Cases_on `word_bit 31 w` >> Cases_on `word_bit 22 w` >>
+      simp[flag_field_def] >>
+      TRY encoding_tac >> simp[]) (asms, g)
+  end
+
+(* Fixed opcode fields can decide the decoder's internal opcode dispatch
+   before evaluating the monadic guard. *)
+fun fix_word2_opcode field (asms, g) =
+  let val _ = find_term (aconv field) g
+      val facts = word_facts asms
+      val values = [``0w:word2``, ``1w:word2``, ``2w:word2``, ``3w:word2``]
+      val eq = tryfind (fn value => word_implies facts (mk_eq (field, value))) values
+  in PURE_ONCE_REWRITE_TAC [eq] (asms, g) end
+
+fun selected_decoder g =
+  let val outcome = if is_imp g then snd (pred_setSyntax.dest_in (fst (dest_imp g)))
+                    else lhs (snd (dest_exists (snd (dest_conj (snd (dest_disj g))))))
+  in #Name (dest_thy_const (fst (strip_comb outcome))) end
+
+fun split_decode_width prefixes (asms, g) =
+  let val name = selected_decoder g
+      fun fixed_width goal =
+        let val eq = word_truth (word_facts asms) ``word_bit 31 (w:word32)``
+            val width = if aconv (rhs (concl eq)) ``T`` then EQT_ELIM eq else EQF_ELIM eq
+        in assume_tac width goal end
+  in if List.exists (fn prefix => String.isPrefix prefix name) prefixes
+     then (fixed_width ORELSE Cases_on `word_bit 31 w`) (asms, g)
+     else ALL_TAC (asms, g)
+  end
+
+Triviality value_not_exception:
+  (Value v,t) ≠ (Ex e,s)
+Proof
+  simp[]
+QED
+
+val rejection_simps = [sail2_state_monadTheory.throwS_def,
+  sail2_state_monadTheory.failS_def, pred_setTheory.IN_INSERT,
+  pred_setTheory.NOT_IN_EMPTY, value_not_exception]
+
+Triviality bind_conditional:
+  bindS (if test then yes else no) k =
+  if test then bindS yes k else bindS no k
+Proof
+  Cases_on `test` >> simp[]
+QED
+
+Triviality bind_to_throw_no_value:
+  (Value v, t) ∉ bindS m (λ_. throwS e) s
+Proof
+  simp[sail2_state_monadTheory.bindS_def, pred_setTheory.IN_BIGUNION,
+       pred_setTheory.IN_IMAGE, PULL_EXISTS] >>
+  rpt strip_tac >> PairCases_on `x` >> Cases_on `x0` >>
+  gvs[sail2_state_monadTheory.throwS_def]
+QED
+
+Triviality word1_not_zero:
+  (x:word1) ≠ 0w ⇔ x = 1w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Triviality evaluated_bit_is_zero:
+  l2n 2 (bitify [] [b]) MOD 2 = 0 ⇔ ¬b
+Proof
+  Cases_on `b` >> EVAL_TAC
+QED
+
+val word1_distinct = EVAL ``(0w:word1) = 1w``
+val word1_distinct_sym = EVAL ``(1w:word1) = 0w``
+
+fun expose_rejection_at select (goal as (_, g)) =
+  let val outcome = select g
+      val {Thy, Name, ...} = dest_thy_const (fst (strip_comb outcome))
+  in asm_simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss ++ wordsLib.SIZES_ss ++
+                   wordsLib.WORD_GROUND_ss ++ numSimps.REDUCE_ss)
+       [DB.fetch Thy (Name ^ "_def"), LET_THM, pairTheory.UNCURRY,
+        sail2_concurrency_interfaceTheory.bind_def, bind_return_fail, bind_throw,
+        bind_conditional, bind_to_throw_no_value, lemTheory.w2ui_def,
+        integerTheory.int_gt, integerTheory.INT_LT,
+        undefined_overrideTheory.undefined_bool0_def,
+        undefined_overrideTheory.undefined_bitvector0_def, undefined_overrideTheory.undefined_int0_def,
+        decode_bit_masks64_word, decode_bit_masks32_word,
+        word1_distinct, word1_distinct_sym, word1_not_zero, vec_of_bits_at] goal
+  end
+
+val expose_rejection = expose_rejection_at (snd o pred_setSyntax.dest_in o dest_neg)
+
+fun reject_unencodable_tac (goal as (_, g)) =
+  if is_imp g then (PURE_ONCE_REWRITE_TAC [GSYM CONTRAPOS_THM] >> disch_tac) goal
+  else ALL_TAC goal
+
+Triviality pc_address_class:
+  0x1F000000w && (w:word32) = 0x10000000w ⇔
+  ((28 >< 24) w : word5) = 16w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Triviality pc_address_not_bit_op:
+  ((28 >< 24) (w:word32) : word5) = 16w ⇒
+  0x7FFFFC00w && w ≠ 0x5AC00000w ∧ 0x7FFFFC00w && w ≠ 0x5AC00400w ∧
+  0x7FFFFC00w && w ≠ 0x5AC00800w ∧ 0x7FFFFC00w && w ≠ 0x5AC00C00w ∧
+  0x7FFFFC00w && w ≠ 0x5AC01000w ∧ 0x7FFFFC00w && w ≠ 0x5AC01400w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+(* The tag arithmetic clauses are outside the base integer decoder. *)
+Definition asl_dataproc_imm_mte_def:
+  asl_dataproc_imm_mte (w:word32) ⇔
+    ((15 >< 14) w : word2) = 0w ∧
+    (((31 >< 22) w : word10) = 0b1001000110w ∨
+     ((31 >< 22) w : word10) = 0b1101000110w)
+End
+
+Triviality disj_as_imp:
+  (p ∨ q) ⇔ (¬p ⇒ q)
+Proof
+  Cases_on `p` >> simp[]
+QED
+
+fun assume_decode_rejection (goal as (_, g)) =
+  if is_disj g then (ONCE_REWRITE_TAC [disj_as_imp] >> strip_tac) goal
+  else ALL_TAC goal
+
+Triviality decoded_total_sim_if:
+  (∃j. (if ok then SOME i else NONE) = SOME j ∧ asl_sim_full j ∧
+       ∀s. ∃s'. execute_with functional_storage j s = Next s') ⇔
+  ok ∧ asl_sim_full i ∧ ∀s. ∃s'. execute_with functional_storage i s = Next s'
+Proof
+  Cases_on `ok` >> simp[]
+QED
+
+Triviality decoded_none_if:
+  ((if ok then SOME i else NONE) = NONE) ⇔ ¬ok
+Proof
+  Cases_on `ok` >> simp[]
+QED
+
+fun reduce_exception (goal as (_, g)) =
+  let val outcome = lhs (snd (dest_exists g))
+      val th = aslEvalLib.EXEC outcome
+  in PURE_ONCE_REWRITE_TAC [th] goal end
+
+fun focus_fallthrough (goal as (_, g)) =
+  let val _ = match_term ``decode armv9_4 w = NONE`` (snd (dest_disj g))
+  in DISJ2_TAC goal end
+
+fun split_classifier_test (goal as (_, g)) =
+  let val opt_case = find_term
+        (can (match_term ``option$option_CASE (if c then x else y : arm64_instr option) z k``)) g
+      val (guard, _, _) = boolSyntax.dest_cond (hd (snd (strip_comb opt_case)))
+  in (ASM_CASES_TAC guard >> asm_rewrite_tac []) goal end
+
+val fallthrough_facts = List.filter (fn tm =>
+  case free_vars tm of [v] => aconv v ``w:word32`` | _ => false)
+
+fun close_word_goal (asms, g) =
+  ACCEPT_TAC (word_implies (fallthrough_facts asms) g) (asms, g)
+
+Triviality dataproc_imm_decodes_or_undefined:
+  ∀w pc asl.
+    ((28 >< 26) w : word3) = 4w ∧ ¬asl_dataproc_imm_mte w ∧
+    SEE_ref.read_from asl.regstate = -1 ⇒
+    (∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i ∧
+         ∀s. ∃s'. execute_with functional_storage i s = Next s') ∨
+    (decode armv9_4 w = NONE ∧
+     ∃asl'. DecodeA64_DataProcImm pc w asl = {(Ex (Throw (Error_Undefined ())), asl')})
+Proof
+  rpt gen_tac >> strip_tac >>
+  fs[asl_dataproc_imm_mte_def, LEFT_AND_OVER_OR] >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+    (armv9_p32Theory.DecodeA64_DataProcImm_def :: dispatch_simps) >>
+  rpt dispatch_once >> fs[] >>
+  TRY focus_fallthrough >>
+  rpt (qpat_x_assum `_ ∧ _` strip_assume_tac) >>
+  TRY (split_decode_width ["decode_adr"]) >>
+  rewrite_tac [decode_def, classification] >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  asm_simp_tac bool_ss [pc_address_class, pc_address_not_bit_op] >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  simp (decoded_total_sim_if :: decoded_none_if :: execute_with_def ::
+        imm_simps @ encoding_simps) >>
+  simp flag_bits >>
+  TRY encoding_tac >> simp[] >>
+  TRY split_imm_width >>
+  TRY split_classifier_test >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  simp (decoded_none_if :: encoding_simps) >>
+  TRY split_classifier_test >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  simp (decoded_none_if :: encoding_simps) >>
+  assume_decode_rejection >>
+  Cases_on `word_bit 31 w` >> Cases_on `word_bit 22 w` >>
+  asm_rewrite_tac imm_fields >>
+  fs[] >>
+  TRY (fix_word2_opcode ``w2w ((w:word32) >>> 29) : word2``) >>
+  TRY (expose_rejection_at (lhs o snd o dest_exists)) >>
+  asm_simp_tac bool_ss
+    (evaluated_bit_is_zero :: wordsTheory.word_bit_def :: rejection_simps) >>
+  TRY reduce_exception >>
+  gvs (evaluated_bit_is_zero :: wordsTheory.word_bit_def :: rejection_simps) >>
+  simp[flag_field_def] >>
+  TRY close_word_goal >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  TRY split_classifier_test >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  TRY split_classifier_test >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  gvs (decoded_none_if :: flag_field_def :: encoding_simps) >>
+  TRY close_word_goal >>
+  simp[classify_simd_def, simd_transfer_base_def, aes_base_def] >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  simp[]
+QED
+
+Triviality seq_exception:
+  m s = {(Ex e, t)} ⇒ seqS m k s = {(Ex e, t)}
+Proof
+  simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Theorem asl_dataproc_imm_undefined:
+  ∀w s asl.
+    ((28 >< 26) w : word3) = 4w ∧ ¬asl_dataproc_imm_mte w ∧
+    state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ∧
+    fetch functional_storage s = w ⇒
+    (decode armv9_4 w = NONE ⇔
+     ∃asl'. arm64_asl_next asl = {(Ex (Throw (Error_Undefined ())), asl')})
+Proof
+  rpt gen_tac >> strip_tac >>
+  drule_all_then assume_tac asl_next_decode_full >>
+  qpat_assum `fetch _ _ = _` (fn fetch_eq =>
+    qpat_x_assum `arm64_asl_next _ = _`
+      (assume_tac o PURE_ONCE_REWRITE_RULE [fetch_eq])) >>
+  qmatch_asmsub_abbrev_tac `seqS (DecodeA64 pc w) k prepared` >>
+  `SEE_ref.read_from prepared.regstate = -1` by
+    fs (Abbr`prepared` :: armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps) >>
+  `DecodeA64 pc w = DecodeA64_DataProcImm pc w` by metis_tac[asl_dispatch_dataproc_imm] >>
+  drule_all_then (qspec_then `pc` strip_assume_tac) dataproc_imm_decodes_or_undefined
+  >- (first_x_assum (qspec_then `s` strip_assume_tac) >>
+      `encode i = SOME (fetch functional_storage s)` by metis_tac[encode_of_decode] >>
+      qpat_x_assum `asl_sim_full i`
+        (mp_tac o Q.SPECL [`s`, `s'`, `asl`] o REWRITE_RULE [asl_sim_full_def]) >>
+      impl_tac >- asm_rewrite_tac [] >>
+      disch_then (qx_choose_then `next` strip_assume_tac) >>
+      simp[Once (ASSUME ``arm64_asl_next asl = {(Value (), next)}``)]) >>
+  qpat_x_assum `DecodeA64 pc w = _`
+    (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
+  fs[] >>
+  qexists_tac `asl'` >>
+  irule seq_exception >>
+  asm_rewrite_tac []
+QED
+
+Triviality dataproc_imm_mte_no_value:
+  ∀w pc asl asl'.
+    asl_dataproc_imm_mte w ∧ arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
+    (Value (), asl') ∈ DecodeA64_DataProcImm pc w asl ⇒ F
+Proof
+  rpt gen_tac >> strip_tac >>
+  fs[asl_dataproc_imm_mte_def] >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+    (armv9_p32Theory.DecodeA64_DataProcImm_def :: dispatch_simps) >>
+  rpt dispatch_once >>
+  simp[] >>
+  TRY mte_tac >>
+  (fn (asms, g) => CONTR_TAC (word_implies (fallthrough_facts asms) ``F``) (asms, g))
+QED
+
+Theorem asl_complete_dataproc_imm:
+  ∀w. ((28 >< 26) w : word3) = 4w ⇒ asl_complete_word w
+Proof
+  rpt strip_tac >> irule asl_complete_word_of_successful_decode >>
+  rpt gen_tac >> strip_tac >>
+  `DecodeA64 pc w = DecodeA64_DataProcImm pc w` by metis_tac[asl_dispatch_dataproc_imm] >>
+  Cases_on `asl_dataproc_imm_mte w`
+  >- metis_tac[dataproc_imm_mte_no_value] >>
+  drule_all_then (qspec_then `pc` strip_assume_tac) dataproc_imm_decodes_or_undefined
+  >- metis_tac[] >>
+  fs[]
+QED
+
+(* The register slice leaves these FlagM and pointer-authentication
+   dispatch clauses for the next slice. *)
+Definition asl_dataproc_reg_pending_def:
+  asl_dataproc_reg_pending (w:word32) ⇔
+    ((31 >< 14) w : 18 word) = 0b110110101100000100w ∨
+    (((31 >< 21) w : word11) = 0b10011010110w ∧
+     ((15 >< 10) w : word6) = 0b001100w) ∨
+    (((31 >< 11) w : 21 word) = 0b110110101100000101000w ∧
+     ((9 >< 5) w : word5) = 31w) ∨
+    (((31 >< 21) w : word11) = 0b10111010000w ∧
+     ((14 >< 10) w : word5) = 1w ∧ ((4 >< 4) w : word1) = 0w) ∨
+    (((31 >< 15) w : 17 word) = 0b00111010000000000w ∧
+     ((13 >< 10) w : word4) = 2w ∧ ((4 >< 0) w : word5) = 13w)
+End
+
+fun pending_reg_tac (asms, g) =
+  let val pending = rhs (concl (SPEC_ALL asl_dataproc_reg_pending_def))
+      val proof = word_implies (word_facts asms) pending
+  in (assume_tac (PURE_REWRITE_RULE [GSYM asl_dataproc_reg_pending_def] proof) >>
+      simp[]) (asms, g)
+  end
+
+val reg_fields = map slice_word [(10,2), (10,3), (10,6), (22,2), (29,2)] @
+                 map condition_bit [10,21,29,30,31]
+
+(* Once the arm64-hol encoding test is established, negative tests of
+   earlier Sail dispatch clauses are irrelevant to the selected decoder. *)
+val discard_earlier_clauses = POP_ASSUM_LIST (fn ths =>
+  MAP_EVERY assume_tac (List.filter (fn th =>
+    let val tm = concl th in
+      not (is_neg tm andalso can (find_term wordsSyntax.is_word_extract) tm)
+    end) (List.rev ths)))
+
+Triviality select_opc_fields:
+  word_bit 0 (1w && w2w (w2w ((w:word32) >>> 10) : word5) ||
+              (if word_bit 30 w then 2w else 0w) : word2) = word_bit 10 w ∧
+  word_bit 1 (1w && w2w (w2w (w >>> 10) : word5) ||
+              (if word_bit 30 w then 2w else 0w) : word2) = word_bit 30 w
+Proof
+  Cases_on `word_bit 30 w` >> asm_rewrite_tac [] >> blastLib.BBLAST_TAC
+QED
+
+fun split_reg_opcode (asms, g) =
+  let val name = selected_decoder g
+  in if String.isPrefix "decode_crc" name then
+       wordsLib.Cases_on_word_value `w2w ((w:word32) >>> 10) : word2` (asms, g)
+     else if String.isPrefix "decode_rev_" name then
+       Cases_on `word_bit 10 w` (asms, g)
+     else ALL_TAC (asms, g)
+  end
+
+Triviality dataproc_reg_success_decodes:
+  ∀w pc asl asl'.
+    ¬asl_dataproc_reg_pending w ∧
+    arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
+    (Value (), asl') ∈ DecodeA64_DataProcReg pc w asl ⇒
+    ∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i
+Proof
+  rpt gen_tac >> strip_tac >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+    (armv9_p32Theory.DecodeA64_DataProcReg_def :: dispatch_simps) >>
+  rpt dispatch_once >>
+  simp[] >>
+  TRY pending_reg_tac >>
+  TRY mte_tac >>
+  TRY (split_decode_width ["decode_rev", "decode_crc"]) >>
+  TRY split_reg_opcode >>
+  rewrite_tac [decode_def, classification] >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  asm_rewrite_tac [] >>
+  TRY (classify_at_most 5) >>
+  TRY (classify_at_most 5) >> TRY (classify_at_most 5) >>
+  simp_tac bool_ss [optionTheory.option_case_def, decoded_sim_if] >>
+  simp_tac bool_ss reg_simps >>
+  simp_tac bool_ss (select_opc_fields :: encoding_simps) >>
+  simp flag_bits >>
+  asm_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss) [flag_field_def] >>
+  TRY encoding_tac >> simp[] >>
+  reject_unencodable_tac >>
+  discard_earlier_clauses >>
+  Cases_on `word_bit 31 w` >>
+  fs[] >>
+  TRY (qpat_x_assum `(Value (),_) ∈ _` mp_tac >> simp_tac bool_ss []) >>
+  simp_tac bool_ss reg_fields >>
+  TRY (fix_word2_opcode ``w2w ((w:word32) >>> 29) : word2``) >>
+  TRY (fix_word2_opcode ``w2w ((w:word32) >>> 10) : word2``) >>
+  TRY expose_rejection >> simp_tac bool_ss rejection_simps >>
+  gvs (evaluated_bit_is_zero :: wordsTheory.word_bit_def ::
+       rejection_simps @ dispatch_simps)
+QED
+
+Theorem asl_complete_dataproc_reg:
+  ∀w. ((27 >< 25) w : word3) = 5w ∧ ¬asl_dataproc_reg_pending w ⇒
+      asl_complete_word w
+Proof
+  rpt strip_tac >> irule asl_complete_word_of_successful_decode >>
+  asm_simp_tac bool_ss [asl_dispatch_dataproc_reg] >>
+  metis_tac[dataproc_reg_success_decodes]
+QED

@@ -36,11 +36,11 @@ Proof
     [wordsTheory.word_bit_def, wordsTheory.w2w]
 QED
 
-Theorem asl_sim_bitfield:
-  asl_sim (Bitfield sf opc d n immr imms)
+Theorem asl_sim_bitfield_both:
+  asl_sim_both (Bitfield sf opc d n immr imms)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_decode >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
@@ -80,3 +80,5 @@ Proof
                             low32_pad, low32_ones_complement, word_bit_low32] >>
    TRY IF_CASES_TAC >> gvs[low32_pad, low32_ones_complement, word_bit_low32])
 QED
+
+Theorem asl_sim_bitfield = aslEvalLib.pilot_simulation asl_sim_bitfield_both
