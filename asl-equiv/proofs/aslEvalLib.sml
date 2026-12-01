@@ -457,11 +457,14 @@ in
       fun closed g = List.all (fn v => tmem v globals) (free_vars g)
       (* The guards evaluation is stuck on: those of conditionals outside
          any binder (the code under a binder has not been reached yet),
-         but for bits nothing can decide (those of a loaded byte). *)
+         but for bits nothing can decide (those of a loaded byte) and T and
+         F, which need no decision and would use up a round's. *)
       fun guards t =
         if is_cond t then
           let val (g, _, _) = dest_cond t
-          in (if closed g andalso not (free_bit facts g) then [g] else []) @ guards g end
+              val wanted = closed g andalso not (aconv g T orelse aconv g F) andalso
+                           not (free_bit facts g)
+          in (if wanted then [g] else []) @ guards g end
         else if is_comb t then guards (rator t) @ guards (rand t)
         else []
       val fact_vars = map (fn th => (concl th, free_vars (concl th))) facts

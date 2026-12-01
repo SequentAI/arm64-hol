@@ -13,8 +13,11 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   aslMemLemmasTheory aslStepTheory \
   aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
   aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
-  aslSimMemSimd{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
+  aslSimMemSimd{,Load}{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
+  aslSimMemSimd{Literal,PairLoad{Offset,Pre,Post,NonTemporal}}Theory \
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
+  aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
+  aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
   aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
@@ -42,15 +45,13 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   instruction `arm64-hol` lacks can't go unnoticed. `aslSim` proves the
   simulation so far, with only the features `arm64-hol` models
   implemented: NOP, ADD/SUB (immediate), FMOV between vector and general
-  registers (64-bit), every general-register load and store (literal,
-  immediate in every mode, register offset, pair; PRFM), and every SIMD&FP
-  store (immediate, register offset, pair, and ST1–ST4 of multiple
-  structures and of one lane), at any address. `aslSimMem` collects the
+  registers (64-bit), and every general-register and SIMD&FP load and
+  store (literal, immediate in every mode, register offset, pair; PRFM;
+  LD1–LD4 and ST1–ST4 of multiple structures and of one lane, and LD1R–LD4R),
+  at any address. `aslSimMem` collects the
   memory forms as `asl_mem_sim`. The configuration fixes the vector
   lengths at 128 bits (no wider SME or SVE), which is what `arm64-hol`'s
-  128-bit vector registers model. Not covered yet: the SIMD&FP loads
-  (single register, pair, literal, LD1–LD4 and their lane and replicate
-  forms). Not covered: a single or pair transfer that writes back to a
+  128-bit vector registers model. Not covered: a single or pair transfer that writes back to a
   base register it also transfers is CONSTRAINED UNPREDICTABLE, and the
   specification executes it (a load without the write-back, a store with
   the register's value), but `arm64-hol` rejects it, so it is a known gap

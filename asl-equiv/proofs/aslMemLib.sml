@@ -186,12 +186,13 @@ fun mem_instance asms t =
     (* With the facts evaluation uses, in the form it states registers in
        (the exception level of a descriptor not yet evaluated, say). *)
     val rel_facts = List.concat (map (fst o aslEvalLib.assum_facts o ASSUME) rel_asms)
-    (* The conditions hold whatever the vector registers hold, which a
-       structure load has written many times over: proved with them as
-       variables, simplifying no writes. *)
+    (* The conditions hold whatever a load has written to the vector
+       registers, which a structure load does many times over: proved with
+       those written as variables, simplifying no writes. The registers as
+       the state held them stay, for the facts about them. *)
     val conds = fst (dest_imp (concl lemma))
-    val zs = HOLset.listItems (HOLset.addList (empty_tmset,
-               find_terms (fn x => type_of x = vregs_ty andalso not (is_var x)) conds))
+    fun written x = type_of x = vregs_ty andalso can (find_term (same_const LUPDATE_tm)) x
+    val zs = HOLset.listItems (HOLset.addList (empty_tmset, find_terms written conds))
     val gens = map (fn z => z |-> genvar (type_of z)) zs
     val hyps_th =
       TAC_PROOF ((rel_asms, subst gens conds),

@@ -102,11 +102,12 @@ val load_close_defs =
    arm64IsaTheory.writes_back_def, integer_wordTheory.i2w_pos]
 """
 
-def load_proof(post, elems, regs, lanes=False, cases=""):
+def load_proof(post, elems, regs, lanes=False, cases="", split=False):
     """The proof for a structure load of elems elements in all into the
     vector registers t, t + 1w, ..., regs of them: of whole registers
     (load_vectors), or with lanes, of one lane of each (load_lanes) or of
-    one element replicated (load_vectors again)."""
+    one element replicated (load_vectors again). With split, the statement
+    assumes one case of ARB, n = 31w and m = 31w instead of splitting on them."""
     # A slice (of one round) or a load per step; a load takes about 40.
     steps = (44 * elems + 400) // 4
     regs_cases = ("Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-" if post
@@ -131,11 +132,11 @@ def load_proof(post, elems, regs, lanes=False, cases=""):
         (f"aslMemLib.REG_CASE_TAC `{reg(k)} = r`" if k == 0
          else f"aslMemLib.LASTGOAL_IF_ANY (aslMemLib.REG_CASE_TAC `{reg(k)} = r`)")
         for k in range(regs))
+    case_split = "~-" if split else f"\n  {cases}Cases_on `ARB:bool` >> {regs_cases}"
     return f"""Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
-  {cases}Cases_on `ARB:bool` >> {regs_cases}
+  imp_res_tac state_rel_gpr >>{case_split}
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -193,10 +194,28 @@ def multi_load(thy, opc, size, name, what):
             continue
         elems = (16 if q else 8) // 2 ** size
         for post in (False, True):
+            thm = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
+            goal = f"""asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
+            # A theorem per case of ARB (the specification's unknown values),
+            # n = 31w and, post-indexed, m = 31w: holbuild keeps every goal of
+            # a proof until it ends, which for all cases at once outgrows the heap.
+            hyps = ["(ARB:bool)", "n = 31w"] + (["m = 31w"] if post else [])
+            cases = [[h if (k >> j) & 1 else f"¬{h}" if j == 0 else h.replace("=", "≠")
+                      for j, h in enumerate(hyps)] for k in range(2 ** len(hyps))]
+            for k, hs in enumerate(cases):
+                out.append(f"""
+Theorem {thm}_{k}[local]:
+  {" ∧ ".join(hs)} ⇒ {goal}
+""" + load_proof(post, rpt * selem * elems, rpt * selem, split=True))
+            splits = " >> ".join(f"Cases_on `{h}`" for h in hyps)
             out.append(f"""
-Theorem asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}:
-  asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)
-""" + load_proof(post, rpt * selem * elems, rpt * selem))
+Theorem {thm}:
+  {goal}
+Proof
+  {splits} >>
+  simp[{", ".join(f"{thm}_{k}" for k in range(len(cases)))}]
+QED
+""")
     sys.stdout.write("".join(out))
 
 def multi(thy, opc, name, what):
