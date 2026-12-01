@@ -11,14 +11,14 @@ Datatype:
   arm64_feat = <| asimd : bool; crc32 : bool; aes : bool; pmull : bool;
                   dotprod : bool; i8mm : bool; rdm : bool;
                   sha1 : bool; sha256 : bool; sha512 : bool; sha3 : bool;
-                  sm3 : bool; sm4 : bool |>
+                  sm3 : bool; sm4 : bool; cssc : bool |>
 End
 
 Definition armv9_4_def:
   armv9_4 = <| asimd := T; crc32 := T; aes := T; pmull := T;
                dotprod := T; i8mm := T; rdm := T;
                sha1 := T; sha256 := T; sha512 := T; sha3 := T;
-               sm3 := T; sm4 := T |>
+               sm3 := T; sm4 := T; cssc := T |>
 End
 
 Datatype:
@@ -82,6 +82,10 @@ Datatype:
 End
 
 Datatype:
+  cssc_unary = CsscAbs | CsscCnt | CsscCtz
+End
+
+Datatype:
   arm64_instr =
     BranchImm bool word26
   | BCond word4 word19
@@ -107,6 +111,9 @@ Datatype:
   | MulHigh bool word5 word5 word5
   | Divide bool bool word5 word5 word5
   | BitOp bool bit_op word5 word5
+  | CsscUnary bool cssc_unary word5 word5
+  | CsscMinMaxImm bool word2 word5 word5 word8
+  | CsscMinMaxReg bool word2 word5 word5 word5
   | PcAddress bool word5 word21
   | LoadLiteral bool word2 word5 word19
   | MemImm bool word2 word2 word5 word5 mem_immediate
@@ -537,6 +544,12 @@ Definition bit_op_base_def:
   bit_op_base sf Rev32 = 0x5ac00800w
 End
 
+Definition cssc_unary_base_def:
+  cssc_unary_base CsscAbs = (0x5ac02000w : word32) ∧
+  cssc_unary_base CsscCnt = 0x5ac01c00w ∧
+  cssc_unary_base CsscCtz = 0x5ac01800w
+End
+
 Definition encode_def:
   encode (BranchImm link imm) =
     SOME (0x14000000w || flag_field link 31 || insert_field 0 imm) ∧
@@ -616,6 +629,14 @@ Definition encode_def:
   encode (BitOp sf op d n) =
     (if op = Rev32 ∧ ¬sf then NONE
      else SOME (bit_op_base sf op || flag_field sf 31 || reg_fields d n 0w)) ∧
+  encode (CsscUnary sf op d n) =
+    SOME (cssc_unary_base op || flag_field sf 31 || reg_fields d n 0w) ∧
+  encode (CsscMinMaxImm sf op d n imm) =
+    SOME (0x11c00000w || flag_field sf 31 || insert_field 18 op ||
+          insert_field 10 imm || reg_fields d n 0w) ∧
+  encode (CsscMinMaxReg sf op d n m) =
+    SOME (0x1ac06000w || flag_field sf 31 || insert_field 10 op ||
+          reg_fields d n m) ∧
   encode (PcAddress page d imm) =
     SOME (0x10000000w || flag_field page 31 ||
           insert_field 29 (w2w imm : word2) || insert_field 5 (imm >>> 2) ||
@@ -781,6 +802,8 @@ Definition classify_def:
         SOME (LogicalImm sf opc load immr imms d n)
       else if w && 0x1f800000w = 0x11000000w then
         SOME (AddImm sf sub flags load d n (w2w (w >>> 10)))
+      else if feat.cssc ∧ w && 0x7ff00000w = 0x11c00000w then
+        SOME (CsscMinMaxImm sf (w2w (w >>> 18)) d n (w2w (w >>> 10)))
       else if w && 0x1f200000w = 0x0b000000w then
         SOME (AddShift sf sub flags shift d n m amount)
       else if w && 0x1fe00000w = 0x0b200000w then
@@ -807,6 +830,11 @@ Definition classify_def:
         SOME (Divide sf (word_bit 10 w) d n m)
       else if feat.crc32 ∧ w && 0x7fe0e000w = 0x1ac04000w then
         SOME (Crc32 (word_bit 12 w) (w2w (w >>> 10)) d n m)
+      else if feat.cssc ∧ w && 0x7fe0f000w = 0x1ac06000w then
+        SOME (CsscMinMaxReg sf (w2w u) d n m)
+      else if feat.cssc ∧ unary = cssc_unary_base CsscAbs then SOME (CsscUnary sf CsscAbs d n)
+      else if feat.cssc ∧ unary = cssc_unary_base CsscCnt then SOME (CsscUnary sf CsscCnt d n)
+      else if feat.cssc ∧ unary = cssc_unary_base CsscCtz then SOME (CsscUnary sf CsscCtz d n)
       else if unary = bit_op_base sf Clz then SOME (BitOp sf Clz d n)
       else if unary = bit_op_base sf Cls then SOME (BitOp sf Cls d n)
       else if unary = bit_op_base sf Rbit then SOME (BitOp sf Rbit d n)
@@ -1254,6 +1282,27 @@ Definition bit_op_value_def:
   bit_op_value sf Rev32 x = reverse_groups 4 2 x
 End
 
+Definition cssc_unary_value_def:
+  cssc_unary_value sf CsscAbs x =
+    lane sf (if word_bit 63 (signed_lane sf x) then -x else x) ∧
+  cssc_unary_value sf CsscCnt x =
+    n2w (if sf then bit_count x else bit_count (w2w x : word32)) ∧
+  cssc_unary_value sf CsscCtz x =
+    n2w (leading_zeros (lane_size sf) (bit_op_value sf Rbit x))
+End
+
+(* Opcode bit 0 selects unsigned comparison and bit 1 selects minimum. *)
+Definition cssc_min_max_def:
+  cssc_min_max sf (op:word2) x y =
+    lane sf
+      (if word_bit 1 op then
+         if (if word_bit 0 op then lane sf x <+ lane sf y
+             else signed_lane sf x < signed_lane sf y) then x else y
+       else
+         if (if word_bit 0 op then lane sf x <=+ lane sf y
+             else signed_lane sf x <= signed_lane sf y) then y else x)
+End
+
 Definition simd_extract_def:
   simd_extract FmovW (v:word128) = (w2w (w2w v : word32) : word64) ∧
   simd_extract FmovX v = w2w v ∧
@@ -1342,6 +1391,14 @@ Definition execute_with_def:
      in Next (advance (set_gpr ops d v s))) ∧
   execute_with ops (BitOp sf op d n) s =
     Next (advance (set_gpr ops d (bit_op_value sf op (gpr ops s n)) s)) ∧
+  execute_with ops (CsscUnary sf op d n) s =
+    Next (advance (set_gpr ops d (cssc_unary_value sf op (gpr ops s n)) s)) ∧
+  execute_with ops (CsscMinMaxImm sf op d n imm) s =
+    (let y = if word_bit 0 op then w2w imm else sw2sw imm in
+     Next (advance (set_gpr ops d (cssc_min_max sf op (gpr ops s n) y) s))) ∧
+  execute_with ops (CsscMinMaxReg sf op d n m) s =
+    Next (advance (set_gpr ops d
+      (cssc_min_max sf op (gpr ops s n) (gpr ops s m)) s)) ∧
   execute_with ops (PcAddress page d imm) s =
     (let off : word64 = sw2sw imm;
          addr = if page then (s.pc && ¬0xfffw) + (off << 12) else s.pc + off
