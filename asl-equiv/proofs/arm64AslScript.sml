@@ -49,7 +49,7 @@ End
 Definition asl_profile_def:
   asl_profile =
     [FEAT_AA64EL0; FEAT_AA64EL1; FEAT_AA64EL2; FEAT_AA64EL3; FEAT_FP; FEAT_AdvSIMD; FEAT_CRC32; FEAT_AES; FEAT_PMULL; FEAT_SHA1;
-     FEAT_SHA256; FEAT_SHA512; FEAT_SHA3; FEAT_SM3; FEAT_SM4]
+     FEAT_SHA256; FEAT_SHA512; FEAT_SHA3; FEAT_SM3; FEAT_SM4; FEAT_CSSC]
 End
 
 (* The features Armv9.4-A requires, which profile completeness assumes so
@@ -69,7 +69,7 @@ Definition asl_profile_v94_def:
      FEAT_DPB2; FEAT_BTI; FEAT_SSBS;
      FEAT_AMUv1p1; FEAT_BF16; FEAT_FGT; FEAT_ECV; FEAT_I8MM;
      FEAT_XS; FEAT_WFxT; FEAT_HBC; FEAT_MOPS; FEAT_NMI;
-     FEAT_CLRBHB; FEAT_PRFMSLC; FEAT_SPECRES2; FEAT_CSSC; FEAT_RASv2; FEAT_CHK;
+     FEAT_CLRBHB; FEAT_PRFMSLC; FEAT_SPECRES2; FEAT_RASv2; FEAT_CHK;
      FEAT_FP16]
 End
 
@@ -153,6 +153,23 @@ Definition asl_sim_def:
       execute_with functional_storage i s = Next s' ⇒
       ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
              state_rel s' asl' ∧ arm64_asl_ok asl'
+End
+
+(* The full-profile simulation gives the outcome needed by reverse
+   completeness whenever the executable model takes a successful step. *)
+Definition asl_sim_full_def:
+  asl_sim_full i ⇔
+    ∀s s' asl.
+      state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ∧
+      encode i = SOME (fetch functional_storage s) ∧
+      execute_with functional_storage i s = Next s' ⇒
+      ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+             state_rel s' asl' ∧ arm64_asl_full asl'
+End
+
+(* The same scalar proof checks each feature profile independently. *)
+Definition asl_sim_both_def:
+  asl_sim_both i ⇔ asl_sim i ∧ asl_sim_full i
 End
 
 (* Profile completeness, the converse of simulation, for the features
