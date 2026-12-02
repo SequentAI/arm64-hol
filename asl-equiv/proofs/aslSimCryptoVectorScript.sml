@@ -18,6 +18,7 @@ Proof
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
+  Cases_on `ARB:bool` >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
@@ -41,6 +42,7 @@ Proof
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
+  Cases_on `ARB:bool` >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
@@ -63,6 +65,7 @@ Proof
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
+  Cases_on `ARB:bool` >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
@@ -86,6 +89,7 @@ Proof
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
+  Cases_on `ARB:bool` >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
   STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>

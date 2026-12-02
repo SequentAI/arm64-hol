@@ -9,6 +9,22 @@ Proof
   blastLib.BBLAST_TAC
 QED
 
+Theorem crypto_nonsecure_bit:
+  word_bit 0 (w:word64) ⇒ ((0 >< 0) w : word1) = 1w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Theorem crypto_vreg_index:
+  LENGTH (zs:'a list) = 32 ⇒
+  (if &LENGTH zs - 1 - &w2n (r:word5) < 0i then 0
+   else Num (ABS (&LENGTH zs - 1 - &w2n r))) = 31 - w2n r
+Proof
+  strip_tac >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+    [aslLemmasTheory.Num_ABS_31_w2n, vreg_index_nonneg]
+QED
+
 Theorem crypto_vreg_read:
   state_rel s asl ⇒
   LENGTH (asl.regstate.vector_32_bitvector_2048_reg "_Z") = 32 ∧
@@ -90,6 +106,51 @@ Theorem crypto_concat_shift32:
    ((127 >< 32) (d:word128) : 96 word)) = (n << 96) || (d >>> 32)
 Proof
   blastLib.BBLAST_TAC
+QED
+
+Theorem crypto_extract_insert:
+  h < dimindex(:'a) ∧ h + 1 = l + dimindex(:'b) ⇒
+  ((h >< l) (word_modify (λi. COND (l ≤ i ∧ i ≤ h) ((b:'b word) ' (i - l)))
+     (x:'a word)) : 'b word) = b
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, numSimps.ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def]
+QED
+
+Theorem crypto_extract_disjoint:
+  (h < base ∨ top < l) ⇒
+  ((h >< l) (word_modify (λi. COND (base ≤ i ∧ i ≤ top) (f i))
+     (x:'a word)) : 'b word) = (h >< l) x
+Proof
+  strip_tac >>
+  srw_tac [fcpLib.FCP_ss, numSimps.ARITH_ss]
+    [wordsTheory.word_extract_def, wordsTheory.w2w, wordsTheory.word_bits_def,
+     wordsTheory.word_modify_def] >>
+  Cases_on `i < dimindex(:α)` >>
+  fs[fcpTheory.FCP_BETA] >>
+  Cases_on `i + l < dimindex(:α)` >>
+  fs[fcpTheory.FCP_BETA, arithmeticTheory.NOT_LESS, wordsTheory.DIMINDEX_GT_0] >>
+  Cases_on `i + l ≤ h` >> fs[] >>
+  `¬(base ≤ i + l ∧ i + l ≤ top)` by decide_tac >>
+  simp[]
+QED
+
+Theorem crypto_extract_disjoint_low:
+  k < l ⇒
+  ((h >< l) (word_modify (λi. COND (i ≤ k) (f i)) (x:'a word)) : 'b word) = (h >< l) x
+Proof
+  strip_tac >>
+  mp_tac (Q.INST [`base` |-> `0`, `top` |-> `k`] crypto_extract_disjoint) >>
+  simp[]
+QED
+
+Theorem crypto_concat_lanes32:
+  (((((d:word32) @@ (c:word32)) : word64) @@ (b:word32)) : 96 word) @@ (a:word32) =
+  lanes32 a b c d
+Proof
+  simp[lanes32_def] >> blastLib.BBLAST_TAC
 QED
 
 Theorem crypto_shift7_lane64:
