@@ -278,9 +278,9 @@ Theorem asl_step_crypto_full:
   ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
          state_rel s' asl' ∧ arm64_asl_full asl'
 Proof
-  strip_tac >>
-  gvs[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >>
+  rw[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >> gvs[] >>
   imp_res_tac arm64IsaTheory.encode_of_decode >>
+  `s.pc && 3w = 0w` by metis_tac[wordsTheory.WORD_AND_COMM] >>
   drule asl_crypto_sim_both >>
   rewrite_tac[asl_sim_both_def] >>
   disch_then (mp_tac o Q.SPECL [`s`, `s'`, `asl`] o
