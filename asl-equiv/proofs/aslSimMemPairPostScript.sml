@@ -31,10 +31,10 @@ val load_defs =
    integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_pair_post_w_store:
-  asl_sim (MemPair F 0w F PostIndex t u n imm)
+  asl_sim_both (MemPair F 0w F PostIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -84,15 +84,15 @@ Proof
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
    gvs (write_bytes_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them. *)
-   AP_TERM_TAC >> simp store_defs >>
+   AP_TERM_TAC >> rewrite_tac [write_bytes_16] >> simp store_defs >>
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)
 QED
 
 Theorem asl_sim_pair_post_w_load:
-  asl_sim (MemPair F 0w T PostIndex t u n imm)
+  asl_sim_both (MemPair F 0w T PostIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -143,15 +143,16 @@ Proof
    gvs (write_bytes_fields :: rel_simps) >>
    (* The registers a load writes, as arm64-hol writes them: both sides
       from the same reads of 4 bytes, each less than 2 ** 32. *)
-   rpt strip_tac >> rpt IF_CASES_TAC >> simp load_defs >>
+   rpt strip_tac >> rpt IF_CASES_TAC >>
+   rewrite_tac [read_bytes_pair_16] >> simp load_defs >>
    aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)
 QED
 
 Theorem asl_sim_pair_post_sw_load:
-  asl_sim (MemPair F 1w T PostIndex t u n imm)
+  asl_sim_both (MemPair F 1w T PostIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -202,15 +203,16 @@ Proof
    gvs (write_bytes_fields :: rel_simps) >>
    (* The registers a load writes, as arm64-hol writes them: both sides
       from the same reads of 4 bytes, each less than 2 ** 32. *)
-   rpt strip_tac >> rpt IF_CASES_TAC >> simp load_defs >>
+   rpt strip_tac >> rpt IF_CASES_TAC >>
+   rewrite_tac [read_bytes_pair_16] >> simp load_defs >>
    aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)
 QED
 
 Theorem asl_sim_pair_post_x_store:
-  asl_sim (MemPair F 2w F PostIndex t u n imm)
+  asl_sim_both (MemPair F 2w F PostIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -260,15 +262,15 @@ Proof
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
    gvs (write_bytes_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them. *)
-   AP_TERM_TAC >> simp store_defs >>
+   AP_TERM_TAC >> rewrite_tac [write_bytes_16] >> simp store_defs >>
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)
 QED
 
 Theorem asl_sim_pair_post_x_load:
-  asl_sim (MemPair F 2w T PostIndex t u n imm)
+  asl_sim_both (MemPair F 2w T PostIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >> Cases_on `u = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -319,6 +321,7 @@ Proof
    gvs (write_bytes_fields :: rel_simps) >>
    (* The registers a load writes, as arm64-hol writes them: both sides
       from the same reads of 4 bytes, each less than 2 ** 32. *)
-   rpt strip_tac >> rpt IF_CASES_TAC >> simp load_defs >>
+   rpt strip_tac >> rpt IF_CASES_TAC >>
+   rewrite_tac [read_bytes_pair_16] >> simp load_defs >>
    aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)
 QED

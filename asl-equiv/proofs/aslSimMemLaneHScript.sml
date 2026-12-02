@@ -31,10 +31,10 @@ val offset_sums =
 val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 
 Theorem asl_sim_lane_st1_h_offset:
-  asl_sim (MemLane q F F m F 2w sbit size t n)
+  asl_sim_both (MemLane q F F m F 2w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >>~-
@@ -103,10 +103,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st1_h_post:
-  asl_sim (MemLane q F T m F 2w sbit size t n)
+  asl_sim_both (MemLane q F T m F 2w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -175,10 +175,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st2_h_offset:
-  asl_sim (MemLane q F F m T 2w sbit size t n)
+  asl_sim_both (MemLane q F F m T 2w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >>~-
@@ -251,10 +251,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st2_h_post:
-  asl_sim (MemLane q F T m T 2w sbit size t n)
+  asl_sim_both (MemLane q F T m T 2w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -327,10 +327,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_h_offset:
-  asl_sim (MemLane q F F m F 3w sbit size t n)
+  asl_sim_both (MemLane q F F m F 3w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >>~-
@@ -407,10 +407,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_h_post:
-  asl_sim (MemLane q F T m F 3w sbit size t n)
+  asl_sim_both (MemLane q F T m F 3w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -487,10 +487,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_h_offset:
-  asl_sim (MemLane q F F m T 3w sbit size t n)
+  asl_sim_both (MemLane q F F m T 3w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >>~-
@@ -571,10 +571,10 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_h_post:
-  asl_sim (MemLane q F T m T 3w sbit size t n)
+  asl_sim_both (MemLane q F T m T 3w sbit size t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-

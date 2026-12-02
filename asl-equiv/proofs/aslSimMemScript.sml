@@ -38,10 +38,16 @@ val sim_thms =
     (List.filter (String.isPrefix "aslSimMem") (ancestry "-")))
 
 (* An instruction arm64-hol cannot encode is never fetched. *)
+Theorem asl_sim_unencoded_both:
+  encode i = NONE ⇒ asl_sim_both i
+Proof
+  simp[asl_sim_both_def, asl_sim_def, asl_sim_full_def]
+QED
+
 Theorem asl_sim_unencoded:
   encode i = NONE ⇒ asl_sim i
 Proof
-  simp[asl_sim_def]
+  metis_tac[asl_sim_unencoded_both, asl_sim_both_def]
 QED
 
 (* The general-register and SIMD&FP loads and stores, in every addressing
@@ -60,39 +66,51 @@ End
 val imm_tac =
   Cases_on `imm` >> simp sim_thms >>
   rename1 `Unscaled mode _` >> Cases_on `mode` >> simp sim_thms >>
-  irule asl_sim_unencoded >>
+  irule asl_sim_unencoded_both >>
   simp[arm64IsaTheory.encode_def, arm64IsaTheory.single_encoding_def]
 
 val reg_tac =
   wordsLib.Cases_on_word_value `ext` >> simp sim_thms >>
-  irule asl_sim_unencoded >> EVAL_TAC
+  irule asl_sim_unencoded_both >> EVAL_TAC
 
 val pair_tac =
   wordsLib.Cases_on_word_value `opc` >> Cases_on `load` >> Cases_on `mode` >>
-  simp sim_thms >> irule asl_sim_unencoded >>
+  simp sim_thms >> irule asl_sim_unencoded_both >>
   simp[arm64IsaTheory.encode_def, arm64IsaTheory.pair_ok_def]
 
 val multi_tac =
   Cases_on `q` >> Cases_on `post` >> wordsLib.Cases_on_word_value `opc` >>
-  wordsLib.Cases_on_word_value `size` >> simp sim_thms >> irule asl_sim_unencoded >>
+  wordsLib.Cases_on_word_value `size` >> simp sim_thms >> irule asl_sim_unencoded_both >>
   simp[arm64IsaTheory.encode_def, arm64IsaTheory.multi_ok_def,
        arm64IsaTheory.multi_layout_def]
 
 val lane_tac =
   Cases_on `post` >> Cases_on `r` >> wordsLib.Cases_on_word_value `opc` >>
-  simp sim_thms >> irule asl_sim_unencoded >>
+  simp sim_thms >> irule asl_sim_unencoded_both >>
   simp[arm64IsaTheory.encode_def, arm64IsaTheory.lane_ok_def]
 
-Theorem asl_mem_sim:
-  asl_mem_instr i ⇒ asl_sim i
+Theorem asl_mem_sim_both:
+  asl_mem_instr i ⇒ asl_sim_both i
 Proof
   rw[asl_mem_instr_def] >| [
     Cases_on `v` >> wordsLib.Cases_on_word_value `opc` >> simp sim_thms >>
-    irule asl_sim_unencoded >> simp[arm64IsaTheory.encode_def],
+    irule asl_sim_unencoded_both >> simp[arm64IsaTheory.encode_def],
     Cases_on `v` >> wordsLib.Cases_on_word_value `opc` >> imm_tac,
     Cases_on `v` >> wordsLib.Cases_on_word_value `opc` >> reg_tac,
     Cases_on `v` >| [pair_tac, pair_tac],
     Cases_on `load` >| [multi_tac, multi_tac],
     Cases_on `load` >| [lane_tac, lane_tac]
   ]
+QED
+
+Theorem asl_mem_sim:
+  asl_mem_instr i ⇒ asl_sim i
+Proof
+  metis_tac[asl_mem_sim_both, asl_sim_both_def]
+QED
+
+Theorem asl_mem_sim_full:
+  asl_mem_instr i ⇒ asl_sim_full i
+Proof
+  metis_tac[asl_mem_sim_both, asl_sim_both_def]
 QED

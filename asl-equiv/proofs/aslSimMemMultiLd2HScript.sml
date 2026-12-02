@@ -32,6 +32,11 @@ val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_
 
 val _ = aslEvalLib.rounds_per_step := 1
 
+val PROFILE_ASSUM_TAC =
+  let val decompose =
+        strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
+
 (* close_defs without w2w_w2w, which would cut a loaded element to its bits
    before read_bytes_w2w widens it. *)
 val load_close_defs =
@@ -39,10 +44,10 @@ val load_close_defs =
    arm64IsaTheory.writes_back_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_ld2_d_h_offset_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti F T F m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_both (MemMulti F T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -245,8 +250,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -290,10 +294,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_offset_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti F T F m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_both (MemMulti F T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -496,8 +500,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -541,10 +544,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_offset_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti F T F m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_both (MemMulti F T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -747,8 +750,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -792,10 +794,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_offset_3[local]:
-  (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti F T F m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ⇒ asl_sim_both (MemMulti F T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -998,8 +1000,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -1043,17 +1044,17 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_offset:
-  asl_sim (MemMulti F T F m 8w 1w t n)
+  asl_sim_both (MemMulti F T F m 8w 1w t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >>
   simp[asl_sim_ld2_d_h_offset_0, asl_sim_ld2_d_h_offset_1, asl_sim_ld2_d_h_offset_2, asl_sim_ld2_d_h_offset_3]
 QED
 
 Theorem asl_sim_ld2_d_h_post_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1256,8 +1257,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -1301,10 +1301,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1507,8 +1507,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -1552,10 +1551,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1758,8 +1757,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -1803,10 +1801,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_3[local]:
-  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2009,8 +2007,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -2054,10 +2051,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_4[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2260,8 +2257,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -2305,10 +2301,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_5[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2511,8 +2507,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -2556,10 +2551,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_6[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2762,8 +2757,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -2807,10 +2801,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post_7[local]:
-  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3013,8 +3007,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -3058,17 +3051,17 @@ Proof
 QED
 
 Theorem asl_sim_ld2_d_h_post:
-  asl_sim (MemMulti F T T m 8w 1w t n)
+  asl_sim_both (MemMulti F T T m 8w 1w t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>
   simp[asl_sim_ld2_d_h_post_0, asl_sim_ld2_d_h_post_1, asl_sim_ld2_d_h_post_2, asl_sim_ld2_d_h_post_3, asl_sim_ld2_d_h_post_4, asl_sim_ld2_d_h_post_5, asl_sim_ld2_d_h_post_6, asl_sim_ld2_d_h_post_7]
 QED
 
 Theorem asl_sim_ld2_q_h_offset_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti T T F m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_both (MemMulti T T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3359,8 +3352,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -3404,10 +3396,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_offset_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti T T F m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_both (MemMulti T T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3698,8 +3690,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -3743,10 +3734,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_offset_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti T T F m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_both (MemMulti T T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4037,8 +4028,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -4082,10 +4072,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_offset_3[local]:
-  (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti T T F m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ⇒ asl_sim_both (MemMulti T T F m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4376,8 +4366,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -4421,17 +4410,17 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_offset:
-  asl_sim (MemMulti T T F m 8w 1w t n)
+  asl_sim_both (MemMulti T T F m 8w 1w t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >>
   simp[asl_sim_ld2_q_h_offset_0, asl_sim_ld2_q_h_offset_1, asl_sim_ld2_q_h_offset_2, asl_sim_ld2_q_h_offset_3]
 QED
 
 Theorem asl_sim_ld2_q_h_post_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4722,8 +4711,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -4767,10 +4755,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5061,8 +5049,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -5106,10 +5093,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5400,8 +5387,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -5445,10 +5431,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_3[local]:
-  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5739,8 +5725,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -5784,10 +5769,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_4[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6078,8 +6063,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -6123,10 +6107,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_5[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6417,8 +6401,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -6462,10 +6445,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_6[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6756,8 +6739,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -6801,10 +6783,10 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post_7[local]:
-  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 8w 1w t n)
+  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -7095,8 +7077,7 @@ Proof
    simp close_defs >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -7140,7 +7121,7 @@ Proof
 QED
 
 Theorem asl_sim_ld2_q_h_post:
-  asl_sim (MemMulti T T T m 8w 1w t n)
+  asl_sim_both (MemMulti T T T m 8w 1w t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>
   simp[asl_sim_ld2_q_h_post_0, asl_sim_ld2_q_h_post_1, asl_sim_ld2_q_h_post_2, asl_sim_ld2_q_h_post_3, asl_sim_ld2_q_h_post_4, asl_sim_ld2_q_h_post_5, asl_sim_ld2_q_h_post_6, asl_sim_ld2_q_h_post_7]

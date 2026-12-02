@@ -182,7 +182,8 @@ fun mem_instance asms t =
     val lemma = INST tmi (INST_TYPE tyi lemma)
     (* The conditions hold of the states the instruction started from. *)
     val rel_asms = List.filter (fn a => can (match_term ``state_rel s asl``) a orelse
-                                        can (match_term ``arm64_asl_ok asl``) a) asms
+                                        can (match_term ``arm64_asl_ok asl``) a orelse
+                                        can (match_term ``arm64_asl_full asl``) a) asms
     (* With the facts evaluation uses, in the form it states registers in
        (the exception level of a descriptor not yet evaluated, say). *)
     val rel_facts = List.concat (map (fst o aslEvalLib.assum_facts o ASSUME) rel_asms)
@@ -197,7 +198,8 @@ fun mem_instance asms t =
     val hyps_th =
       TAC_PROOF ((rel_asms, subst gens conds),
         FULL_SIMP_TAC mem_ss
-          ([plain_acc_def, arm64_asl_ok_memstate, arm64_asl_ok_tagstate] @
+          ([plain_acc_def, arm64_asl_ok_memstate, arm64_asl_ok_tagstate,
+            arm64_asl_full_memstate, arm64_asl_full_tagstate] @
            aslEvalLib.rel_simps @ rel_facts))
       |> INST (map (fn {redex, residue} => residue |-> redex) gens)
     val th = MP lemma hyps_th

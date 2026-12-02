@@ -5,7 +5,7 @@ Libs wordsLib intLib aslEvalLib
 
 (* The access descriptor of an ordinary EL0 load or store of general or
    SIMD&FP registers: what CreateAccDescGPR and CreateAccDescASIMD make of
-   it under arm64_asl_ok. *)
+   it in either profile. *)
 Definition plain_acc_def:
   plain_acc acc ⇔
     (acc.AccessDescriptor_acctype = AccessType_GPR ∨
@@ -81,13 +81,78 @@ Proof
   simp[arm64_asl_ok_def, arm64_asl_config_def]
 QED
 
+Theorem arm64_asl_full_memstate:
+  arm64_asl_full (asl with memstate := m) ⇔ arm64_asl_full asl
+Proof
+  simp[arm64_asl_full_def, arm64_asl_config_def]
+QED
+
+Theorem arm64_asl_full_tagstate:
+  arm64_asl_full (asl with tagstate := t) ⇔ arm64_asl_full asl
+Proof
+  simp[arm64_asl_full_def, arm64_asl_config_def]
+QED
+
+Theorem in_aligned_quantity[local]:
+  AllInAlignedQuantity (a:word64) 1 16 asl = {(Value T, asl)} ∧
+  AllInAlignedQuantity a 2 16 asl = {(Value ((3 >< 0) a <=+ (14w:word4)), asl)} ∧
+  AllInAlignedQuantity a 4 16 asl = {(Value ((3 >< 0) a <=+ (12w:word4)), asl)} ∧
+  AllInAlignedQuantity a 8 16 asl = {(Value ((3 >< 0) a <=+ (8w:word4)), asl)} ∧
+  AllInAlignedQuantity a 16 16 asl = {(Value ((3 >< 0) a = (0w:word4)), asl)}
+Proof
+  rpt conj_tac >>
+  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  simp[integer_wordTheory.word_sub_i2w_w2n,
+       EVAL ``i2w 1 : word64``, EVAL ``i2w 2 : word64``,
+       EVAL ``i2w 4 : word64``, EVAL ``i2w 8 : word64``,
+       EVAL ``i2w 16 : word64``] >>
+  blastLib.BBLAST_TAC
+QED
+
+Theorem quantity_no_wrap[local]:
+  ((3 >< 0) (a:word64) : word4) <=+ bound ⇒
+  ∀k. k < 16 - w2n bound ⇒ w2n a + k = w2n (a + n2w k)
+Proof
+  `(3 >< 0) (a:word64) = (w2w a : word4)` by blastLib.BBLAST_TAC >>
+  simp[wordsTheory.WORD_LS, wordsTheory.w2w_def, wordsTheory.w2n_n2w] >>
+  rpt strip_tac >>
+  `w2n a < 18446744073709551616` by
+    (mp_tac (Q.ISPEC `a:word64` wordsTheory.w2n_lt) >> simp[]) >>
+  `w2n a DIV 16 < 1152921504606846976` by
+    simp[arithmeticTheory.DIV_LT_X] >>
+  `w2n a + k < 18446744073709551616` by
+    (mp_tac (CONJUNCT1
+       (Q.SPEC `w2n (a:word64)` (MATCH_MP arithmeticTheory.DIVISION
+         (EQT_ELIM (EVAL ``0 < (16:num)``))))) >>
+     decide_tac) >>
+  simp[wordsTheory.word_add_def, wordsTheory.w2n_n2w,
+       arithmeticTheory.LESS_MOD]
+QED
+
+val original_cmp = !aslEvalLib.exec_compset
+val _ =
+  aslEvalLib.exec_compset :=
+    aslEvalLib.exec_cmp_with [``AllInAlignedQuantity``]
+      (computeLib.add_thms [in_aligned_quantity])
+
+fun quantity_cases_tac bound =
+  Cases_on `((3 >< 0) a : word4) <=+ ^bound` >|
+    [qpat_assum `_ <=+ _` (assume_tac o SIMP_RULE (srw_ss()) [] o
+       MATCH_MP quantity_no_wrap), ALL_TAC]
+
+fun access_cases_tac align bound =
+  (rpt strip_tac >|
+    [Cases_on align, Cases_on align >| [ALL_TAC, quantity_cases_tac bound]]) >>
+  qpat_x_assum `plain_acc acc` (STRIP_ASSUME_TAC o REWRITE_RULE [plain_acc_def])
+
 (* One evaluation slice of the specification's store. *)
 val SET_STEP_TAC = aslEvalLib.exec_step_tac (lhs o snd o dest_exists);
 
 (* Loads and stores of 1, 2, 4, 8 and 16 bytes, at any address, as
    arm64-hol reads and writes memory. *)
 Theorem Mem_read_1:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read a 1 acc asl =
     {(Value (w2w (read_bytes functional_storage 1 s a) : word8), asl)}
@@ -115,7 +180,8 @@ Proof
 QED
 
 Theorem Mem_set_1:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set a 1 acc (v : word8) asl =
@@ -152,13 +218,13 @@ Proof
 QED
 
 Theorem Mem_read_2:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read a 2 acc asl =
     {(Value (w2w (read_bytes functional_storage 2 s a) : word16), asl)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(0 >< 0) a = 0w:word1` >>~-
+  access_cases_tac `(0 >< 0) a = 0w:word1` ``14w:word4`` >>~-
   ([`Mem_read _ _ _ _`],
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
@@ -175,13 +241,14 @@ Proof
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-   simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
+   asm_simp_tac (srw_ss()) [numLib.SUC_RULE arm64IsaTheory.read_bytes_def,
         arm64IsaTheory.functional_storage_def, integer_wordTheory.i2w_pos] >>
    blastLib.BBLAST_TAC)
 QED
 
 Theorem Mem_set_2:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set a 2 acc (v : word16) asl =
@@ -190,8 +257,7 @@ Theorem Mem_set_2:
                        asl_mem (write_bytes functional_storage 2 a (w2w v) s).mem;
                      tagstate := tags |>)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(0 >< 0) a = 0w:word1` >>~-
+  access_cases_tac `(0 >< 0) a = 0w:word1` ``14w:word4`` >>~-
   ([`Mem_set _ _ _ _ _`],
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
@@ -219,13 +285,13 @@ Proof
 QED
 
 Theorem Mem_read_4:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read a 4 acc asl =
     {(Value (w2w (read_bytes functional_storage 4 s a) : word32), asl)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(1 >< 0) a = 0w:word2` >>~-
+  access_cases_tac `(1 >< 0) a = 0w:word2` ``12w:word4`` >>~-
   ([`Mem_read _ _ _ _`],
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
@@ -248,7 +314,8 @@ Proof
 QED
 
 Theorem Mem_set_4:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set a 4 acc (v : word32) asl =
@@ -257,8 +324,7 @@ Theorem Mem_set_4:
                        asl_mem (write_bytes functional_storage 4 a (w2w v) s).mem;
                      tagstate := tags |>)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(1 >< 0) a = 0w:word2` >>~-
+  access_cases_tac `(1 >< 0) a = 0w:word2` ``12w:word4`` >>~-
   ([`Mem_set _ _ _ _ _`],
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
@@ -286,13 +352,13 @@ Proof
 QED
 
 Theorem Mem_read_8:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read a 8 acc asl =
     {(Value (w2w (read_bytes functional_storage 8 s a) : word64), asl)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(2 >< 0) a = 0w:word3` >>~-
+  access_cases_tac `(2 >< 0) a = 0w:word3` ``8w:word4`` >>~-
   ([`Mem_read _ _ _ _`],
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
@@ -315,7 +381,8 @@ Proof
 QED
 
 Theorem Mem_set_8:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set a 8 acc (v : word64) asl =
@@ -324,8 +391,7 @@ Theorem Mem_set_8:
                        asl_mem (write_bytes functional_storage 8 a (w2w v) s).mem;
                      tagstate := tags |>)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  Cases_on `(2 >< 0) a = 0w:word3` >>~-
+  access_cases_tac `(2 >< 0) a = 0w:word3` ``8w:word4`` >>~-
   ([`Mem_set _ _ _ _ _`],
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
@@ -353,7 +419,8 @@ Proof
 QED
 
 Theorem Mem_set_16:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set a 16 acc (v : word128) asl =
@@ -439,6 +506,20 @@ Theorem read_bytes_8_bound:
   read_bytes ops 8 s a >>> 64 = 0w
 Proof
   simp[numLib.SUC_RULE arm64IsaTheory.read_bytes_def] >> blastLib.BBLAST_TAC
+QED
+
+Theorem read_bytes_pair_16:
+  ((63 >< 0) (read_bytes ops 16 s a) : word64) =
+    w2w (read_bytes ops 8 s a) ∧
+  ((127 >< 64) (read_bytes ops 16 s a) : word64) =
+    w2w (read_bytes ops 8 s (a + 8w))
+Proof
+  `∀lo hi:word128. lo ⋙ 64 = 0w ⇒
+     ((63 >< 0) (lo ‖ hi << 64) : word64) = w2w lo ∧
+     ((127 >< 64) (lo ‖ hi << 64) : word64) = w2w hi`
+    by (rpt gen_tac >> blastLib.BBLAST_TAC) >>
+  rewrite_tac[read_bytes_16] >>
+  simp[read_bytes_8_bound]
 QED
 
 Theorem sing_value_cong[local]:
@@ -708,7 +789,8 @@ val read_16_close_tac =
      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]
 
 Theorem Mem_read_16:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read a 16 acc asl =
     {(Value (w2w (read_bytes functional_storage 16 s a) : word128), asl)}
@@ -746,13 +828,17 @@ QED
 (* The specification's pair transfers, as one access of both registers. *)
 
 Theorem Mem_read_pair_8:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read__1 a 8 acc T asl =
     {(Value (w2w (read_bytes functional_storage 8 s a) : word64), asl)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  (Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC]) >>~-
+  (rpt strip_tac >|
+    [Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC],
+     Cases_on `(2 >< 0) a = 0w:word3` >|
+       [ALL_TAC, Cases_on `(1 >< 0) a = 0w:word2` >> quantity_cases_tac ``8w:word4``]]) >>
+  qpat_x_assum `plain_acc acc` (STRIP_ASSUME_TAC o REWRITE_RULE [plain_acc_def]) >>~-
   ([`Mem_read__1 _ _ _ _ _`],
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
    aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
@@ -784,7 +870,8 @@ Proof
 QED
 
 Theorem Mem_read_pair_16:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   Mem_read__1 a 16 acc T asl =
     {(Value (w2w (read_bytes functional_storage 16 s a) : word128), asl)}
@@ -819,8 +906,60 @@ Proof
    read_16_close_tac)
 QED
 
+Theorem Mem_set_pair_8_ordered:
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  ∃tags.
+    Mem_set__2 a 8 acc T highest_first (v : word64) asl =
+      {(Value (),
+         asl with <| memstate :=
+                       asl_mem (write_bytes functional_storage 8 a (w2w v) s).mem;
+                     tagstate := tags |>)}
+Proof
+  (rpt strip_tac >|
+    [Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC],
+     Cases_on `(2 >< 0) a = 0w:word3` >|
+       [ALL_TAC, Cases_on `(1 >< 0) a = 0w:word2` >> quantity_cases_tac ``8w:word4``]]) >>
+  qpat_x_assum `plain_acc acc` (STRIP_ASSUME_TAC o REWRITE_RULE [plain_acc_def]) >>~-
+  ([`Mem_set__2 _ _ _ _ _ _ _`],
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
+   simp[sail2_state_monadTheory.sequential_state_component_equality,
+        listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
+        aligned4_w2n, aligned4_add4, integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
+   AP_TERM_TAC >>
+   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
+        arm64IsaTheory.functional_storage_def] >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   blastLib.BBLAST_TAC)
+QED
+
 Theorem Mem_set_pair_8:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set__1 a 8 acc T (v : word64) asl =
@@ -829,9 +968,24 @@ Theorem Mem_set_pair_8:
                        asl_mem (write_bytes functional_storage 8 a (w2w v) s).mem;
                      tagstate := tags |>)}
 Proof
+  simp_tac std_ss [armv9_p5Theory.Mem_set__1_def, LET_THM] >>
+  MATCH_ACCEPT_TAC Mem_set_pair_8_ordered
+QED
+
+Theorem Mem_set_pair_16_ordered:
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  plain_acc acc ⇒
+  ∃tags.
+    Mem_set__2 a 16 acc T highest_first (v : word128) asl =
+      {(Value (),
+         asl with <| memstate :=
+                       asl_mem (write_bytes functional_storage 16 a (w2w v) s).mem;
+                     tagstate := tags |>)}
+Proof
   simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  (Cases_on `(1 >< 0) a = 0w:word2` >| [Cases_on `(2 >< 0) a = 0w:word3`, ALL_TAC]) >>~-
-  ([`Mem_set__1 _ _ _ _ _ _`],
+  (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
+  ([`Mem_set__2 _ _ _ _ _ _ _`],
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
    SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
@@ -867,7 +1021,8 @@ Proof
 QED
 
 Theorem Mem_set_pair_16:
-  arm64_asl_ok asl ∧ (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
+  (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
+  (asl:regstate sequential_state).memstate = asl_mem s.mem ∧
   plain_acc acc ⇒
   ∃tags.
     Mem_set__1 a 16 acc T (v : word128) asl =
@@ -876,42 +1031,11 @@ Theorem Mem_set_pair_16:
                        asl_mem (write_bytes functional_storage 16 a (w2w v) s).mem;
                      tagstate := tags |>)}
 Proof
-  simp_tac std_ss [plain_acc_def] >> rpt strip_tac >>
-  (Cases_on `(2 >< 0) a = 0w:word3` >| [Cases_on `(3 >< 0) a = 0w:word4`, ALL_TAC]) >>~-
-  ([`Mem_set__1 _ _ _ _ _ _`],
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >> SET_STEP_TAC >>
-   simp[sail2_state_monadTheory.sequential_state_component_equality,
-        listTheory.FOLDL, lem_listTheory.list_combine_def, aligned8_w2n, aligned8_add8, aligned16_w2n,
-        aligned4_w2n, aligned4_add4, integer_wordTheory.i2w_pos, asl_mem_update, bitU_cond_eq] >>
-   AP_TERM_TAC >>
-   simp[numLib.SUC_RULE arm64IsaTheory.write_bytes_def,
-        arm64IsaTheory.functional_storage_def] >>
-   rpt (irule update_cong >> rpt conj_tac) >>
-   blastLib.BBLAST_TAC)
+  simp_tac std_ss [armv9_p5Theory.Mem_set__1_def, LET_THM] >>
+  MATCH_ACCEPT_TAC Mem_set_pair_16_ordered
 QED
+
+val _ = aslEvalLib.exec_compset := original_cmp
 
 (* arm64-hol's extension of loaded bytes, as the specification's sign and
    zero extensions. *)

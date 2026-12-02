@@ -1,15 +1,16 @@
-"""Generates the asl_sim proofs of the A64 general-register pair forms."""
+"""Generates the asl_sim_both proofs of the A64 general-register pair forms."""
 import sys
 
 STEPS = 128
 
 STORE_CLOSE = """   (* The bytes the specification stores, as arm64-hol writes them. *)
-   AP_TERM_TAC >> simp store_defs >>
+   AP_TERM_TAC >> rewrite_tac [write_bytes_16] >> simp store_defs >>
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)"""
 
 LOAD_CLOSE = """   (* The registers a load writes, as arm64-hol writes them: both sides
       from the same reads of 4 bytes, each less than 2 ** 32. *)
-   rpt strip_tac >> rpt IF_CASES_TAC >> simp load_defs >>
+   rpt strip_tac >> rpt IF_CASES_TAC >>
+   rewrite_tac [read_bytes_pair_16] >> simp load_defs >>
    aslMemLib.READ_BOUNDS_TAC >> blastLib.BBLAST_TAC)"""
 
 KIND = {False: "store", True: "load"}
@@ -67,8 +68,8 @@ def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE, load_close=LOAD_CLOSE, p
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
     return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   {regs}
   ([`ExecuteA64 _`],
@@ -136,7 +137,7 @@ def main(thy, mode, mode_name, what):
                 continue
             out.append(f"""
 Theorem asl_sim_pair_{mode_name}_{OPC_NAME[opc]}_{KIND[load]}:
-  asl_sim (MemPair F {opc}w {"T" if load else "F"} {mode} t u n imm)
+  asl_sim_both (MemPair F {opc}w {"T" if load else "F"} {mode} t u n imm)
 """ + proof(load))
     sys.stdout.write("".join(out))
 
@@ -148,7 +149,7 @@ def main_simd(thy, mode, mode_name, what):
     for opc in range(3):
         out.append(f"""
 Theorem asl_sim_simd_pair_{mode_name}_{SIMD_OPC_NAME[opc]}_store:
-  asl_sim (MemPair T {opc}w F {mode} t u n imm)
+  asl_sim_both (MemPair T {opc}w F {mode} t u n imm)
 """ + proof(False, SIMD_REGS, SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
 
@@ -158,7 +159,7 @@ def main_simd_load(thy, mode, mode_name, what):
     for opc in range(3):
         out.append(f"""
 Theorem asl_sim_simd_pair_{mode_name}_{SIMD_OPC_NAME[opc]}_load:
-  asl_sim (MemPair T {opc}w T {mode} t u n imm)
+  asl_sim_both (MemPair T {opc}w T {mode} t u n imm)
 """ + proof(True, SIMD_LOAD_SPLIT + SIMD_REGS, load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))
 

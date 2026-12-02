@@ -1,4 +1,4 @@
-"""Generates the asl_sim proofs of the A64 structure stores and loads: the
+"""Generates the asl_sim_both proofs of the A64 structure stores and loads: the
 multiple-structure stores (ST1-ST4) or loads (LD1-LD4) of one opcode, every
 arrangement, or the single-structure stores (ST1-ST4 of one lane) of one
 element size, every lane; each offset and post-indexed.
@@ -56,8 +56,8 @@ def proof(cases, post, stores):
         "   " + " >> ".join(["aslMemLib.MEM_ABBREV_STEP_TAC"] * 4) + " >>"
         for _ in range(steps))
     return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   {regs}
   ([`ExecuteA64 _`],
@@ -94,6 +94,11 @@ QED
 # load holds many elements.
 LOAD_HEADER = """
 val _ = aslEvalLib.rounds_per_step := 1
+
+val PROFILE_ASSUM_TAC =
+  let val decompose =
+        strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
 
 (* close_defs without w2w_w2w, which would cut a loaded element to its bits
    before read_bytes_w2w widens it. *)
@@ -159,8 +164,8 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
         close = " >>" + comment + close
     case_split = "~-" if split else f"\n  {cases}Cases_on `ARB:bool` >> {regs_cases}"
     return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>{case_split}
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -176,8 +181,7 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
    simp {defs} >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -204,7 +208,7 @@ def multi_load(thy, opc, size, name, what):
         elems = (16 if q else 8) // 2 ** size
         for post in (False, True):
             thm = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
-            goal = f"""asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
+            goal = f"""(MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
             # A theorem per case of ARB (the specification's unknown values),
             # n = 31w and, post-indexed, m = 31w: holbuild keeps every goal of
             # a proof until it ends, which for all cases at once outgrows the heap.
@@ -214,12 +218,12 @@ def multi_load(thy, opc, size, name, what):
             for k, hs in enumerate(cases):
                 out.append(f"""
 Theorem {thm}_{k}[local]:
-  {" ∧ ".join(hs)} ⇒ {goal}
+  {" ∧ ".join(hs)} ⇒ asl_sim_both {goal}
 """ + load_proof(post, rpt * selem * elems, rpt * selem, split=True))
             splits = " >> ".join(f"Cases_on `{h}`" for h in hyps)
             out.append(f"""
 Theorem {thm}:
-  {goal}
+  asl_sim_both {goal}
 Proof
   {splits} >>
   simp[{", ".join(f"{thm}_{k}" for k in range(len(cases)))}]
@@ -240,7 +244,7 @@ def multi(thy, opc, name, what):
             for post in (False, True):
                 out.append(f"""
 Theorem asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}:
-  asl_sim (MemMulti {"T" if q else "F"} F {"T" if post else "F"} m {opc}w {size}w t n)
+  asl_sim_both (MemMulti {"T" if q else "F"} F {"T" if post else "F"} m {opc}w {size}w t n)
 """ + proof("", post, rpt * selem * elems))
     sys.stdout.write("".join(out))
 
@@ -257,7 +261,7 @@ def lane(thy, scale, what):
         for post in (False, True):
             out.append(f"""
 Theorem asl_sim_lane_st{selem}_{SIZE_NAME[scale]}_{"post" if post else "offset"}:
-  asl_sim (MemLane q F {"T" if post else "F"} m {r} {opc}w sbit size t n)
+  asl_sim_both (MemLane q F {"T" if post else "F"} m {r} {opc}w sbit size t n)
 """ + proof(cases, post, selem))
     sys.stdout.write("".join(out))
 
@@ -280,7 +284,7 @@ def lane_load(thy, scale, selem, what):
     for post in (False, True):
         out.append(f"""
 Theorem asl_sim_{name}_{"post" if post else "offset"}:
-  asl_sim (MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)
+  asl_sim_both (MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)
 """ + load_proof(post, elems, selem, lanes=True, cases=cases))
     sys.stdout.write("".join(out))
 

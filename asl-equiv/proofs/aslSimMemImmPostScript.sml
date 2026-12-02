@@ -32,10 +32,10 @@ val load_defs =
    arm64IsaTheory.low_mask_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_imm_post_store:
-  asl_sim (MemImm F 0w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm F 0w size t n (Unscaled PostIndex imm))
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   wordsLib.Cases_on_word_value `size` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
@@ -79,10 +79,10 @@ Proof
 QED
 
 Theorem asl_sim_imm_post_load:
-  asl_sim (MemImm F 1w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm F 1w size t n (Unscaled PostIndex imm))
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   wordsLib.Cases_on_word_value `size` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
@@ -125,10 +125,10 @@ Proof
 QED
 
 Theorem asl_sim_imm_post_load_signed_x:
-  asl_sim (MemImm F 2w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm F 2w size t n (Unscaled PostIndex imm))
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   wordsLib.Cases_on_word_value `size` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
@@ -171,10 +171,10 @@ Proof
 QED
 
 Theorem asl_sim_imm_post_load_signed_w:
-  asl_sim (MemImm F 3w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm F 3w size t n (Unscaled PostIndex imm))
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   wordsLib.Cases_on_word_value `size` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-

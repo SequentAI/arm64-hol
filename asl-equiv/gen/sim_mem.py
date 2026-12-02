@@ -1,4 +1,4 @@
-"""Generates the asl_sim proofs of the A64 single-register loads and stores."""
+"""Generates the asl_sim_both proofs of the A64 single-register loads and stores."""
 import sys
 
 STEPS = 96
@@ -22,8 +22,8 @@ def proof(case_split, store, defs="single_defs", regs="Cases_on `t = 31w` >> Cas
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
     return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   {case_split}
   {regs}
@@ -108,7 +108,7 @@ def main_reg(thy, ext, what):
     for opc in range(4):
         out.append(f"""
 Theorem asl_sim_reg_ext{ext}_{OPC_NAME[opc]}:
-  asl_sim (MemReg F {opc}w size t n m {ext}w scaled)
+  asl_sim_both (MemReg F {opc}w size t n m {ext}w scaled)
 """ + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>" +
             # Size 3 is PRFM, and RPRFM where t<4:3> = 3.
             (" Cases_on `(4 >< 3) t = 3w:word2` >>" if opc == 2 else ""),
@@ -120,7 +120,7 @@ def main(thy, mode, mode_name, what):
     for opc in range(4):
         out.append(f"""
 Theorem asl_sim_imm_{mode_name}_{OPC_NAME[opc]}:
-  asl_sim (MemImm F {opc}w size t n ({mode} imm))
+  asl_sim_both (MemImm F {opc}w size t n ({mode} imm))
 """ + proof("wordsLib.Cases_on_word_value `size` >>", opc == 0))
     sys.stdout.write("".join(out))
 
@@ -132,7 +132,7 @@ def main_lit(thy):
     for opc in range(4):
         out.append(f"""
 Theorem asl_sim_literal_{LIT_NAME[opc]}:
-  asl_sim (LoadLiteral F {opc}w t imm)
+  asl_sim_both (LoadLiteral F {opc}w t imm)
 """ + proof("", False, "single_defs", "Cases_on `t = 31w` >>~-"))
     sys.stdout.write("".join(out))
 
@@ -146,7 +146,7 @@ def main_simd(thy, mode, mode_name, what):
     for opc in (0, 2):
         out.append(f"""
 Theorem asl_sim_simd_imm_{mode_name}_{SIMD_NAME[opc]}:
-  asl_sim (MemImm T {opc}w size t n ({mode} imm))
+  asl_sim_both (MemImm T {opc}w size t n ({mode} imm))
 """ + proof("wordsLib.Cases_on_word_value `size` >>", True, regs=SIMD_REGS,
             store_close=SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
@@ -158,7 +158,7 @@ def main_simd_reg(thy, ext, what):
     for opc in (0, 2):
         out.append(f"""
 Theorem asl_sim_simd_reg_ext{ext}_{SIMD_NAME[opc]}:
-  asl_sim (MemReg T {opc}w size t n m {ext}w scaled)
+  asl_sim_both (MemReg T {opc}w size t n m {ext}w scaled)
 """ + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>",
             True, "(arm64IsaTheory.extend_reg_def :: single_defs)", SIMD_REGS,
             store_close=SIMD_STORE_CLOSE))
@@ -172,7 +172,7 @@ def main_simd_load(thy, mode, mode_name, what):
     for opc in (1, 3):
         out.append(f"""
 Theorem asl_sim_simd_imm_{mode_name}_{SIMD_LOAD_NAME[opc]}:
-  asl_sim (MemImm T {opc}w size t n ({mode} imm))
+  asl_sim_both (MemImm T {opc}w size t n ({mode} imm))
 """ + proof("wordsLib.Cases_on_word_value `size` >> " + SIMD_LOAD_SPLIT, False, regs=SIMD_REGS,
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))
@@ -184,7 +184,7 @@ def main_simd_reg_load(thy, ext, what):
     for opc in (1, 3):
         out.append(f"""
 Theorem asl_sim_simd_reg_ext{ext}_{SIMD_LOAD_NAME[opc]}:
-  asl_sim (MemReg T {opc}w size t n m {ext}w scaled)
+  asl_sim_both (MemReg T {opc}w size t n m {ext}w scaled)
 """ + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >> " +
             SIMD_LOAD_SPLIT, False, "(arm64IsaTheory.extend_reg_def :: single_defs)", SIMD_REGS,
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
@@ -199,7 +199,7 @@ def main_simd_lit(thy):
     for opc in range(3):
         out.append(f"""
 Theorem asl_sim_simd_literal_{SIMD_LIT_NAME[opc]}:
-  asl_sim (LoadLiteral T {opc}w t imm)
+  asl_sim_both (LoadLiteral T {opc}w t imm)
 """ + proof(SIMD_LOAD_SPLIT, False, "single_defs", "ALL_TAC >>~-",
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))
