@@ -67,7 +67,7 @@ Definition asl_profile_v94_def:
      FEAT_SEL2; FEAT_TLBIOS; FEAT_TLBIRANGE; FEAT_FlagM; FEAT_LRCPC2; FEAT_LSE2;
      FEAT_FlagM2; FEAT_FRINTTS; FEAT_CSV2; FEAT_CSV3; FEAT_SB; FEAT_SPECRES;
      FEAT_DPB2; FEAT_BTI; FEAT_SSBS;
-     FEAT_AMUv1p1; FEAT_BF16; FEAT_FGT; FEAT_ECV; FEAT_I8MM;
+     FEAT_AMUv1p1; FEAT_BF16; FEAT_FGT; FEAT_ECV; FEAT_I8MM; FEAT_HCX;
      FEAT_XS; FEAT_WFxT; FEAT_HBC; FEAT_MOPS; FEAT_NMI;
      FEAT_CLRBHB; FEAT_PRFMSLC; FEAT_SPECRES2; FEAT_RASv2; FEAT_CHK;
      FEAT_FP16]
@@ -121,11 +121,12 @@ Definition arm64_asl_ok_def:
     arm64_asl_config asl ∧ FeatureImpl_ref.read_from asl.regstate = asl_features
 End
 
-(* The configuration with the features Armv9.4-A requires. *)
+(* The Armv9.4-A feature configuration in the non-VHE EL1&0 regime. *)
 Definition arm64_asl_full_def:
   arm64_asl_full asl ⇔
     arm64_asl_config asl ∧
-    FeatureImpl_ref.read_from asl.regstate = features_of asl_profile_v94
+    FeatureImpl_ref.read_from asl.regstate = features_of asl_profile_v94 ∧
+    ¬word_bit 34 (HCR_EL2_ref.read_from asl.regstate).HCR_EL2_Type_bits
 End
 
 (* One step of the specification: fetch the instruction at PC, execute it,

@@ -132,5 +132,6 @@ Theorem state_rel_exists_full:
   ∀s. ∃asl. state_rel s asl ∧ arm64_asl_full asl
 Proof
   gen_tac >> qexists_tac `asl_witness (features_of asl_profile_v94) s` >>
-  simp[arm64_asl_full_def, asl_witness_config]
+  simp[arm64_asl_full_def, asl_witness_config, armv9_typesTheory.HCR_EL2_ref_def,
+       asl_witness_fields, witness_x64_def]
 QED
