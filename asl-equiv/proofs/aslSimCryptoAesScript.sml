@@ -134,7 +134,11 @@ Theorem aes_shift_rows[local]:
 Proof
   CONV_TAC (LHS_CONV aslEvalLib.EXEC) >>
   simp_tac byte_ss (ShiftRows_def :: pack_simps) >>
-  blastLib.BBLAST_TAC
+  CONV_TAC (RHS_CONV pairLib.PAIRED_BETA_CONV) >>
+  ONCE_REWRITE_TAC [byte_eq] >>
+  byte_extract_tac >>
+  CONV_TAC (TOP_DEPTH_CONV BYTE_CONCAT_CONV) >>
+  byte_extract_tac
 QED
 
 Theorem aes_inv_shift_rows[local]:
@@ -142,7 +146,11 @@ Theorem aes_inv_shift_rows[local]:
 Proof
   CONV_TAC (LHS_CONV aslEvalLib.EXEC) >>
   simp_tac byte_ss (InvShiftRows_def :: pack_simps) >>
-  blastLib.BBLAST_TAC
+  CONV_TAC (RHS_CONV pairLib.PAIRED_BETA_CONV) >>
+  ONCE_REWRITE_TAC [byte_eq] >>
+  byte_extract_tac >>
+  CONV_TAC (TOP_DEPTH_CONV BYTE_CONCAT_CONV) >>
+  byte_extract_tac
 QED
 
 val mix_tables =
