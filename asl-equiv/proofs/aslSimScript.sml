@@ -278,9 +278,14 @@ Theorem asl_step_crypto_full:
   ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
          state_rel s' asl' ∧ arm64_asl_full asl'
 Proof
-  rw[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >>
+  strip_tac >>
+  gvs[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >>
   imp_res_tac arm64IsaTheory.encode_of_decode >>
-  metis_tac[asl_crypto_sim_both, asl_sim_both_def, asl_sim_full_def]
+  drule asl_crypto_sim_both >>
+  rewrite_tac[asl_sim_both_def] >>
+  disch_then (mp_tac o Q.SPECL [`s`, `s'`, `asl`] o
+              REWRITE_RULE [asl_sim_full_def] o CONJUNCT2) >>
+  asm_rewrite_tac []
 QED
 
 Theorem asl_step_cv_crypto_full:
@@ -298,5 +303,7 @@ QED
 Theorem asl_complete_word_crypto:
   decode armv9_4 w = SOME i ∧ asl_crypto_instr i ⇒ asl_complete_word w
 Proof
-  metis_tac[asl_complete_word_of_sim, asl_crypto_sim_both, asl_sim_both_def]
+  strip_tac >> drule asl_crypto_sim_both >>
+  rewrite_tac[asl_sim_both_def] >> strip_tac >>
+  irule asl_complete_word_of_sim >> qexists_tac `i` >> asm_rewrite_tac []
 QED
