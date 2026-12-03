@@ -38,6 +38,17 @@ val all_permute_routes =
   List.concat (map (permute_routes `0w`) [`0w`, `1w`, `2w`] @
                map (permute_routes `1w`) [`0w`, `1w`, `2w`, `3w`])
 
+Theorem permute_2d_value[local]:
+  simd_permute_ok T 3w opc ⇒
+  simd_permute_value T 3w opc a b =
+    lanes64 (lane64 (if w2n opc < 4 then 0 else 1) a)
+            (lane64 (if w2n opc < 4 then 0 else 1) b)
+Proof
+  wordsLib.Cases_on_word_value `opc` >>
+  CONV_TAC EVAL >>
+  blastLib.BBLAST_TAC
+QED
+
 val START_PERMUTE_TAC =
   wordsLib.Cases_on_word_value `opc` >>
   full_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)
@@ -164,7 +175,7 @@ val REWRITE_PERMUTE_TAC =
   REWRITE_TAC [simd_insert_low] >>
   CONV_TAC (DEPTH_CONV aslMemLib.BFI_INTRO_CONV) >>
   CRYPTO_VALUE_TAC (aslMemLib.insert_chains @
-    [simd_permute_ok_def, lane32_def, lane64_def, lanes64_def,
+    [permute_2d_value, simd_permute_ok_def, lane32_def, lane64_def, lanes64_def,
      aslMemLib.extract_w2w_64_128,
      EL_LUPDATE_same, vreg_index_lt, LET_THM])
 
@@ -172,53 +183,67 @@ val permute_value_eqs = List.concat (map (fn q =>
   List.concat (map (fn size => map (fn opcode =>
     EVAL ``simd_permute_value ^q ^size ^opcode (a:word128) (b:word128)``)
     [``1w:word3``, ``2w:word3``, ``3w:word3``, ``5w:word3``, ``6w:word3``, ``7w:word3``])
-    [``0w:word2``, ``1w:word2``, ``2w:word2``, ``3w:word2``])) [``F``, ``T``])
+    [``0w:word2``, ``1w:word2``, ``2w:word2``])) [``F``, ``T``])
+
+fun PERMUTE_VALUE_TAC (goal as (_, target)) =
+  let
+    fun arrangement size = can (find_term (can (match_term
+      ``simd_permute_value T ^size opcode a b``))) (rhs target)
+    val double = arrangement ``3w:word2``
+    val slices = DEPTH_CONV SLICE_MASK_CONV
+    val slice_conv = if arrangement ``0w:word2`` then LHS_CONV slices else slices
+    val unfold_value =
+      if double then CONV_TAC (RHS_CONV EVAL) else PURE_REWRITE_TAC permute_value_eqs
+  in
+    (REWRITE_PERMUTE_TAC >> unfold_value >>
+     simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
+     NORMALIZE_VREG_INDEX_TAC >> CONV_TAC slice_conv) goal
+  end
+
+val permute_bit_simps =
+  mask_wideners @ [wordsTheory.WORD_OR_CLAUSES, wordsTheory.SHIFT_ZERO,
+    AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM] @ narrow_lanes
 
 Theorem asl_sim_simd_permute:
   asl_sim_both (SimdPermute q sz opc d n m)
 Proof
-  Cases_on `q` >> wordsLib.Cases_on_word_value `sz` >>
-  START_PERMUTE_TAC >>
-  READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
-  READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
-  READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
-  READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
-  NONSECURE_VREG_TAC >>
-  HIDE_VREG_RESULT_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  FINISH_VREG_TAC >>
-  CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
-  VREG_VALUE_TAC >>
-  Q.UNABBREV_TAC `crypto_result` >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  REWRITE_PERMUTE_TAC >>
-  PURE_REWRITE_TAC permute_value_eqs >>
-  simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  CONV_TAC (LHS_CONV (DEPTH_CONV SLICE_MASK_CONV)) >>
-  PURE_REWRITE_TAC normalize_reads >>
-  PURE_REWRITE_TAC [wordsTheory.w2w_id, wordsTheory.WORD_ALL_BITS] >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  PURE_REWRITE_TAC [permute_mask64] >>
-  PURE_REWRITE_TAC [GSYM (CONJUNCT1 (CONJUNCT2 wordsTheory.WORD_BITS_OVER_BITWISE))] >>
-  simp_tac bool_ss
-    (mask_wideners @ [wordsTheory.WORD_OR_CLAUSES, wordsTheory.SHIFT_ZERO,
-                      AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM] @ narrow_lanes)
+  REVERSE (Cases_on `q` >> wordsLib.Cases_on_word_value `sz`) >>
+  (ALL_TAC >-
+    (START_PERMUTE_TAC >>
+     READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
+     READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
+     READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
+     READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >> READ_PERMUTE_TAC >>
+     NONSECURE_VREG_TAC >>
+     HIDE_VREG_RESULT_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     NORMALIZE_VREG_TAC >>
+     CONV_TAC aslEvalLib.FIELDS_CONV >>
+     Cases_on `ARB:bool` >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     NORMALIZE_VREG_TAC >>
+     FINISH_VREG_TAC >>
+     CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+     VREG_VALUE_TAC >>
+     Q.UNABBREV_TAC `crypto_result` >>
+     NORMALIZE_VREG_INDEX_TAC >>
+     PERMUTE_VALUE_TAC >>
+     PURE_REWRITE_TAC normalize_reads >>
+     PURE_REWRITE_TAC [wordsTheory.w2w_id, wordsTheory.WORD_ALL_BITS] >>
+     NORMALIZE_VREG_INDEX_TAC >>
+     PURE_REWRITE_TAC [GSYM (CONJUNCT1 (CONJUNCT2 wordsTheory.WORD_BITS_OVER_BITWISE))] >>
+     simp_tac bool_ss permute_bit_simps >>
+     simp_tac bool_ss (permute_mask64 :: permute_bit_simps)))
 QED
