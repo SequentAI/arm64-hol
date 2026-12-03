@@ -47,17 +47,16 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   this property for all immediate data-processing encodings and the
   five unallocated top-level groups. It proves it for register
   data-processing encodings outside the FlagM and pointer-authentication
-  dispatch clauses. The full-profile forward proofs used here cover
-  integer immediate and register data processing, including CRC32 and
-  CSSC. The branch and FMOV proofs use the pilot profile. `aslSim` proves the
-  simulation so far, with only the features `arm64-hol` models
-  implemented: NOP, ADD/SUB (immediate), FMOV between vector and general
-  registers (64-bit), and every general-register and SIMD&FP load and
-  store (literal, immediate in every mode, register offset, pair; PRFM;
-  LD1–LD4 and ST1–ST4 of multiple structures and of one lane, and LD1R–LD4R),
-  at any address. `aslSimMem` collects the
-  memory forms as `asl_mem_sim`. The configuration fixes the vector
-  lengths at 128 bits (no wider SME or SVE), which is what `arm64-hol`'s
+  dispatch clauses. `asl_scalar_sim_both` proves simulation under both the
+  pilot and Armv9.4-A profiles for scalar integer instructions, all modeled
+  branches, NOP, FMOV between vector and general registers (32-bit and 64-bit),
+  and the memory forms collected by `aslSimMem`. These include literal,
+  immediate, register-offset and pair transfers, PRFM, LD1–LD4 and ST1–ST4
+  of multiple structures and of one lane, and LD1R–LD4R, at any address.
+  `asl_step_scalar_full` and `asl_step_cv_scalar_full` give the full-profile
+  step results. `asl_complete_word_scalar` gives reverse completeness for
+  words that decode to an `asl_scalar` instruction. The configuration fixes
+  the vector lengths at 128 bits (no wider SME or SVE), which is what `arm64-hol`'s
   128-bit vector registers model. Not covered: a general-register single
   or pair transfer that writes back to a base register it also transfers
   is CONSTRAINED UNPREDICTABLE, and the specification executes it (a load
