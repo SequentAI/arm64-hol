@@ -30,13 +30,508 @@ val offset_sums =
 
 val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 
+Theorem asl_sim_st3_d_b_offset_pilot[local]:
+  asl_sim (MemMulti F F F m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_b_offset_full[local]:
+  asl_sim_full (MemMulti F F F m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
 Theorem asl_sim_st3_d_b_offset:
   asl_sim_both (MemMulti F F F m 4w 0w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_b_offset_pilot, asl_sim_st3_d_b_offset_full]
+QED
+
+Theorem asl_sim_st3_d_b_post_pilot[local]:
+  asl_sim (MemMulti F F T m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_b_post_full[local]:
+  asl_sim_full (MemMulti F F T m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -196,10 +691,16 @@ QED
 Theorem asl_sim_st3_d_b_post:
   asl_sim_both (MemMulti F F T m 4w 0w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_b_post_pilot, asl_sim_st3_d_b_post_full]
+QED
+
+Theorem asl_sim_st3_d_h_offset_pilot[local]:
+  asl_sim (MemMulti F F F m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -253,6 +754,73 @@ Proof
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_h_offset_full[local]:
+  asl_sim_full (MemMulti F F F m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -359,10 +927,131 @@ QED
 Theorem asl_sim_st3_d_h_offset:
   asl_sim_both (MemMulti F F F m 4w 1w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_h_offset_pilot, asl_sim_st3_d_h_offset_full]
+QED
+
+Theorem asl_sim_st3_d_h_post_pilot[local]:
+  asl_sim (MemMulti F F T m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_h_post_full[local]:
+  asl_sim_full (MemMulti F F T m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -474,10 +1163,16 @@ QED
 Theorem asl_sim_st3_d_h_post:
   asl_sim_both (MemMulti F F T m 4w 1w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_h_post_pilot, asl_sim_st3_d_h_post_full]
+QED
+
+Theorem asl_sim_st3_d_s_offset_pilot[local]:
+  asl_sim (MemMulti F F F m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -507,6 +1202,73 @@ Proof
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_s_offset_full[local]:
+  asl_sim_full (MemMulti F F F m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -589,10 +1351,107 @@ QED
 Theorem asl_sim_st3_d_s_offset:
   asl_sim_both (MemMulti F F F m 4w 2w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_s_offset_pilot, asl_sim_st3_d_s_offset_full]
+QED
+
+Theorem asl_sim_st3_d_s_post_pilot[local]:
+  asl_sim (MemMulti F F T m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_d_s_post_full[local]:
+  asl_sim_full (MemMulti F F T m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -680,15 +1539,448 @@ QED
 Theorem asl_sim_st3_d_s_post:
   asl_sim_both (MemMulti F F T m 4w 2w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_d_s_post_pilot, asl_sim_st3_d_s_post_full]
+QED
+
+Theorem asl_sim_st3_q_b_offset_pilot[local]:
+  asl_sim (MemMulti T F F m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
    TRY (qpat_x_assum `_ = Next _`
           (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_b_offset_full[local]:
+  asl_sim_full (MemMulti T F F m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -771,10 +2063,275 @@ QED
 Theorem asl_sim_st3_q_b_offset:
   asl_sim_both (MemMulti T F F m 4w 0w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_b_offset_pilot, asl_sim_st3_q_b_offset_full]
+QED
+
+Theorem asl_sim_st3_q_b_post_pilot[local]:
+  asl_sim (MemMulti T F T m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_b_post_full[local]:
+  asl_sim_full (MemMulti T F T m 4w 0w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1030,10 +2587,16 @@ QED
 Theorem asl_sim_st3_q_b_post:
   asl_sim_both (MemMulti T F T m 4w 0w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_b_post_pilot, asl_sim_st3_q_b_post_full]
+QED
+
+Theorem asl_sim_st3_q_h_offset_pilot[local]:
+  asl_sim (MemMulti T F F m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1135,6 +2698,73 @@ Proof
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_h_offset_full[local]:
+  asl_sim_full (MemMulti T F F m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -1289,10 +2919,179 @@ QED
 Theorem asl_sim_st3_q_h_offset:
   asl_sim_both (MemMulti T F F m 4w 1w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_h_offset_pilot, asl_sim_st3_q_h_offset_full]
+QED
+
+Theorem asl_sim_st3_q_h_post_pilot[local]:
+  asl_sim (MemMulti T F T m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_h_post_full[local]:
+  asl_sim_full (MemMulti T F T m 4w 1w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1452,10 +3251,16 @@ QED
 Theorem asl_sim_st3_q_h_post:
   asl_sim_both (MemMulti T F T m 4w 1w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_h_post_pilot, asl_sim_st3_q_h_post_full]
+QED
+
+Theorem asl_sim_st3_q_s_offset_pilot[local]:
+  asl_sim (MemMulti T F F m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1509,6 +3314,73 @@ Proof
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_s_offset_full[local]:
+  asl_sim_full (MemMulti T F F m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -1615,10 +3487,131 @@ QED
 Theorem asl_sim_st3_q_s_offset:
   asl_sim_both (MemMulti T F F m 4w 2w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_s_offset_pilot, asl_sim_st3_q_s_offset_full]
+QED
+
+Theorem asl_sim_st3_q_s_post_pilot[local]:
+  asl_sim (MemMulti T F T m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_s_post_full[local]:
+  asl_sim_full (MemMulti T F T m 4w 2w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1730,10 +3723,16 @@ QED
 Theorem asl_sim_st3_q_s_post:
   asl_sim_both (MemMulti T F T m 4w 2w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_s_post_pilot, asl_sim_st3_q_s_post_full]
+QED
+
+Theorem asl_sim_st3_q_d_offset_pilot[local]:
+  asl_sim (MemMulti T F F m 4w 3w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1763,6 +3762,73 @@ Proof
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_d_offset_full[local]:
+  asl_sim_full (MemMulti T F F m 4w 3w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
    aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
@@ -1845,10 +3911,107 @@ QED
 Theorem asl_sim_st3_q_d_offset:
   asl_sim_both (MemMulti T F F m 4w 3w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  simp[asl_sim_both_def, asl_sim_st3_q_d_offset_pilot, asl_sim_st3_q_d_offset_full]
+QED
+
+Theorem asl_sim_st3_q_d_post_pilot[local]:
+  asl_sim (MemMulti T F T m 4w 3w t n)
+Proof
+  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs struct_defs >>
+   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
+   TRY (qpat_x_assum `_ = Next _`
+          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs close_defs >>
+   conj_tac >>
+   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
+        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
+   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   (* The bytes the specification stores, as arm64-hol writes them, from
+      the same vector registers: arm64-hol's stores unrolled, both sides
+      in bytes, in the order of their addresses. *)
+   drule_all vreg_rel_extract >> strip_tac >>
+   AP_TERM_TAC >>
+   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
+   rewrite_tac write_bytes_mems >>
+   unabbrev_all_tac >>
+   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
+   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
+   simp_tac (srw_ss()) [] >>
+   aslMemLib.SORT_BYTES_TAC >>
+   rpt (irule update_cong >> rpt conj_tac) >>
+   simp simd_defs >> blastLib.BBLAST_TAC)
+QED
+
+Theorem asl_sim_st3_q_d_post_full[local]:
+  asl_sim_full (MemMulti T F T m 4w 3w t n)
+Proof
+  rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
+  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1936,90 +4099,5 @@ QED
 Theorem asl_sim_st3_q_d_post:
   asl_sim_both (MemMulti T F T m 4w 3w t n)
 Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
-  ([`ExecuteA64 _`],
-   gvs struct_defs >>
-   TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
-   TRY (qpat_x_assum `_ = Next _`
-          (strip_assume_tac o SIMP_RULE (srw_ss()) [AllCaseEqs()])) >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >> aslMemLib.MEM_ABBREV_STEP_TAC >>
-   CONV_TAC aslEvalLib.FIELDS_CONV >>
-   irule_at (Pos hd) EQ_REFL >>
-   gvs close_defs >>
-   conj_tac >>
-   simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
-        arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
-   (* The bytes the specification stores, as arm64-hol writes them, from
-      the same vector registers: arm64-hol's stores unrolled, both sides
-      in bytes, in the order of their addresses. *)
-   drule_all vreg_rel_extract >> strip_tac >>
-   AP_TERM_TAC >>
-   CONV_TAC (RAND_CONV aslMemLib.STORE_VECTORS_CONV) >>
-   rewrite_tac write_bytes_mems >>
-   unabbrev_all_tac >>
-   rewrite_tac (aslLemmasTheory.Num_ABS_31_w2n :: vreg_index_cond :: write_bytes_mems) >>
-   rewrite_tac offset_sums >> CONV_TAC numLib.REDUCE_CONV >>
-   simp_tac (srw_ss()) [] >>
-   aslMemLib.SORT_BYTES_TAC >>
-   rpt (irule update_cong >> rpt conj_tac) >>
-   simp simd_defs >> blastLib.BBLAST_TAC)
+  simp[asl_sim_both_def, asl_sim_st3_q_d_post_pilot, asl_sim_st3_q_d_post_full]
 QED

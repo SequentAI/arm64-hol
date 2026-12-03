@@ -1,5 +1,6 @@
 """Generates the asl_sim_both proofs of the A64 single-register loads and stores."""
 import sys
+from collections.abc import Callable
 
 STEPS = 96
 
@@ -16,15 +17,38 @@ SIMD_STORE_CLOSE = """   (* The bytes the specification stores, as arm64-hol wri
    AP_TERM_TAC >> simp (simd_defs @ store_defs) >>
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)"""
 
+def sim_proof_start(sim: str) -> str:
+    if sim == "asl_sim_both":
+        defs = "asl_sim_both_def, asl_sim_def, asl_sim_full_def"
+        fetch = "FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full]"
+    else:
+        defs = f"{sim}_def"
+        fetch = "drule_all asl_next_fetch_full" if sim == "asl_sim_full" else "drule_all asl_next_fetch"
+    return f"""Proof
+  rewrite_tac[{defs}] >> rpt strip_tac >>
+  {fetch} >> disch_then SUBST1_TAC >>
+  imp_res_tac state_rel_gpr >>"""
+
+def profile_theorems(name: str, goal: str, prove: Callable[[str], str]) -> str:
+    # Separate theorem boundaries release the tactic history of each profile.
+    cases = "".join(
+        f"\nTheorem {name}_{suffix}[local]:\n  {sim} {goal}\n" + prove(sim)
+        for suffix, sim in (("pilot", "asl_sim"), ("full", "asl_sim_full"))
+    )
+    return cases + f"""
+Theorem {name}:
+  asl_sim_both {goal}
+Proof
+  simp[asl_sim_both_def, {name}_pilot, {name}_full]
+QED
+"""
+
 def proof(case_split, store, defs="single_defs", regs="Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-",
-          store_close=None, load_close=None, pre_rel=""):
+          store_close=None, load_close=None, pre_rel="", *, sim: str = "asl_sim_both"):
     steps = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
-    return f"""Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
+    return f"""{sim_proof_start(sim)}
   {case_split}
   {regs}
   ([`ExecuteA64 _`],
@@ -106,22 +130,32 @@ OPC_NAME = {0: "store", 1: "load", 2: "load_signed_x", 3: "load_signed_w"}
 def main_reg(thy, ext, what):
     out = [HEADER.format(thy=thy, what=what).replace("with an\n   immediate offset", "with a\n   register offset")]
     for opc in range(4):
-        out.append(f"""
-Theorem asl_sim_reg_ext{ext}_{OPC_NAME[opc]}:
-  asl_sim_both (MemReg F {opc}w size t n m {ext}w scaled)
-""" + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>" +
-            # Size 3 is PRFM, and RPRFM where t<4:3> = 3.
-            (" Cases_on `(4 >< 3) t = 3w:word2` >>" if opc == 2 else ""),
-            opc == 0, "(arm64IsaTheory.extend_reg_def :: single_defs)"))
+        name = f"asl_sim_reg_ext{ext}_{OPC_NAME[opc]}"
+        goal = f"(MemReg F {opc}w size t n m {ext}w scaled)"
+        cases = "wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>"
+        # Size 3 is PRFM, and RPRFM where t<4:3> = 3.
+        if opc == 2:
+            cases += " Cases_on `(4 >< 3) t = 3w:word2` >>"
+        out.append(profile_theorems(name, goal, lambda sim: proof(
+            cases, opc == 0, "(arm64IsaTheory.extend_reg_def :: single_defs)", sim=sim)))
     sys.stdout.write("".join(out))
 
 def main(thy, mode, mode_name, what):
     out = [HEADER.format(thy=thy, what=what)]
     for opc in range(4):
+        cases = "wordsLib.Cases_on_word_value `size` >>"
+        if mode_name == "unpriv":
+            cases = ('Cases_on `(asl.regstate.ProcState_reg "PSTATE").ProcState_UAO = 1w` >>\n  ' + cases)
+        if mode_name in ("post", "unpriv"):
+            out.append(profile_theorems(
+                f"asl_sim_imm_{mode_name}_{OPC_NAME[opc]}",
+                f"(MemImm F {opc}w size t n ({mode} imm))",
+                lambda sim: proof(cases, opc == 0, sim=sim)))
+            continue
         out.append(f"""
 Theorem asl_sim_imm_{mode_name}_{OPC_NAME[opc]}:
   asl_sim_both (MemImm F {opc}w size t n ({mode} imm))
-""" + proof("wordsLib.Cases_on_word_value `size` >>", opc == 0))
+""" + proof(cases, opc == 0))
     sys.stdout.write("".join(out))
 
 LIT_NAME = {0: "w", 1: "x", 2: "sw", 3: "prfm"}
