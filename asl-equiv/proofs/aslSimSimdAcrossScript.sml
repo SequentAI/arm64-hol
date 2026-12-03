@@ -413,57 +413,10 @@ val FINISH_MINMAX_TAC =
   CRYPTO_VALUE_TAC ([across_value_def, LET_THM, aslMemLib.extract_w2w_64_128, reduce_output] @ minmax_rewrites) >>
   EVAL_REDUCE_LANES_TAC
 
-Theorem asl_sim_maxv[local]:
-  asl_sim_both (SimdAcross F q u sz 10w d n)
+Theorem asl_sim_minmaxv[local]:
+  opc = 10w ∨ opc = 26w ⇒ asl_sim_both (SimdAcross F q u sz opc d n)
 Proof
-  Cases_on `u` >>
-  Cases_on `q` >>
-  wordsLib.Cases_on_word_value `sz` >>
-  full_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss ++ numSimps.REDUCE_ss)
-    [asl_sim_both_def, asl_sim_def, asl_sim_full_def, encode_def, across_ok_def,
-     listTheory.MEM] >>
-  START_CRYPTO_TAC >>
-  qpat_x_assum `fetch _ _ = _` (PURE_REWRITE_TAC o single) >>
-  REWRITE_REDUCE_ROUTE_TAC >>
-  imp_res_tac state_rel_vreg64 >>
-  RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >> READ_REDUCE_TAC >>
-  HIDE_VREG_RESULT_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  REDUCE_NORMALIZE_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  REDUCE_NORMALIZE_TAC >>
-  FINISH_VREG_TAC >>
-  VREG_VALUE_TAC >>
-  CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
-  Q.UNABBREV_TAC `crypto_result` >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  REDUCE_WRITE_TAC >>
-  FINISH_MINMAX_TAC >>
-  simp_tac (bool_ss ++ numSimps.REDUCE_ss) [listTheory.FOLDL, reduce_limit] >>
-  simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low, reduce_output, simd_extract_zext] @ elem_int_rewrites)
-QED
-
-Theorem asl_sim_minv[local]:
-  asl_sim_both (SimdAcross F q u sz 26w d n)
-Proof
+  disch_then (DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `u` >>
   Cases_on `q` >>
   wordsLib.Cases_on_word_value `sz` >>
@@ -519,6 +472,6 @@ Proof
   Cases_on `across_ok scalar q u sz opc`
   >- (Cases_on `scalar` >>
       fs[across_ok_def, asl_sim_addp_scalar] >>
-      gvs (across_opcode_eqs @ [asl_sim_addlv, asl_sim_maxv, asl_sim_minv, asl_sim_addv])) >>
+      gvs (across_opcode_eqs @ [asl_sim_addlv, asl_sim_minmaxv, asl_sim_addv])) >>
   simp[asl_sim_both_def, asl_sim_def, asl_sim_full_def, encode_def]
 QED

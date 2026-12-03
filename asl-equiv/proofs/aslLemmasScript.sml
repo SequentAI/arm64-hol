@@ -1201,6 +1201,22 @@ Proof
        pred_setTheory.BIGUNION_EMPTY]
 QED
 
+Theorem foreach_pure:
+  ∀xs initial action combine.
+    (∀i acc. MEM i xs ⇒ action i acc = returnS (combine acc i)) ⇒
+    foreachM xs initial action = returnS (FOLDL combine initial xs)
+Proof
+  Induct >>
+  ONCE_REWRITE_TAC [foreachM_rw] >>
+  simp[sail2_concurrency_interfaceTheory.bind_def] >>
+  rpt strip_tac >>
+  `action h initial = returnS (combine initial h)` by simp[] >>
+  asm_rewrite_tac [bind_return_fail] >>
+  BETA_TAC >>
+  first_x_assum irule >>
+  metis_tac []
+QED
+
 Theorem bit_w2n[local]:
   i < dimindex(:α) ⇒ BIT i (w2n (w : α word)) = w ' i
 Proof
