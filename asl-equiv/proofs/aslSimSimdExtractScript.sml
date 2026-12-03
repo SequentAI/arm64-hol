@@ -41,24 +41,6 @@ Proof
   intLib.ARITH_TAC
 QED
 
-Theorem ext_slice[local]:
-  FINITE (UNIV:α set) ∧ dimindex(:β) = 2 * dimindex(:α) ∧ k < dimindex(:α) ⇒
-  ((k + dimindex(:α) - 1 >< k) (((hi:α word) @@ (lo:α word)) : β word) : α word) =
-    lo >>> k || hi << (dimindex(:α) - k)
-Proof
-  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
-  rpt strip_tac >>
-  `k + x < 2 * dimindex(:α)` by decide_tac >>
-  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
-     wordsTheory.word_concat_def, wordsTheory.word_join_def, fcpTheory.index_sum,
-     wordsTheory.w2w, wordsTheory.word_lsl_def, wordsTheory.word_lsr_def,
-     wordsTheory.word_or_def, wordsTheory.DIMINDEX_GT_0, LET_THM] >>
-  Cases_on `x + k < dimindex(:α)` >>
-  full_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss) [wordsTheory.w2w] >>
-  AP_TERM_TAC >> decide_tac
-QED
-
 Theorem ext_low64[local]:
   v && simd_lane_mask 64 = w2w (w2w v : word64)
 Proof
@@ -101,7 +83,7 @@ Proof
   conj_tac
   >- (`8 * w2n imm < 128` by decide_tac >>
       mp_tac (Q.INST [`k` |-> `8 * w2n (imm:word4)`]
-        (INST_TYPE [alpha |-> ``:128``, beta |-> ``:256``] ext_slice)) >>
+        (INST_TYPE [alpha |-> ``:128``, beta |-> ``:256``] extract_word_concat)) >>
       asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss)
         [DECIDE ``(k:num) + 128 - 1 = k + 127``]) >>
   strip_tac >>
@@ -109,7 +91,7 @@ Proof
   mp_tac (INST [``k:num`` |-> ``8 * w2n (imm:word4)``,
                 ``hi:word64`` |-> ``w2w (hi:word128) : word64``,
                 ``lo:word64`` |-> ``w2w (lo:word128) : word64``]
-    (INST_TYPE [alpha |-> ``:64``, beta |-> ``:128``] ext_slice)) >>
+    (INST_TYPE [alpha |-> ``:64``, beta |-> ``:128``] extract_word_concat)) >>
   asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
     [DECIDE ``(k:num) + 64 - 1 = k + 63``]
 QED
