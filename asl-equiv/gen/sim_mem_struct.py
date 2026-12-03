@@ -50,16 +50,17 @@ val offset_sums =
 val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 '''
 
-def proof(cases, post, stores, *, sim: str = "asl_sim_both"):
+def proof(cases, post, stores, *, split: bool = False, sim: str = "asl_sim_both"):
     # A slice or a store per step; a store takes up to 16 steps.
     steps = (16 * stores + 128) // 4
-    regs = cases + ("Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-" if post
-                    else "Cases_on `n = 31w` >>~-")
+    regs = "ALL_TAC" if split else cases + "Cases_on `n = 31w`"
+    if post and not split:
+        regs += " >> Cases_on `m = 31w`"
     lines = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_ABBREV_STEP_TAC"] * 4) + " >>"
         for _ in range(steps))
     return f"""{sim_proof_start(sim)}
-  {regs}
+  {regs} >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -217,10 +218,11 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False, *, sim: st
 QED
 """
 
-def split_structure_load(name: str, goal: str, post: bool, prove: Callable[[str], str]) -> str:
+def split_structure_cases(name: str, goal: str, post: bool, prove: Callable[[str], str],
+                          *, load: bool) -> str:
     # Keep one base, offset and unknown-bit case in memory at a time.
-    hyps = ["(ARB:bool)", "n = 31w"] + (["m = 31w"] if post else [])
-    cases = [[h if (k >> j) & 1 else f"¬{h}" if j == 0 else h.replace("=", "≠")
+    hyps = (["(ARB:bool)"] if load else []) + ["n = 31w"] + (["m = 31w"] if post else [])
+    cases = [[h if (k >> j) & 1 else h.replace("=", "≠") if "=" in h else f"¬{h}"
               for j, h in enumerate(hyps)] for k in range(2 ** len(hyps))]
     local = []
     out = []
@@ -259,8 +261,9 @@ def multi_load(thy, opc, size, name, what):
         for post in (False, True):
             thm = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
             goal = f"""(MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
-            out.append(split_structure_load(thm, goal, post,
-                lambda sim: load_proof(post, rpt * selem * elems, rpt * selem, split=True, sim=sim)))
+            out.append(split_structure_cases(thm, goal, post,
+                lambda sim: load_proof(post, rpt * selem * elems, rpt * selem, split=True, sim=sim),
+                load=True))
     sys.stdout.write("".join(out))
 
 def multi(thy, opc, name, what):
@@ -276,14 +279,19 @@ def multi(thy, opc, name, what):
             for post in (False, True):
                 name_case = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
                 goal = f"""(MemMulti {"T" if q else "F"} F {"T" if post else "F"} m {opc}w {size}w t n)"""
+                stores = rpt * selem * elems
+                if post and stores >= 48:
+                    out.append(split_structure_cases(name_case, goal, post,
+                        lambda sim: proof("", post, stores, split=True, sim=sim), load=False))
+                    continue
                 if rpt * selem >= 3:
                     out.append(profile_theorems(name_case, goal,
-                        lambda sim: proof("", post, rpt * selem * elems, sim=sim)))
+                        lambda sim: proof("", post, stores, sim=sim)))
                     continue
                 out.append(f"""
 Theorem {name_case}:
   asl_sim_both {goal}
-""" + proof("", post, rpt * selem * elems))
+""" + proof("", post, stores))
     sys.stdout.write("".join(out))
 
 def lane(thy, scale, what):
@@ -331,7 +339,7 @@ def lane_load(thy, scale, selem, what):
         split = selem >= 3
         def prove(sim: str) -> str:
             return load_proof(post, elems, selem, lanes=True, cases=cases, split=split, sim=sim)
-        out.append(split_structure_load(thm, goal, post, prove) if split else
+        out.append(split_structure_cases(thm, goal, post, prove, load=True) if split else
                    profile_theorems(thm, goal, prove))
     sys.stdout.write("".join(out))
 
