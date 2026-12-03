@@ -118,6 +118,29 @@ Proof
   simp[step_cv_refines, abstract_result_def]
 QED
 
+Theorem asl_step_sim_full:
+  step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
+  asl_sim_full i ∧ state_rel s asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel s' asl' ∧ arm64_asl_full asl'
+Proof
+  rw[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >>
+  gvs[asl_sim_full_def] >> imp_res_tac arm64IsaTheory.encode_of_decode >>
+  metis_tac[wordsTheory.WORD_AND_COMM]
+QED
+
+Theorem asl_step_cv_sim_full:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_sim_full i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_full asl'
+Proof
+  strip_tac >> irule asl_step_sim_full >>
+  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
+  simp[step_cv_refines, abstract_result_def]
+QED
+
 (* The instructions of the pilot. *)
 Definition asl_pilot_def:
   asl_pilot i ⇔
@@ -280,14 +303,7 @@ Theorem asl_step_crypto_full:
   ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
          state_rel s' asl' ∧ arm64_asl_full asl'
 Proof
-  rw[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >> gvs[] >>
-  imp_res_tac arm64IsaTheory.encode_of_decode >>
-  `s.pc && 3w = 0w` by metis_tac[wordsTheory.WORD_AND_COMM] >>
-  drule asl_crypto_sim_both >>
-  rewrite_tac[asl_sim_both_def] >>
-  disch_then (mp_tac o Q.SPECL [`s`, `s'`, `asl`] o
-              REWRITE_RULE [asl_sim_full_def] o CONJUNCT2) >>
-  asm_rewrite_tac []
+  metis_tac[asl_step_sim_full, asl_crypto_sim_both, asl_sim_both_def]
 QED
 
 Theorem asl_step_cv_crypto_full:
@@ -297,9 +313,7 @@ Theorem asl_step_cv_crypto_full:
   ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
          state_rel (abstract_state c') asl' ∧ arm64_asl_full asl'
 Proof
-  strip_tac >> irule asl_step_crypto_full >>
-  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
-  simp[step_cv_refines, abstract_result_def]
+  metis_tac[asl_step_cv_sim_full, asl_crypto_sim_both, asl_sim_both_def]
 QED
 
 Theorem asl_complete_word_crypto:
