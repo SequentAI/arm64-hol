@@ -64,4 +64,5 @@
     | Unpredictable_BRBFILTRATE => (sail2_state_monad$returnS Constraint_FALSE)
     | Unpredictable_LARGEIPA => bind (sail2_state_monad$read_regS unpred_tsize_aborts_ref) (\ (w__0 : bool) .
       if w__0 then (sail2_state_monad$returnS Constraint_FAULT) else (sail2_state_monad$returnS Constraint_FORCE))
+    | Unpredictable_MOPSOVERLAP31 => (sail2_state_monad$returnS Constraint_UNDEF)
     | _ => UNKNOWN_Constraint () ))`;
