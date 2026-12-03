@@ -4,7 +4,7 @@ Theory aslSim
 Ancestors
   aslComplete aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
   aslSimCrc aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
-  aslSimMultiply aslSimShift arm64Isa arm64IsaCv
+  aslSimMultiply aslSimShift aslSimCrypto arm64Isa arm64IsaCv
 Libs aslEvalLib
 
 val rel_simps = aslEvalLib.rel_simps
@@ -251,4 +251,59 @@ Theorem asl_step_cv_scalar:
          state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
 Proof
   metis_tac[asl_step_cv_sim, asl_scalar_sim]
+QED
+
+Theorem asl_step_crypto:
+  step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
+  asl_crypto_instr i ∧ state_rel s asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel s' asl' ∧ arm64_asl_ok asl'
+Proof
+  metis_tac[asl_step_sim, asl_crypto_sim_both, asl_sim_both_def]
+QED
+
+Theorem asl_step_cv_crypto:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_crypto_instr i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_ok asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_ok asl'
+Proof
+  metis_tac[asl_step_cv_sim, asl_crypto_sim_both, asl_sim_both_def]
+QED
+
+Theorem asl_step_crypto_full:
+  step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
+  asl_crypto_instr i ∧ state_rel s asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel s' asl' ∧ arm64_asl_full asl'
+Proof
+  rw[arm64IsaTheory.step_def, arm64IsaTheory.step_with_def] >> gvs[] >>
+  imp_res_tac arm64IsaTheory.encode_of_decode >>
+  `s.pc && 3w = 0w` by metis_tac[wordsTheory.WORD_AND_COMM] >>
+  drule asl_crypto_sim_both >>
+  rewrite_tac[asl_sim_both_def] >>
+  disch_then (mp_tac o Q.SPECL [`s`, `s'`, `asl`] o
+              REWRITE_RULE [asl_sim_full_def] o CONJUNCT2) >>
+  asm_rewrite_tac []
+QED
+
+Theorem asl_step_cv_crypto_full:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_crypto_instr i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_full asl'
+Proof
+  strip_tac >> irule asl_step_crypto_full >>
+  simp[] >> qexistsl_tac [`feat`, `i`, `abstract_state c`] >>
+  simp[step_cv_refines, abstract_result_def]
+QED
+
+Theorem asl_complete_word_crypto:
+  decode armv9_4 w = SOME i ∧ asl_crypto_instr i ⇒ asl_complete_word w
+Proof
+  strip_tac >> drule asl_crypto_sim_both >>
+  rewrite_tac[asl_sim_both_def] >> strip_tac >>
+  irule asl_complete_word_of_sim >> qexists_tac `i` >> asm_rewrite_tac []
 QED
