@@ -262,6 +262,11 @@ Proof
   IMM_VALUE_TAC
 QED
 
+val IMM_OP1_MODE_TAC =
+  Cases_on `12 ≤ w2n (cmode:word4)` THENL
+  [Cases_on `w2n cmode < 14`,
+   SUBGOAL_THEN ``w2n (cmode:word4) < 14`` ASSUME_TAC THENL [decide_tac, ALL_TAC]]
+
 Theorem asl_sim_imm_op1[local]:
   cmode ≠ 15w ⇒ asl_sim_both (SimdImm q T cmode imm d)
 Proof
@@ -283,8 +288,7 @@ Proof
   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
   IMM_FIELDS_TAC >>
   CHANGED_TAC (ASM_SIMP_TAC bool_ss [expand_imm_op1]) >>
-  Cases_on `12 ≤ w2n (cmode:word4)` >|
-  [Cases_on `w2n cmode < 14`, `w2n cmode < 14` by decide_tac] >>
+  IMM_OP1_MODE_TAC >>
   IMMEDIATE_OP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
