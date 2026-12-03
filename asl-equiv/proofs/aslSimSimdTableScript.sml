@@ -374,11 +374,12 @@ Theorem table_check_fp[local]:
       <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
         int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)}
 Proof
-  strip_tac >>
-  TRY (`((34 >< 34) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) @@
-        ((27 >< 27) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) ≠ (3w:word2)`
-       by (irule no_host_guard >>
-           fs[arm64_asl_full_def, armv9_typesTheory.HCR_EL2_ref_def])) >>
+  strip_tac >|
+  [ALL_TAC,
+   `((34 >< 34) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) @@
+    ((27 >< 27) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) ≠ (3w:word2)`
+   by (irule no_host_guard >>
+       fs[arm64_asl_full_def, armv9_typesTheory.HCR_EL2_ref_def])] >>
   NONSECURE_VREG_TAC >>
   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
   aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
