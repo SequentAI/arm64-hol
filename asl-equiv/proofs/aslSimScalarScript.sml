@@ -31,7 +31,17 @@ Proof
    blastLib.BBLAST_TAC)
 QED
 
-Theorem asl_sim_pc_address[local] = aslEvalLib.pilot_simulation asl_sim_pc_address_both
+Theorem asl_sim_nop_both:
+  asl_sim_both Nop
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  gvs[arm64IsaTheory.encode_def, arm64IsaTheory.execute_with_def] >>
+  aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+  aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+  irule_at (Pos hd) EQ_REFL >>
+  gvs aslEvalLib.rel_simps
+QED
 
 Theorem extract_low32_64[local]:
   w2w ((63 >< 0) (z : 2048 word) : word64) = (31 >< 0) z : word32
@@ -51,11 +61,11 @@ Proof
   srw_tac [wordsLib.WORD_BIT_EQ_ss] []
 QED
 
-Theorem asl_sim_fmov_w[local]:
-  asl_sim (SimdTransfer FmovW d n)
+Theorem asl_sim_fmov_w_both:
+  asl_sim_both (SimdTransfer FmovW d n)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   Cases_on `d = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, simd_transfer_base_def, reg_fields_def, insert_field_def,
@@ -88,11 +98,11 @@ fun split_guard_tac pattern (asms, goal) =
     SOME guard => ASM_CASES_TAC guard (asms, goal)
   | NONE => ALL_TAC (asms, goal)
 
-Theorem asl_sim_branch_imm[local]:
-  asl_sim (BranchImm link imm)
+Theorem asl_sim_branch_imm_both:
+  asl_sim_both (BranchImm link imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   Cases_on `link` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def] >>
@@ -101,7 +111,12 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC aslEvalLib.FIELDS_CONV >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    split_guard_tac tbi_guard >>
+   ASM_REWRITE_TAC [] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
@@ -119,11 +134,11 @@ Proof
   strip_tac >> qpat_x_assum `w2n n = k` (SUBST1_TAC o SYM) >> simp[]
 QED
 
-Theorem asl_sim_branch_reg[local]:
-  i = Br n ∨ i = Blr n ∨ i = Ret n ⇒ asl_sim i
+Theorem asl_sim_branch_reg_both:
+  i = Br n ∨ i = Blr n ∨ i = Ret n ⇒ asl_sim_both i
 Proof
-  rw[] >> rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rw[] >> rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `asl.regstate.bool_reg "InGuardedPage"` >>
   Cases_on `&w2n (n : word5) = (16 : int) ∨ &w2n n = 17` >>~-
@@ -137,7 +152,12 @@ Proof
    ASM_SIMP_TAC bool_ss [integerTheory.INT_INJ] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    split_guard_tac tbi_guard >>
+   ASM_REWRITE_TAC [] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
@@ -151,11 +171,11 @@ Proof
       SIMP_RULE (srw_ss()) [] (Q.INST [`k` |-> `17`] branch_reg_index)])
 QED
 
-Theorem asl_sim_bcond[local]:
-  asl_sim (BCond cond imm)
+Theorem asl_sim_bcond_both:
+  asl_sim_both (BCond cond imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   Cases_on `condition_holds cond s.nzcv` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, insert_field_def, execute_with_def] >>
@@ -167,7 +187,12 @@ Proof
    ASM_SIMP_TAC bool_ss [condition_holds_flags] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    split_guard_tac tbi_guard >>
+   ASM_REWRITE_TAC [] >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
@@ -185,11 +210,11 @@ fun while_simulating tac (asms, goal) =
 val exec_sim_tac = while_simulating aslEvalLib.EXEC_STEP_TAC
 val choose_sim_result_tac = while_simulating (irule_at (Pos hd) EQ_REFL)
 
-Theorem asl_sim_compare_branch[local]:
-  asl_sim (CompareBranch sf nz t imm)
+Theorem asl_sim_compare_branch_both:
+  asl_sim_both (CompareBranch sf nz t imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `lane sf (gpr functional_storage s t) = 0w` >>
   Cases_on `sf` >> Cases_on `nz` >> Cases_on `t = 31w` >>~-
@@ -207,6 +232,12 @@ Proof
    split_guard_tac tbi_guard >>~-
    ([`state_rel _ _`],
     ASM_REWRITE_TAC [] >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+    split_guard_tac tbi_guard >>
+    ASM_REWRITE_TAC [] >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
     exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
     exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
     choose_sim_result_tac >>
@@ -236,8 +267,6 @@ Proof
         EVAL ``(-1w : word64)`` :: EVAL ``(-1w : word32)`` ::
         aslEvalLib.rel_simps))
 QED
-
-Theorem asl_sim_add_carry[local] = aslEvalLib.pilot_simulation asl_sim_add_carry_both
 
 Theorem asl_sim_move_wide_both:
   asl_sim_both (MoveWide sf opc hw d imm)
@@ -271,8 +300,6 @@ Proof
    gvs (gpr_def :: lane_def :: aslEvalLib.rel_simps) >>
    rpt strip_tac >> IF_CASES_TAC >> gvs[] >> blastLib.BBLAST_TAC)
 QED
-
-Theorem asl_sim_move_wide[local] = aslEvalLib.pilot_simulation asl_sim_move_wide_both
 
 Theorem test_branch_index[local]:
   (word_bit 5 (b : word6) ⇒ ((1w : word1) @@ (w2w b : word5)) = b) ∧
@@ -346,11 +373,11 @@ fun TEST_BRANCH_FIELDS_CONV term =
     else raise UNCHANGED
   end
 
-Theorem asl_sim_test_branch[local]:
-  asl_sim (TestBranch nz bit t imm)
+Theorem asl_sim_test_branch_both:
+  asl_sim_both (TestBranch nz bit t imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `word_bit 5 bit` >> Cases_on `nz` >>
   Cases_on `t = 31w` >>~-
@@ -382,22 +409,30 @@ Proof
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   split_guard_tac tbi_guard >>
+   ASM_REWRITE_TAC [] >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
+   exec_sim_tac >> exec_sim_tac >> exec_sim_tac >>
    choose_sim_result_tac >>
    gvs (branch_def :: word1_flag :: wordsTheory.word_bit_def ::
         wordsTheory.WORD_ALL_BITS :: wordsTheory.w2w :: aslEvalLib.rel_simps) >>
    blastLib.BBLAST_TAC)
 QED
 
-Theorem asl_sim_scalar_cases:
-  asl_sim (Br r) ∧ asl_sim (Blr r) ∧ asl_sim (Ret r) ∧
-  asl_sim (BranchImm link disp) ∧ asl_sim (BCond cond off) ∧
-  asl_sim (CompareBranch sf nz t bdisp) ∧ asl_sim (TestBranch nz bit t tdisp) ∧
-  asl_sim (PcAddress page d imm) ∧
-  asl_sim (AddCarry sf sub flags d n m) ∧
-  asl_sim (MoveWide sf opc hw d wimm) ∧
-  asl_sim (SimdTransfer FmovW d n)
+Theorem asl_sim_scalar_cases_both:
+  asl_sim_both (Br r) ∧ asl_sim_both (Blr r) ∧ asl_sim_both (Ret r) ∧
+  asl_sim_both (BranchImm link disp) ∧ asl_sim_both (BCond cond off) ∧
+  asl_sim_both (CompareBranch sf nz t bdisp) ∧ asl_sim_both (TestBranch nz bit t tdisp) ∧
+  asl_sim_both (PcAddress page d imm) ∧
+  asl_sim_both (AddCarry sf sub flags d n m) ∧
+  asl_sim_both (MoveWide sf opc hw d wimm) ∧
+  asl_sim_both (SimdTransfer FmovW d n)
 Proof
-  simp[asl_sim_branch_reg, asl_sim_branch_imm, asl_sim_bcond,
-       asl_sim_compare_branch, asl_sim_test_branch, asl_sim_pc_address, asl_sim_add_carry,
-       asl_sim_move_wide, asl_sim_fmov_w]
+  simp[asl_sim_branch_reg_both, asl_sim_branch_imm_both, asl_sim_bcond_both,
+       asl_sim_compare_branch_both, asl_sim_test_branch_both, asl_sim_pc_address_both, asl_sim_add_carry_both,
+       asl_sim_move_wide_both, asl_sim_fmov_w_both]
 QED
+
+Theorem asl_sim_scalar_cases = aslEvalLib.pilot_simulation asl_sim_scalar_cases_both
