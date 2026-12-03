@@ -26,7 +26,7 @@ Proof
     [wordsTheory.SHIFT_1_SUB_1]
 QED
 
-Theorem simd_mask_bit[local]:
+Theorem simd_mask_bit:
   i < 128 ⇒ ((simd_lane_mask n) ' i ⇔ i < n)
 Proof
   PURE_REWRITE_TAC [simd_lane_mask_def] >>
