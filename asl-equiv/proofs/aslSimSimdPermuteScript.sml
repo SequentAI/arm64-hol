@@ -123,7 +123,8 @@ val normalize_reads =
 fun SLICE_MASK_CONV t =
   let
     open wordsSyntax
-    val _ = if type_of t = ``:word128`` then () else raise UNCHANGED
+    val _ = if (is_w2w t orelse is_word_extract t orelse is_word_bits t orelse is_word_concat t)
+               andalso type_of t = ``:word128`` then () else raise UNCHANGED
     val slice = if is_w2w t then fst (dest_w2w t) else t
     fun shifted w =
       if is_word_lsr w then
@@ -150,18 +151,23 @@ fun SLICE_MASK_CONV t =
         let val (hi, lo, _) = dest_word_bits w
         in Arbnum.fromInt (numSyntax.int_of_term hi - numSyntax.int_of_term lo + 1) end
       else size_of w
-    val (v, lo) = source slice
-    val (v, lo) =
-      case Lib.total dest_word_concat v of
+    val (raw, lo) = source slice
+    fun base w = if type_of w = ``:word128`` then w else fst (dest_w2w w)
+    val (v, lo, inputs) =
+      case Lib.total dest_word_concat raw of
         SOME (upper, lower) =>
-          if Arbnum.< (lo, size_of lower) then (lower, lo)
-          else (upper, Arbnum.- (lo, size_of lower))
-      | NONE => (v, lo)
-    val v = if type_of v = ``:word128`` then v else fst (dest_w2w v)
+          if Arbnum.< (lo, size_of lower) then (base lower, lo, [base upper, base lower])
+          else (base upper, Arbnum.- (lo, size_of lower), [base upper, base lower])
+      | NONE => (base raw, lo, [base raw])
     val rhs = mk_word_and (mk_word_lsr (v, numSyntax.mk_numeral lo),
                            lane_mask (source_width slice))
+    val equation = mk_eq (t, rhs)
+    val abstract = map (fn (i, w) =>
+      w |-> variant (free_vars equation) (mk_var ("lane_source" ^ Int.toString i, type_of w)))
+      (Lib.enumerate 0 inputs)
+    val instance = map (fn {redex, residue} => residue |-> redex) abstract
   in
-    EQT_ELIM (aslEvalLib.memo_eq_conv (mk_eq (t, rhs)))
+    INST instance (EQT_ELIM (aslEvalLib.memo_eq_conv (subst abstract equation)))
   end
 
 val REWRITE_PERMUTE_TAC =
@@ -172,6 +178,12 @@ val REWRITE_PERMUTE_TAC =
     [permute_2d_value, simd_permute_ok_def, lane32_def, lane64_def, lanes64_def,
      aslMemLib.extract_w2w_64_128,
      EL_LUPDATE_same, vreg_index_lt, LET_THM])
+
+val permute_value_eqs = List.concat (map (fn q =>
+  List.concat (map (fn size => map (fn opcode =>
+    EVAL ``simd_permute_value ^q ^size ^opcode (a:word128) (b:word128)``)
+    [``1w:word3``, ``2w:word3``, ``3w:word3``, ``5w:word3``, ``6w:word3``, ``7w:word3``])
+    [``0w:word2``, ``1w:word2``, ``2w:word2``])) [``F``, ``T``])
 
 Theorem asl_sim_permute_8b[local]:
   asl_sim_both (SimdPermute F 0w opc d n m)
@@ -207,7 +219,7 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
   CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
@@ -254,7 +266,7 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
   CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
@@ -301,7 +313,7 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
   CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
@@ -348,10 +360,10 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
-  CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
+  CONV_TAC (LHS_CONV (DEPTH_CONV SLICE_MASK_CONV)) >>
   PURE_REWRITE_TAC normalize_reads >>
   PURE_REWRITE_TAC [wordsTheory.w2w_id, wordsTheory.WORD_ALL_BITS] >>
   NORMALIZE_VREG_INDEX_TAC >>
@@ -395,7 +407,7 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
   CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
@@ -442,7 +454,7 @@ Proof
   Q.UNABBREV_TAC `crypto_result` >>
   NORMALIZE_VREG_INDEX_TAC >>
   REWRITE_PERMUTE_TAC >>
-  CONV_TAC (RHS_CONV EVAL) >>
+  PURE_REWRITE_TAC permute_value_eqs >>
   simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss) [Num_ABS_31_w2n, vreg_index_cond, w2w_vreg_low] >>
   NORMALIZE_VREG_INDEX_TAC >>
   CONV_TAC (DEPTH_CONV SLICE_MASK_CONV) >>
