@@ -484,7 +484,8 @@ val table_routes = List.concat (List.tabulate (4, fn len =>
   in List.concat (map (fn qbit => map (fn opbit =>
     INST [``qbit:word1`` |-> qbit, ``opbit:word1`` |-> opbit, ``length:word2`` |-> length]
       table_route_form
-    |> CONV_RULE (LHS_CONV (RATOR_CONV (RAND_CONV (DEPTH_CONV wordsLib.WORD_GROUND_CONV))))
+    |> CONV_RULE (LHS_CONV (RATOR_CONV (RAND_CONV
+         (SIMP_CONV (bool_ss ++ wordsLib.WORD_GROUND_ss ++ wordsLib.WORD_LOGIC_ss) []))))
     |> CONV_RULE (RHS_CONV (computeLib.WEAK_CBV_CONV table_route_cmp)))
     [``0w:word1``, ``1w:word1``]) [``0w:word1``, ``1w:word1``]) end))
 
@@ -520,39 +521,41 @@ val TABLE_AGREE_TAC =
 Theorem asl_sim_simd_table:
   asl_sim_both (SimdTable q op len d n m)
 Proof
-  Cases_on `q` >>
-  Cases_on `op` >> wordsLib.Cases_on_word_value `len` >>
   START_CRYPTO_TAC >>
   qpat_x_assum `fetch _ _ = _` (PURE_REWRITE_TAC o single) >>
   PURE_REWRITE_TAC [sail2_state_monadTheory.seqS_def] >>
   PURE_ONCE_REWRITE_TAC [sail2_state_monadTheory.bindS_def] >>
-  CHANGED_TAC (PURE_REWRITE_TAC table_routes) >>
   imp_res_tac state_rel_vreg64 >>
   RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
   NONSECURE_VREG_TAC >>
-  Lib.with_flag (aslEvalLib.exec_compset, table_cmp) STEP_TAC >>
-  TABLE_READ_TAC >>
-  HIDE_VREG_RESULT_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  FINISH_VREG_TAC >>
-  CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
-  VREG_VALUE_TAC >>
-  Q.UNABBREV_TAC `crypto_result` >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  CRYPTO_VALUE_TAC [simd_table_value_def, LET_THM, access_list_dec_32, aslMemLib.extract_w2w_64_128,
-                    simd_extract_zext, wordsTheory.WORD_ALL_BITS] >>
-  FIRST (map MATCH_MP_TAC table_value_rules) >>
-  simp[wordsTheory.w2w_0] >>
-  TABLE_AGREE_TAC
+  Cases_on `q` >>
+  (ALL_TAC >-
+    (Cases_on `op` >> wordsLib.Cases_on_word_value `len` >>
+     simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss ++ wordsLib.WORD_LOGIC_ss) [] >>
+     CHANGED_TAC (PURE_REWRITE_TAC table_routes) >>
+     Lib.with_flag (aslEvalLib.exec_compset, table_cmp) STEP_TAC >>
+     TABLE_READ_TAC >>
+     HIDE_VREG_RESULT_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     NORMALIZE_VREG_TAC >>
+     CONV_TAC aslEvalLib.FIELDS_CONV >>
+     Cases_on `ARB:bool` >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+     NORMALIZE_VREG_TAC >>
+     FINISH_VREG_TAC >>
+     CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV) >>
+     VREG_VALUE_TAC >>
+     Q.UNABBREV_TAC `crypto_result` >>
+     NORMALIZE_VREG_INDEX_TAC >>
+     CRYPTO_VALUE_TAC [simd_table_value_def, LET_THM, access_list_dec_32, aslMemLib.extract_w2w_64_128,
+                       simd_extract_zext, wordsTheory.WORD_ALL_BITS] >>
+     FIRST (map MATCH_MP_TAC table_value_rules) >>
+     simp[wordsTheory.w2w_0] >>
+     TABLE_AGREE_TAC))
 QED
