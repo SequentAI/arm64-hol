@@ -283,8 +283,8 @@ Proof
   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
   IMM_FIELDS_TAC >>
   CHANGED_TAC (ASM_SIMP_TAC bool_ss [expand_imm_op1]) >>
-  Cases_on `12 ≤ w2n (cmode:word4)` >>
-  FIRST [`w2n cmode < 14` by decide_tac, Cases_on `w2n cmode < 14`] >>
+  Cases_on `12 ≤ w2n (cmode:word4)` >|
+  [Cases_on `w2n cmode < 14`, `w2n cmode < 14` by decide_tac] >>
   IMMEDIATE_OP_TAC >>
   NORMALIZE_VREG_TAC >>
   CONV_TAC aslEvalLib.FIELDS_CONV >>
