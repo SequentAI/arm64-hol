@@ -56,3 +56,15 @@ Proof
     [put_lane_def, wordsTheory.SHIFT_ZERO, wordsTheory.word_and_def,
      wordsTheory.w2w, simd_mask_bit]
 QED
+
+Theorem simd_extract_zext:
+  dimindex(:α) = SUC h ∧ dimindex(:α) ≤ 128 ⇒
+  (h -- 0) (w2w (v:α word):word128) = w2w v
+Proof
+  strip_tac >>
+  PURE_REWRITE_TAC [wordsTheory.WORD_BITS_EXTRACT] >>
+  `(h -- 0) v = v` by (irule wordsTheory.WORD_ALL_BITS >> decide_tac) >>
+  `((h >< 0) (w2w (v:α word):word128):word128) = (h >< 0) v` by
+    (irule wordsTheory.word_extract_w2w >> simp[]) >>
+  pop_assum SUBST1_TAC >> simp[wordsTheory.word_extract_def]
+QED

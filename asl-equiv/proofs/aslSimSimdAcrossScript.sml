@@ -314,18 +314,6 @@ Proof
   simp[wordsTheory.word_extract_def, wordsTheory.WORD_ALL_BITS]
 QED
 
-Theorem reduce_low[local]:
-  dimindex(:α) = SUC h ∧ dimindex(:α) ≤ 128 ⇒
-  (h -- 0) (w2w (v:α word):word128) = w2w v
-Proof
-  strip_tac >>
-  PURE_REWRITE_TAC [wordsTheory.WORD_BITS_EXTRACT] >>
-  `(h -- 0) v = v` by (irule wordsTheory.WORD_ALL_BITS >> decide_tac) >>
-  `((h >< 0) (w2w (v:α word):word128):word128) = (h >< 0) v` by
-    (irule wordsTheory.word_extract_w2w >> simp[]) >>
-  pop_assum SUBST1_TAC >> simp[wordsTheory.word_extract_def]
-QED
-
 val REDUCE_NORMALIZE_TAC =
   simp_tac (bool_ss ++ numSimps.REDUCE_ss)
     [Num_ABS_31_w2n, vreg_index_cond, listTheory.LENGTH_LUPDATE,
@@ -386,7 +374,7 @@ Proof
   simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
     ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low] @ elem_int_rewrites) >>
   simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    [integerTheory.INT_ADD_ASSOC, reduce_output, reduce_low]
+    [integerTheory.INT_ADD_ASSOC, reduce_output, simd_extract_zext]
 QED
 
 
@@ -470,7 +458,7 @@ Proof
   FINISH_MINMAX_TAC >>
   simp_tac (bool_ss ++ numSimps.REDUCE_ss) [listTheory.FOLDL, reduce_limit] >>
   simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low, reduce_output, reduce_low] @ elem_int_rewrites)
+    ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low, reduce_output, simd_extract_zext] @ elem_int_rewrites)
 QED
 
 Theorem asl_sim_minv[local]:
@@ -518,7 +506,7 @@ Proof
   FINISH_MINMAX_TAC >>
   simp_tac (bool_ss ++ numSimps.REDUCE_ss) [listTheory.FOLDL, reduce_limit] >>
   simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low, reduce_output, reduce_low] @ elem_int_rewrites)
+    ([wordsTheory.WORD_EXTRACT_COMP_THM, wordsTheory.word_extract_w2w, reduce_read_low, reduce_output, simd_extract_zext] @ elem_int_rewrites)
 QED
 
 val across_opcode_eqs = map (fn opn =>
