@@ -33,10 +33,10 @@ val load_defs =
    arm64IsaTheory.low_mask_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_simd_literal_s:
-  asl_sim (LoadLiteral T 0w t imm)
+  asl_sim_both (LoadLiteral T 0w t imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >>
   ALL_TAC >>~-
@@ -89,10 +89,10 @@ Proof
 QED
 
 Theorem asl_sim_simd_literal_d:
-  asl_sim (LoadLiteral T 1w t imm)
+  asl_sim_both (LoadLiteral T 1w t imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >>
   ALL_TAC >>~-
@@ -145,10 +145,10 @@ Proof
 QED
 
 Theorem asl_sim_simd_literal_q:
-  asl_sim (LoadLiteral T 2w t imm)
+  asl_sim_both (LoadLiteral T 2w t imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >>
   ALL_TAC >>~-

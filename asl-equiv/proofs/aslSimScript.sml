@@ -81,14 +81,16 @@ QED
 Theorem asl_sim_ldr_x:
   asl_sim (MemImm F 1w 3w t n (Scaled imm))
 Proof
-  MATCH_ACCEPT_TAC aslSimMemImmScaledTheory.asl_sim_imm_scaled_load
+  MATCH_ACCEPT_TAC
+    (aslEvalLib.pilot_simulation aslSimMemImmScaledTheory.asl_sim_imm_scaled_load)
 QED
 
 (* STR (immediate, unsigned offset), 64-bit, at any address. *)
 Theorem asl_sim_str_x:
   asl_sim (MemImm F 0w 3w t n (Scaled imm))
 Proof
-  MATCH_ACCEPT_TAC aslSimMemImmScaledTheory.asl_sim_imm_scaled_store
+  MATCH_ACCEPT_TAC
+    (aslEvalLib.pilot_simulation aslSimMemImmScaledTheory.asl_sim_imm_scaled_store)
 QED
 
 (* An arm64-hol step of an instruction the specification simulates is

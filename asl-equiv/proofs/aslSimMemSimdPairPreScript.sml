@@ -33,10 +33,10 @@ val load_defs =
    integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_simd_pair_pre_s_store:
-  asl_sim (MemPair T 0w F PreIndex t u n imm)
+  asl_sim_both (MemPair T 0w F PreIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -94,10 +94,10 @@ Proof
 QED
 
 Theorem asl_sim_simd_pair_pre_d_store:
-  asl_sim (MemPair T 1w F PreIndex t u n imm)
+  asl_sim_both (MemPair T 1w F PreIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -155,10 +155,10 @@ Proof
 QED
 
 Theorem asl_sim_simd_pair_pre_q_store:
-  asl_sim (MemPair T 2w F PreIndex t u n imm)
+  asl_sim_both (MemPair T 2w F PreIndex t u n imm)
 Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],

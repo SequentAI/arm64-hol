@@ -1,4 +1,4 @@
-"""Generates the asl_sim proofs of the A64 structure stores and loads: the
+"""Generates the asl_sim_both proofs of the A64 structure stores and loads: the
 multiple-structure stores (ST1-ST4) or loads (LD1-LD4) of one opcode, every
 arrangement, or the single-structure stores (ST1-ST4 of one lane) of one
 element size, every lane; each offset and post-indexed.
@@ -9,6 +9,9 @@ element size, every lane; each offset and post-indexed.
   sim_mem_struct.py lane_load <theory> <scale> <selem> <what>
 """
 import sys
+from collections.abc import Callable
+
+from sim_mem import profile_theorems, sim_proof_start
 
 # Registers and structure elements of each opcode (multi_layout).
 LAYOUT = {0: (1, 4), 2: (4, 1), 4: (1, 3), 6: (3, 1), 7: (1, 1), 8: (1, 2), 10: (2, 1)}
@@ -47,19 +50,17 @@ val offset_sums =
 val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 '''
 
-def proof(cases, post, stores):
+def proof(cases, post, stores, *, split: bool = False, sim: str = "asl_sim_both"):
     # A slice or a store per step; a store takes up to 16 steps.
     steps = (16 * stores + 128) // 4
-    regs = cases + ("Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-" if post
-                    else "Cases_on `n = 31w` >>~-")
+    regs = "ALL_TAC" if split else cases + "Cases_on `n = 31w`"
+    if post and not split:
+        regs += " >> Cases_on `m = 31w`"
     lines = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_ABBREV_STEP_TAC"] * 4) + " >>"
         for _ in range(steps))
-    return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
-  {regs}
+    return f"""{sim_proof_start(sim)}
+  {regs} >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -95,6 +96,34 @@ QED
 LOAD_HEADER = """
 val _ = aslEvalLib.rounds_per_step := 1
 
+val PROFILE_ASSUM_TAC =
+  let val decompose =
+        strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
+
+fun LOAD_MASKS_TAC (goal as (asms, g)) =
+  let
+    fun is_mask t = wordsSyntax.is_word_literal t andalso type_of t = aslMemLib.vreg_ty
+  in
+    case total (find_term is_mask) g of
+      NONE => ALL_TAC goal
+    | SOME w =>
+        let
+          val reuse =
+            case List.find (can (match_term ``Abbrev (v:2048 word = ^w)``)) asms of
+              SOME a =>
+                PURE_REWRITE_TAC [SYM (REWRITE_RULE [markerTheory.Abbrev_def] (ASSUME a))]
+            | NONE => aslMemLib.abbrev_terms "vm" (K (aconv w))
+        in
+          (reuse >> LOAD_MASKS_TAC) goal
+        end
+  end
+
+val LOAD_STEP_TAC =
+  aslMemLib.mem_step_tac false
+    (PURE_REWRITE_TAC aslMemLib.vreg_collapse >> aslMemLib.abbrev_vreg_values >> LOAD_MASKS_TAC)
+    (lhs o fst o dest_conj o snd o dest_exists)
+
 (* close_defs without w2w_w2w, which would cut a loaded element to its bits
    before read_bytes_w2w widens it. *)
 val load_close_defs =
@@ -102,14 +131,14 @@ val load_close_defs =
    arm64IsaTheory.writes_back_def, integer_wordTheory.i2w_pos]
 """
 
-def load_proof(post, elems, regs, lanes=False, cases="", split=False):
+def load_proof(post, elems, regs, lanes=False, cases="", split=False, *, sim: str):
     """The proof for a structure load of elems elements in all into the
     vector registers t, t + 1w, ..., regs of them: of whole registers
     (load_vectors), or with lanes, of one lane of each (load_lanes) or of
     one element replicated (load_vectors again). With split, the statement
     assumes one case of ARB, n = 31w and m = 31w instead of splitting on them."""
-    # A slice (of one round) or a load per step; a load takes about 40.
-    steps = (44 * elems + 400) // 4
+    # Full-profile evaluation takes more slices between successive loads.
+    steps = ((64 if sim == "asl_sim_full" else 44) * elems + 400) // 4
     regs_cases = ("Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-" if post
                   else "Cases_on `n = 31w` >>~-")
     load_defs = ("numLib.SUC_RULE arm64IsaTheory.load_lanes_def, numLib.SUC_RULE arm64IsaTheory.load_vectors_def, gather_vregs, read_bytes_vregs"
@@ -125,7 +154,7 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
    CONV_TAC (DEPTH_CONV aslMemLib.W2W_W2W_CONV) >>""" if lanes else "")
     zero = " wordsTheory.w2w_0 ::" if lanes else ""
     lines = "\n".join(
-        "   " + " >> ".join(["aslMemLib.MEM_LOAD_STEP_TAC"] * 4) + " >>"
+        "   " + " >> ".join(["LOAD_STEP_TAC"] * 4) + " >>"
         for _ in range(steps))
     reg = lambda k: "t" if k == 0 else f"t + {k}w"
     reg_cases = " >>>\n   ".join(
@@ -157,11 +186,11 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
                  ",\n    ".join(["(" + close.strip() + ")"] * regs) + "]")
     else:
         close = " >>" + comment + close
-    case_split = "~-" if split else f"\n  {cases}Cases_on `ARB:bool` >> {regs_cases}"
-    return f"""Proof
-  rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>{case_split}
+    if split:
+        case_split = f"\n  {cases.rstrip().removesuffix('>>')}>>~-" if cases else "~-"
+    else:
+        case_split = f"\n  {cases}Cases_on `ARB:bool` >> {regs_cases}"
+    return f"""{sim_proof_start(sim)}{case_split}
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -176,8 +205,7 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
    simp {defs} >>
    qpat_assum `state_rel s asl`
      (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: vreg_rel_words :: aslMemLib.rel_no_vreg)) >>
-   qpat_assum `arm64_asl_ok asl`
-     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)) >>
+   PROFILE_ASSUM_TAC >>
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
@@ -189,6 +217,34 @@ def load_proof(post, elems, regs, lanes=False, cases="", split=False):
    {reg_cases}{close})
 QED
 """
+
+def split_structure_cases(name: str, goal: str, post: bool, prove: Callable[[str], str],
+                          *, load: bool) -> str:
+    # Keep one base, offset and unknown-bit case in memory at a time.
+    hyps = (["(ARB:bool)"] if load else []) + ["n = 31w"] + (["m = 31w"] if post else [])
+    cases = [[h if (k >> j) & 1 else h.replace("=", "≠") if "=" in h else f"¬{h}"
+              for j, h in enumerate(hyps)] for k in range(2 ** len(hyps))]
+    local = []
+    out = []
+    for suffix, sim in (("pilot", "asl_sim"), ("full", "asl_sim_full")):
+        body = prove(sim)
+        for k, hs in enumerate(cases):
+            name_case = f"{name}_{suffix}_{k}"
+            local.append(name_case)
+            out.append(f"""
+Theorem {name_case}[local]:
+  {" ∧ ".join(hs)} ⇒ {sim} {goal}
+""" + body)
+    splits = " >> ".join(f"Cases_on `{h}`" for h in hyps)
+    out.append(f"""
+Theorem {name}:
+  asl_sim_both {goal}
+Proof
+  {splits} >>
+  simp[asl_sim_both_def, {", ".join(local)}]
+QED
+""")
+    return "".join(out)
 
 def multi_load(thy, opc, size, name, what):
     """The multiple-structure loads of one element size: a theory each keeps
@@ -204,27 +260,10 @@ def multi_load(thy, opc, size, name, what):
         elems = (16 if q else 8) // 2 ** size
         for post in (False, True):
             thm = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
-            goal = f"""asl_sim (MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
-            # A theorem per case of ARB (the specification's unknown values),
-            # n = 31w and, post-indexed, m = 31w: holbuild keeps every goal of
-            # a proof until it ends, which for all cases at once outgrows the heap.
-            hyps = ["(ARB:bool)", "n = 31w"] + (["m = 31w"] if post else [])
-            cases = [[h if (k >> j) & 1 else f"¬{h}" if j == 0 else h.replace("=", "≠")
-                      for j, h in enumerate(hyps)] for k in range(2 ** len(hyps))]
-            for k, hs in enumerate(cases):
-                out.append(f"""
-Theorem {thm}_{k}[local]:
-  {" ∧ ".join(hs)} ⇒ {goal}
-""" + load_proof(post, rpt * selem * elems, rpt * selem, split=True))
-            splits = " >> ".join(f"Cases_on `{h}`" for h in hyps)
-            out.append(f"""
-Theorem {thm}:
-  {goal}
-Proof
-  {splits} >>
-  simp[{", ".join(f"{thm}_{k}" for k in range(len(cases)))}]
-QED
-""")
+            goal = f"""(MemMulti {"T" if q else "F"} T {"T" if post else "F"} m {opc}w {size}w t n)"""
+            out.append(split_structure_cases(thm, goal, post,
+                lambda sim: load_proof(post, rpt * selem * elems, rpt * selem, split=True, sim=sim),
+                load=True))
     sys.stdout.write("".join(out))
 
 def multi(thy, opc, name, what):
@@ -238,10 +277,21 @@ def multi(thy, opc, name, what):
                 continue
             elems = (16 if q else 8) // 2 ** size
             for post in (False, True):
+                name_case = f"""asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}"""
+                goal = f"""(MemMulti {"T" if q else "F"} F {"T" if post else "F"} m {opc}w {size}w t n)"""
+                stores = rpt * selem * elems
+                if post and stores >= 48:
+                    out.append(split_structure_cases(name_case, goal, post,
+                        lambda sim: proof("", post, stores, split=True, sim=sim), load=False))
+                    continue
+                if rpt * selem >= 3:
+                    out.append(profile_theorems(name_case, goal,
+                        lambda sim: proof("", post, stores, sim=sim)))
+                    continue
                 out.append(f"""
-Theorem asl_sim_{name}_{"q" if q else "d"}_{SIZE_NAME[size]}_{"post" if post else "offset"}:
-  asl_sim (MemMulti {"T" if q else "F"} F {"T" if post else "F"} m {opc}w {size}w t n)
-""" + proof("", post, rpt * selem * elems))
+Theorem {name_case}:
+  asl_sim_both {goal}
+""" + proof("", post, stores))
     sys.stdout.write("".join(out))
 
 def lane(thy, scale, what):
@@ -255,9 +305,15 @@ def lane(thy, scale, what):
         opc = 2 * scale + (selem - 1) // 2
         r = "T" if selem % 2 == 0 else "F"
         for post in (False, True):
+            name_case = f"""asl_sim_lane_st{selem}_{SIZE_NAME[scale]}_{"post" if post else "offset"}"""
+            goal = f"""(MemLane q F {"T" if post else "F"} m {r} {opc}w sbit size t n)"""
+            if selem >= 3:
+                out.append(profile_theorems(name_case, goal,
+                    lambda sim: proof(cases, post, selem, sim=sim)))
+                continue
             out.append(f"""
-Theorem asl_sim_lane_st{selem}_{SIZE_NAME[scale]}_{"post" if post else "offset"}:
-  asl_sim (MemLane q F {"T" if post else "F"} m {r} {opc}w sbit size t n)
+Theorem {name_case}:
+  asl_sim_both {goal}
 """ + proof(cases, post, selem))
     sys.stdout.write("".join(out))
 
@@ -278,10 +334,13 @@ def lane_load(thy, scale, selem, what):
     # The specification reads one element per register, replicated or not.
     elems = selem
     for post in (False, True):
-        out.append(f"""
-Theorem asl_sim_{name}_{"post" if post else "offset"}:
-  asl_sim (MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)
-""" + load_proof(post, elems, selem, lanes=True, cases=cases))
+        thm = f"""asl_sim_{name}_{"post" if post else "offset"}"""
+        goal = f"""(MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)"""
+        split = selem >= 3
+        def prove(sim: str) -> str:
+            return load_proof(post, elems, selem, lanes=True, cases=cases, split=split, sim=sim)
+        out.append(split_structure_cases(thm, goal, post, prove, load=True) if split else
+                   profile_theorems(thm, goal, prove))
     sys.stdout.write("".join(out))
 
 if __name__ == "__main__":
