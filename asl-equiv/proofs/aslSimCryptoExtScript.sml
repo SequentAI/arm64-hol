@@ -365,28 +365,26 @@ Proof
 QED
 
 Theorem sm4_read_unwritten_lanes[local]:
-  let put0 = λ(a:word32) (v:word128). word_modify (λi. COND (i ≤ 31) (a ' i)) v;
-      put1 = λ(a:word32) (v:word128). word_modify (λi. COND (32 ≤ i ∧ i ≤ 63) (a ' (i - 32))) v
-  in
-    lane32 2 (put0 a v) = lane32 2 v ∧ lane32 3 (put0 a v) = lane32 3 v ∧
-    lane32 3 (put1 a v) = lane32 3 v
+  lane32 2 (word_modify (λi. COND (i ≤ 31) ((a:word32) ' i)) v) = lane32 2 v ∧
+  lane32 3 (word_modify (λi. COND (i ≤ 31) (a ' i)) v) = lane32 3 v ∧
+  lane32 3 (word_modify (λi. COND (32 ≤ i ∧ i ≤ 63) (a ' (i - 32))) v) = lane32 3 v
 Proof
-  simp[LET_THM, lane32_def] >> blastLib.BBLAST_TAC
+  simp[lane32_def] >> blastLib.BBLAST_TAC
 QED
 
 Theorem sm4_read_unwritten_bytes[local]:
-  let put0 = λ(a:word8) (v:word32). word_modify (λi. COND (i ≤ 7) (a ' i)) v;
-      put1 = λ(a:word8) (v:word32). word_modify (λi. COND (8 ≤ i ∧ i ≤ 15) (a ' (i - 8))) v;
-      put2 = λ(a:word8) (v:word32). word_modify (λi. COND (16 ≤ i ∧ i ≤ 23) (a ' (i - 16))) v
-  in
-    ((15 >< 8) (put0 a v) : word8) = (15 >< 8) v ∧
-    ((23 >< 16) (put0 a v) : word8) = (23 >< 16) v ∧
-    ((31 >< 24) (put0 a v) : word8) = (31 >< 24) v ∧
-    ((23 >< 16) (put1 a v) : word8) = (23 >< 16) v ∧
-    ((31 >< 24) (put1 a v) : word8) = (31 >< 24) v ∧
-    ((31 >< 24) (put2 a v) : word8) = (31 >< 24) v
+  ((15 >< 8) (word_modify (λi. COND (i ≤ 7) ((a:word8) ' i)) (v:word32)) : word8) =
+    (15 >< 8) v ∧
+  ((23 >< 16) (word_modify (λi. COND (i ≤ 7) (a ' i)) v) : word8) = (23 >< 16) v ∧
+  ((31 >< 24) (word_modify (λi. COND (i ≤ 7) (a ' i)) v) : word8) = (31 >< 24) v ∧
+  ((23 >< 16) (word_modify (λi. COND (8 ≤ i ∧ i ≤ 15) (a ' (i - 8))) v) : word8) =
+    (23 >< 16) v ∧
+  ((31 >< 24) (word_modify (λi. COND (8 ≤ i ∧ i ≤ 15) (a ' (i - 8))) v) : word8) =
+    (31 >< 24) v ∧
+  ((31 >< 24) (word_modify (λi. COND (16 ≤ i ∧ i ≤ 23) (a ' (i - 16))) v) : word8) =
+    (31 >< 24) v
 Proof
-  simp[LET_THM] >> blastLib.BBLAST_TAC
+  blastLib.BBLAST_TAC
 QED
 
 Theorem sm4_sub_extracts[local]:
@@ -413,8 +411,7 @@ val foreachM = ``sail2_monadic_combinators$foreachM``
 val sm4_lane_rules =
   [arithmeticTheory.ZERO_LESS_EQ, arithmeticTheory.SUB_0, AND_CLAUSES, combinTheory.I_THM,
    crypto_insert_lanes32, crypto_insert_lanes8, crypto_lane_extract, crypto_read_lanes32,
-   SIMP_RULE bool_ss [LET_THM] sm4_read_unwritten_lanes,
-   SIMP_RULE bool_ss [LET_THM] sm4_read_unwritten_bytes, sm4_sub_extracts, sm4_vreg_index]
+   sm4_read_unwritten_lanes, sm4_read_unwritten_bytes, sm4_sub_extracts, sm4_vreg_index]
 
 val NORMALIZE_SM4_LANES_TAC = memo_crypto_rewrite sm4_lane_rules
 
