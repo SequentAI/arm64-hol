@@ -218,6 +218,18 @@ val IMM_VALUE_TAC =
                     imm_narrow_mask, imm_full_mask, GSYM arithmeticTheory.NOT_LESS,
                     AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM]
 
+val DOUBLE_IMM_VALUE_TAC =
+  CRYPTO_VALUE_TAC [simd_imm_value_def, LET_THM, imm_full_mask] >>
+  VREG_VALUE_TAC >>
+  PURE_REWRITE_TAC [expanded_bit, simd_expand_imm_def] >>
+  CONV_TAC EVAL >>
+  blastLib.BBLAST_TAC
+
+fun FINISH_IMM_VALUE_TAC (goal as (_, target)) =
+  if can (find_term (can (match_term ``simd_imm_value T T 15w imm old``))) target
+  then DOUBLE_IMM_VALUE_TAC goal
+  else (IMM_VALUE_TAC >> blastLib.BBLAST_TAC) goal
+
 Theorem expand_imm_op1[local]:
   cmode ≠ 15w ⇒ AdvSIMDExpandImm 1w cmode imm =
     returnS (simd_expand_imm T cmode imm)
@@ -227,122 +239,76 @@ Proof
   asm_simp_tac bool_ss []
 QED
 
-Theorem asl_sim_imm_op0[local]:
-  asl_sim_both (SimdImm q F cmode imm d)
-Proof
-  Cases_on `q` >>
-  START_CRYPTO_TAC >>
-  imp_res_tac state_rel_vreg64 >>
-  RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
-  Cases_on `12 ≤ w2n (cmode:word4)` >>
-  Cases_on `word_bit 0 cmode` >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMMEDIATE_OP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_FIELDS_TAC >>
-  REWRITE_TAC [expand_op0] >>
-  IMMEDIATE_OP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  CLOSE_IMM_WRITE_TAC >>
-  IMM_VALUE_TAC
-QED
-
 val IMM_OP1_MODE_TAC =
   Cases_on `12 ≤ w2n (cmode:word4)` THENL
   [Cases_on `w2n cmode < 14`,
    SUBGOAL_THEN ``w2n (cmode:word4) < 14`` ASSUME_TAC THENL [decide_tac, ALL_TAC]]
 
-Theorem asl_sim_imm_op1[local]:
-  cmode ≠ 15w ⇒ asl_sim_both (SimdImm q T cmode imm d)
-Proof
-  strip_tac >> Cases_on `q` >>
-  START_CRYPTO_TAC >>
-  imp_res_tac state_rel_vreg64 >>
-  RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
-  Cases_on `word_bit 0 cmode` >>
-  IMM_ODD_TAC >>
-  IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >>
-  IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMMEDIATE_OP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_FIELDS_TAC >>
-  CHANGED_TAC (ASM_SIMP_TAC bool_ss [expand_imm_op1]) >>
-  IMM_OP1_MODE_TAC >>
-  IMMEDIATE_OP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  CLOSE_IMM_WRITE_TAC >>
-  IMM_VALUE_TAC >>
-  blastLib.BBLAST_TAC
-QED
-
-Theorem asl_sim_imm_double[local]:
-  asl_sim_both (SimdImm T T 15w imm d)
-Proof
-  START_CRYPTO_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
-  IMM_FIELDS_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  Cases_on `ARB:bool` >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
-  CLOSE_IMM_WRITE_TAC >>
-  CRYPTO_VALUE_TAC [simd_imm_value_def, LET_THM, imm_full_mask] >>
-  VREG_VALUE_TAC >>
-  PURE_REWRITE_TAC [expanded_bit, simd_expand_imm_def] >>
-  CONV_TAC EVAL >>
-  blastLib.BBLAST_TAC
-QED
-
 Theorem asl_sim_simd_imm:
   asl_sim_both (SimdImm q op cmode imm d)
 Proof
-  Cases_on `op` >>
-  simp[asl_sim_imm_op0] >>
-  Cases_on `cmode = 15w` >>
-  simp[asl_sim_imm_op1] >>
-  Cases_on `q` >>
-  simp[asl_sim_imm_double, asl_sim_both_def, asl_sim_def, asl_sim_full_def, encode_def]
+  REVERSE (Cases_on `op`) >|
+  [Cases_on `q` >>
+   START_CRYPTO_TAC >>
+   imp_res_tac state_rel_vreg64 >>
+   RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
+   Cases_on `12 ≤ w2n (cmode:word4)` >>
+   Cases_on `word_bit 0 cmode` >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMMEDIATE_OP_TAC >>
+   IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+   IMM_FIELDS_TAC >>
+   REWRITE_TAC [expand_op0] >>
+   IMMEDIATE_OP_TAC,
+   REVERSE (Cases_on `cmode = 15w`) >|
+   [Cases_on `q` >>
+    START_CRYPTO_TAC >>
+    imp_res_tac state_rel_vreg64 >>
+    RULE_ASSUM_TAC (REWRITE_RULE [Num_ABS_31_w2n]) >>
+    Cases_on `word_bit 0 cmode` >>
+    IMM_ODD_TAC >>
+    IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >>
+    IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >> IMM_DECODE_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMMEDIATE_OP_TAC >>
+    IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+    IMM_FIELDS_TAC >>
+    CHANGED_TAC (ASM_SIMP_TAC bool_ss [expand_imm_op1]) >>
+    IMM_OP1_MODE_TAC >>
+    IMMEDIATE_OP_TAC,
+    Cases_on `q` >|
+    [gvs[] >>
+     START_CRYPTO_TAC >>
+     IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+     IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+     IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+     IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >> IMM_STEP_TAC >>
+     IMM_FIELDS_TAC,
+     simp[asl_sim_both_def, asl_sim_def, asl_sim_full_def, encode_def]]]] >>
+  (ALL_TAC >-
+   (NORMALIZE_VREG_TAC >>
+    CONV_TAC aslEvalLib.FIELDS_CONV >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    Cases_on `ARB:bool` >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    STEP_TAC >> STEP_TAC >> STEP_TAC >> STEP_TAC >>
+    CLOSE_IMM_WRITE_TAC >>
+    FINISH_IMM_VALUE_TAC))
 QED

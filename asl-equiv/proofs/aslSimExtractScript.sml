@@ -10,20 +10,24 @@ Theorem extract_concat[local]:
      ((k + 31 >< k) (((w2w a : word32) @@ (w2w b : word32)) : word64) : word32) =
      w2w ((w2w (w2w b : word32) : word64) >>> k || a << (32 - k)))
 Proof
-  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  conj_tac >> rpt strip_tac
+  >- (mp_tac (Q.INST [`hi` |-> `a`, `lo` |-> `b`]
+        (INST_TYPE [alpha |-> ``:64``, beta |-> ``:128``] aslLemmasTheory.extract_word_concat)) >>
+      asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss)
+        [DECIDE ``(k:num) + 64 - 1 = k + 63``]) >>
+  mp_tac (INST [``hi:word32`` |-> ``w2w (a:word64) : word32``,
+                ``lo:word32`` |-> ``w2w (b:word64) : word32``]
+    (INST_TYPE [alpha |-> ``:32``, beta |-> ``:64``] aslLemmasTheory.extract_word_concat)) >>
+  asm_simp_tac (srw_ss() ++ wordsLib.SIZES_ss)
+    [DECIDE ``(k:num) + 32 - 1 = k + 31``] >>
+  disch_then SUBST1_TAC >>
+  simp_tac (srw_ss()) [GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
   rpt strip_tac >>
-  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
-     wordsTheory.word_concat_def, wordsTheory.word_join_def, fcpTheory.index_sum,
-     wordsTheory.w2w, wordsTheory.word_lsl_def, wordsTheory.word_lsr_def, wordsTheory.word_or_def,
-     LET_THM] >>
-  TRY (Cases_on `k + x < 128`) >>
-  TRY (Cases_on `k + x < 64`) >>
-  TRY (Cases_on `k + x < 32`) >>
-  TRY (decide_tac) >>
-  asm_simp_tac (std_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.w2w, GSYM arithmeticTheory.NOT_LESS, LET_THM] >>
-  AP_TERM_TAC >> decide_tac
+  `k + x < 64 ∧ x - (32 - k) < 32` by decide_tac >>
+  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.w2w, wordsTheory.word_lsl_def, wordsTheory.word_lsr_def,
+     wordsTheory.word_or_def] >>
+  Cases_on `k + x < 32` >> asm_rewrite_tac []
 QED
 
 Theorem extract_guard[local]:
