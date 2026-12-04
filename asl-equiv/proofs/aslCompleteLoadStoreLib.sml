@@ -20,6 +20,8 @@ val unfold_nested_extra =
     (SIMP_CONV bool_ss [LET_THM]))))))
 val rewrite_guard = SIMP_CONV int_ss
   (sail2_operators_mwordsTheory.slice_def :: dispatch_slice_simps)
+val bind_head = ``sail2_concurrency_interface$bind``
+val read_see = ``SEE_ref.read_from a.regstate = (-1:int)``
 
 (* Walk the right spine without simplifying the instruction bodies.
    Keep the surviving guards in their original decoder order. *)
@@ -28,15 +30,13 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
     val known = case List.find (aconv subgroup) asms of
           SOME th => th
         | NONE => raise Fail ("Missing subgroup hypothesis: " ^ term_to_string subgroup)
-    val see = ASSUME (List.find (can (match_term ``SEE_ref.read_from a.regstate = (-1:int)``)) asms
-      |> (fn SOME tm => tm
-           | NONE => raise Fail ("Missing SEE hypothesis among " ^ String.concatWith ", " (map term_to_string asms))))
+    val see = ASSUME (List.find (can (match_term read_see)) asms |> valOf)
     val guard_conv = RATOR_CONV o RATOR_CONV o RAND_CONV
     fun reduce 0 tm = REFL tm
       | reduce n tm =
       if is_cond tm then
         MK_COMB (REFL (rator tm), reduce n (rand tm))
-      else if not (can (match_term ``sail2_concurrency_interface$bind m k a``) tm)
+      else if not (same_const (fst (strip_comb tm)) bind_head)
       then REFL tm
       else
         let
@@ -60,6 +60,6 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
         in
           TRANS (TRANS unfolded transformed) (reduce (n - 1) (rhs (concl transformed)))
         end
-  in PURE_ONCE_REWRITE_TAC [reduce 48 (outcome g)] (asms,g) end
+  in PURE_ONCE_REWRITE_TAC [reduce 24 (outcome g)] (asms,g) end
 
 end

@@ -139,7 +139,9 @@ Proof
     (strip_tac >> fs no_progress_simps) >>
   unfold_load_store_tac >>
   reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >>
-  reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >>
+  reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >>
+  reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >> reduce_pairs_tac >>
+  reduce_pairs_tac >>
   rpt aslCompleteLib.dispatch_once >>
   close_undefined_tac >>
   apply_to_cases pair_simd pair_reject_tac >>
