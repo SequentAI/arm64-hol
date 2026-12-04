@@ -4,7 +4,7 @@ Ancestors
   aslStep aslLemmas aslSimAlu aslSimBitOp aslSimBitfield aslSimCompare aslSimCrc
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
-Libs aslEvalLib intLib wordsLib
+Libs aslEvalLib dep_rewrite intLib wordsLib
 
 Definition asl_complete_word_def:
   asl_complete_word (w:word32) ⇔
@@ -44,23 +44,48 @@ Proof
 QED
 
 Theorem asl_complete_word_of_no_value:
-  (∀pc asl asl'.
+  (∀asl asl'.
      arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
-     (Value (), asl') ∉ DecodeA64 pc w asl) ⇒
+     (Value (), asl') ∉ asl_execute w asl) ⇒
   asl_complete_word w
 Proof
   strip_tac >> rewrite_tac[asl_complete_word_def] >>
   rpt gen_tac >> strip_tac >>
-  drule_all_then assume_tac asl_next_decode_full >>
+  SUBGOAL_THEN ``state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w``
+    (assume_tac o MATCH_MP asl_next_fetch_profiles) >- (asm_rewrite_tac[] >> simp[]) >>
   qpat_x_assum `arm64_asl_next _ = _`
     (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
   qpat_x_assum `fetch _ _ = _`
     (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
-  qmatch_asmsub_abbrev_tac `seqS (DecodeA64 pc w) k prepared` >>
+  qmatch_asmsub_abbrev_tac `seqS (asl_execute w) k prepared` >>
   `arm64_asl_full prepared ∧ SEE_ref.read_from prepared.regstate = -1` by
     fs (Abbr`prepared` :: armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps) >>
-  `∀t. (Value (), t) ∉ DecodeA64 pc w prepared` by metis_tac[] >>
+  `∀t. (Value (), t) ∉ asl_execute w prepared` by metis_tac[] >>
   metis_tac[seq_no_value]
+QED
+
+Definition asl_decode_progress_def:
+  asl_decode_progress res ⇔
+    res = Value () ∨
+    ∃e. res = Ex (Throw e) ∧ (IsSEE e ∨ IsExceptionTaken e)
+End
+
+val progress_simps = [asl_decode_progress_def, armv9_p1Theory.IsSEE_def,
+                      armv9_p1Theory.IsExceptionTaken_def]
+
+Triviality raw_decode_rejects:
+  arm64_asl_config asl ∧
+  (∀res z. (res,z) ∈ DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl ⇒
+           ¬asl_decode_progress res) ⇒
+  (Value (), t) ∉ asl_execute w asl
+Proof
+  strip_tac >>
+  `ExecuteA64 w asl = DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl` by
+    simp[asl_execute_decode_config] >>
+  `asl_execute w asl = ExecuteA64 w asl` by
+    (irule asl_execute_rethrow >> asm_rewrite_tac[] >>
+     rpt strip_tac >> first_x_assum drule >> simp[asl_decode_progress_def]) >>
+  strip_tac >> gvs[] >> first_x_assum drule >> simp[asl_decode_progress_def]
 QED
 
 Triviality decode_reserved_undefined:
@@ -103,10 +128,13 @@ QED
 Theorem asl_complete_top_unallocated:
   ∀w. ((28 >< 25) w : word4) ∈ {0w; 1w; 2w; 3w} ⇒ asl_complete_word w
 Proof
-  rpt strip_tac >> irule asl_complete_word_of_no_value >>
-  rpt strip_tac >> drule_then (qspecl_then [`pc`, `asl`] strip_assume_tac)
-    asl_top_unallocated_undefined >>
-  fs[]
+  gen_tac >> disch_tac >> irule asl_complete_word_of_no_value >>
+  rpt gen_tac >> strip_tac >> irule raw_decode_rejects >>
+  drule_all_then strip_assume_tac
+    (Q.SPECL [`w`, `w2ui (PC_ref.read_from asl.regstate)`, `asl`] asl_top_unallocated_undefined) >>
+  qpat_x_assum `∀st. ∃z. _` (qspec_then `asl` strip_assume_tac) >>
+  fs[arm64_asl_full_def] >>
+  asm_simp_tac (srw_ss()) progress_simps
 QED
 
 Triviality asl_dispatch_dataproc_imm:
@@ -156,14 +184,15 @@ Proof
 QED
 
 Triviality asl_complete_word_of_successful_decode:
-  (∀pc asl asl'.
+  (∀pc asl res asl'.
      arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
-     (Value (), asl') ∈ DecodeA64 pc w asl ⇒
+     asl_decode_progress res ∧ (res, asl') ∈ DecodeA64 pc w asl ⇒
      ∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i) ⇒
   asl_complete_word w
 Proof
   Cases_on `∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i` >>
-  metis_tac[asl_complete_word_of_sim, asl_complete_word_of_no_value]
+  metis_tac[asl_complete_word_of_sim, asl_complete_word_of_no_value,
+            raw_decode_rejects, arm64_asl_full_def]
 QED
 
 val dispatch_simps = [asl_decode_clause, sail2_concurrency_interfaceTheory.bind_def,
@@ -287,8 +316,9 @@ fun mte_tac (asms, g) =
       val preservation = PART_MATCH (rand o snd o dest_imp) full_write_see prepared
   in (drule_then assume_tac preservation >>
       TRY (COND_CASES_TAC >> asm_rewrite_tac []) >>
-      aslEvalLib.EXEC_AT_TAC ``(Value (),_) ∈ _`` [] >>
-      simp dispatch_simps) (asms, g)
+      aslEvalLib.EXEC_AT_TAC ``(outcome,_) ∈ _`` [] >>
+      simp dispatch_simps >>
+      TRY (strip_tac >> gvs progress_simps >> NO_TAC)) (asms, g)
   end
 
 val slice_simps = [sail2_operators_mwordsTheory.slice_def,
@@ -362,7 +392,7 @@ QED
 
 val rejection_simps = [sail2_state_monadTheory.throwS_def,
   sail2_state_monadTheory.failS_def, pred_setTheory.IN_INSERT,
-  pred_setTheory.NOT_IN_EMPTY, value_not_exception]
+  pred_setTheory.NOT_IN_EMPTY, value_not_exception] @ progress_simps
 
 Triviality bind_conditional:
   bindS (if test then yes else no) k =
@@ -378,6 +408,16 @@ Proof
        pred_setTheory.IN_IMAGE, PULL_EXISTS] >>
   rpt strip_tac >> PairCases_on `x` >> Cases_on `x0` >>
   gvs[sail2_state_monadTheory.throwS_def]
+QED
+
+Triviality decode_reg_extend_then_throw:
+  bindS (DecodeRegExtend op) (λ_. throwS e) s = {(Ex (Throw e), s)}
+Proof
+  wordsLib.Cases_on_word_value `op` >>
+  simp[armv9_p7Theory.DecodeRegExtend_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+       sail2_state_monadTheory.throwS_def, pred_setTheory.BIGUNION_INSERT,
+       pred_setTheory.BIGUNION_EMPTY]
 QED
 
 Triviality word1_not_zero:
@@ -566,15 +606,19 @@ Theorem asl_dataproc_imm_undefined:
      ∃asl'. arm64_asl_next asl = {(Ex (Throw (Error_Undefined ())), asl')})
 Proof
   rpt gen_tac >> strip_tac >>
-  drule_all_then assume_tac asl_next_decode_full >>
+  SUBGOAL_THEN ``state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w``
+    (assume_tac o MATCH_MP asl_next_fetch_profiles) >- (asm_rewrite_tac[] >> simp[]) >>
   qpat_assum `fetch _ _ = _` (fn fetch_eq =>
     qpat_x_assum `arm64_asl_next _ = _`
       (assume_tac o PURE_ONCE_REWRITE_RULE [fetch_eq])) >>
-  qmatch_asmsub_abbrev_tac `seqS (DecodeA64 pc w) k prepared` >>
+  qmatch_asmsub_abbrev_tac `seqS (asl_execute w) k prepared` >>
   `SEE_ref.read_from prepared.regstate = -1` by
     fs (Abbr`prepared` :: armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps) >>
-  `DecodeA64 pc w = DecodeA64_DataProcImm pc w` by metis_tac[asl_dispatch_dataproc_imm] >>
-  drule_all_then (qspec_then `pc` strip_assume_tac) dataproc_imm_decodes_or_undefined
+  `PC_ref.read_from prepared.regstate = s.pc ∧ arm64_asl_config prepared` by
+    fs (Abbr`prepared` :: aslEvalLib.rel_simps) >>
+  `DecodeA64 (w2ui s.pc) w = DecodeA64_DataProcImm (w2ui s.pc) w` by
+    metis_tac[asl_dispatch_dataproc_imm] >>
+  drule_all_then (qspec_then `w2ui s.pc` strip_assume_tac) dataproc_imm_decodes_or_undefined
   >- (first_x_assum (qspec_then `s` strip_assume_tac) >>
       `encode i = SOME (fetch functional_storage s)` by metis_tac[encode_of_decode] >>
       qpat_x_assum `asl_sim_full i`
@@ -582,25 +626,26 @@ Proof
       impl_tac >- asm_rewrite_tac [] >>
       disch_then (qx_choose_then `next` strip_assume_tac) >>
       simp[Once (ASSUME ``arm64_asl_next asl = {(Value (), next)}``)]) >>
-  qpat_x_assum `DecodeA64 pc w = _`
-    (fn th => rule_assum_tac (PURE_ONCE_REWRITE_RULE [th])) >>
-  fs[] >>
-  qexists_tac `asl'` >>
-  irule seq_exception >>
-  asm_rewrite_tac []
+  `ExecuteA64 w prepared = {(Ex (Throw (Error_Undefined ())), asl')}` by
+    (DEP_REWRITE_TAC[asl_execute_decode_config] >> asm_rewrite_tac[]) >>
+  `asl_execute w prepared = ExecuteA64 w prepared` by
+    (irule asl_execute_rethrow >> simp progress_simps) >>
+  asm_rewrite_tac[] >> qexists_tac `asl'` >>
+  irule seq_exception >> asm_rewrite_tac[]
 QED
 
 Triviality dataproc_imm_mte_no_value:
-  ∀w pc asl asl'.
-    asl_dataproc_imm_mte w ∧ arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
-    (Value (), asl') ∈ DecodeA64_DataProcImm pc w asl ⇒ F
+  ∀w pc asl res asl'.
+    asl_dataproc_imm_mte w ∧ arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
+    asl_decode_progress res ⇒
+    (res, asl') ∈ DecodeA64_DataProcImm pc w asl ⇒ F
 Proof
   rpt gen_tac >> strip_tac >>
   fs[asl_dataproc_imm_mte_def] >>
   asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
     (armv9_p32Theory.DecodeA64_DataProcImm_def :: dispatch_simps) >>
   rpt dispatch_once >>
-  simp[] >>
+  simp (progress_simps @ [sail2_state_monadTheory.throwS_def]) >>
   TRY mte_tac >>
   (fn (asms, g) => CONTR_TAC (word_implies (fallthrough_facts asms) ``F``) (asms, g))
 QED
@@ -615,7 +660,7 @@ Proof
   >- metis_tac[dataproc_imm_mte_no_value] >>
   drule_all_then (qspec_then `pc` strip_assume_tac) dataproc_imm_decodes_or_undefined
   >- metis_tac[] >>
-  fs[]
+  fs progress_simps
 QED
 
 (* The register slice leaves these FlagM and pointer-authentication
@@ -670,17 +715,18 @@ fun split_reg_opcode (asms, g) =
   end
 
 Triviality dataproc_reg_success_decodes:
-  ∀w pc asl asl'.
+  ∀w pc asl res asl'.
     ¬asl_dataproc_reg_pending w ∧
-    arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
-    (Value (), asl') ∈ DecodeA64_DataProcReg pc w asl ⇒
+    arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
+    asl_decode_progress res ⇒
+    (res, asl') ∈ DecodeA64_DataProcReg pc w asl ⇒
     ∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i
 Proof
   rpt gen_tac >> strip_tac >>
   asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
     (armv9_p32Theory.DecodeA64_DataProcReg_def :: dispatch_simps) >>
   rpt dispatch_once >>
-  simp[] >>
+  simp progress_simps >>
   TRY pending_reg_tac >>
   TRY mte_tac >>
   TRY (split_decode_width ["decode_rev", "decode_crc"]) >>
@@ -701,13 +747,21 @@ Proof
   discard_earlier_clauses >>
   Cases_on `word_bit 31 w` >>
   fs[] >>
-  TRY (qpat_x_assum `(Value (),_) ∈ _` mp_tac >> simp_tac bool_ss []) >>
+  TRY (qpat_x_assum `(_,_) ∈ _` mp_tac >> simp_tac bool_ss []) >>
   simp_tac bool_ss reg_fields >>
   TRY (fix_word2_opcode ``w2w ((w:word32) >>> 29) : word2``) >>
   TRY (fix_word2_opcode ``w2w ((w:word32) >>> 10) : word2``) >>
   TRY expose_rejection >> simp_tac bool_ss rejection_simps >>
   gvs (evaluated_bit_is_zero :: wordsTheory.word_bit_def ::
-       rejection_simps @ dispatch_simps)
+       rejection_simps @ dispatch_simps) >>
+  simp[decode_reg_extend_then_throw, bind_to_throw_no_value,
+       armv9_p1Theory.undefined_LogicalOp_def, undefined_overrideTheory.internal_pick1_def,
+       armv9_p3Theory.HaveCRCExt_def, armv9_p1Theory.IsFeatureImplemented_def,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+       sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.readS_def,
+       sail2_state_monadTheory.returnS_def, sail2_state_monadTheory.throwS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY] >>
+  TRY (strip_tac >> gvs progress_simps >> NO_TAC)
 QED
 
 Theorem asl_complete_dataproc_reg:

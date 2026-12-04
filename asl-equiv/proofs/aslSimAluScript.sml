@@ -7,7 +7,8 @@ Theorem asl_sim_add_imm_both:
   asl_sim_both (AddImm sf sub flags shift d n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >> Cases_on `shift` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
@@ -27,7 +28,8 @@ Theorem asl_sim_select_both[local]:
   asl_sim_both (Select sf opc d n m cond)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   Cases_on `condition_holds cond s.nzcv` >> Cases_on `d = 31w` >>
@@ -57,7 +59,8 @@ Theorem asl_sim_add_shift_both[local]:
   asl_sim_both (AddShift sf sub flags shift d n m amount)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
   wordsLib.Cases_on_word_value `shift` >>

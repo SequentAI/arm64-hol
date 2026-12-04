@@ -33,7 +33,8 @@ Theorem asl_sim_cssc_unary:
   asl_sim_both (CsscUnary sf op d n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `op` >> Cases_on `sf` >> Cases_on `d = 31w` >>
   Cases_on `n = 31w` >>~-
@@ -123,7 +124,8 @@ Theorem asl_sim_cssc_min_max_imm:
   asl_sim_both (CsscMinMaxImm sf op d n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `op` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
@@ -147,7 +149,8 @@ Theorem asl_sim_cssc_min_max_reg:
   asl_sim_both (CsscMinMaxReg sf op d n m)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `op` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-

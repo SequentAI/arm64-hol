@@ -13,7 +13,8 @@ Theorem asl_sim_pc_address_both:
   asl_sim_both (PcAddress page d imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   Cases_on `page` >> Cases_on `d = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def] >>
@@ -35,7 +36,8 @@ Theorem asl_sim_nop_both:
   asl_sim_both Nop
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.execute_with_def] >>
   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
@@ -65,7 +67,8 @@ Theorem asl_sim_fmov_w_both:
   asl_sim_both (SimdTransfer FmovW d n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   Cases_on `d = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, simd_transfer_base_def, reg_fields_def, insert_field_def,
@@ -102,7 +105,8 @@ Theorem asl_sim_branch_imm_both:
   asl_sim_both (BranchImm link imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   Cases_on `link` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, insert_field_def, execute_with_def] >>
@@ -138,7 +142,8 @@ Theorem asl_sim_branch_reg_both:
   i = Br n ∨ i = Blr n ∨ i = Ret n ⇒ asl_sim_both i
 Proof
   rw[] >> rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `asl.regstate.bool_reg "InGuardedPage"` >>
   Cases_on `&w2n (n : word5) = (16 : int) ∨ &w2n n = 17` >>~-
@@ -175,7 +180,8 @@ Theorem asl_sim_bcond_both:
   asl_sim_both (BCond cond imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   Cases_on `condition_holds cond s.nzcv` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, insert_field_def, execute_with_def] >>
@@ -214,7 +220,8 @@ Theorem asl_sim_compare_branch_both:
   asl_sim_both (CompareBranch sf nz t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `lane sf (gpr functional_storage s t) = 0w` >>
   Cases_on `sf` >> Cases_on `nz` >> Cases_on `t = 31w` >>~-
@@ -249,7 +256,8 @@ Theorem asl_sim_add_carry_both:
   asl_sim_both (AddCarry sf sub flags d n m)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
@@ -272,7 +280,8 @@ Theorem asl_sim_move_wide_both:
   asl_sim_both (MoveWide sf opc hw d imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   wordsLib.Cases_on_word_value `hw` >> Cases_on `d = 31w` >>~-
@@ -377,7 +386,8 @@ Theorem asl_sim_test_branch_both:
   asl_sim_both (TestBranch nz bit t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `word_bit 5 bit` >> Cases_on `nz` >>
   Cases_on `t = 31w` >>~-

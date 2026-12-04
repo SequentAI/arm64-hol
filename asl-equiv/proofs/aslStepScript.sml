@@ -62,7 +62,7 @@ QED
 Theorem asl_next_fetch_profiles:
   state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w ⇒
   arm64_asl_next asl =
-  seqS (ExecuteA64 (fetch functional_storage s))
+  seqS (asl_execute (fetch functional_storage s))
     (bindS (read_regS BranchTaken_ref)
        (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
     (asl with regstate :=
@@ -92,34 +92,6 @@ Proof
   MATCH_ACCEPT_TAC EQ_REFL
 QED
 
-Theorem asl_next_fetch:
-  state_rel s asl ∧ arm64_asl_ok asl ∧ s.pc && 3w = 0w ⇒
-  arm64_asl_next asl =
-  seqS (ExecuteA64 (fetch functional_storage s))
-    (bindS (read_regS BranchTaken_ref)
-       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
-    (asl with regstate :=
-       asl.regstate with <|
-         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
-Proof
-  metis_tac[asl_next_fetch_profiles]
-QED
-
-Theorem asl_next_fetch_full:
-  state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ⇒
-  arm64_asl_next asl =
-  seqS (ExecuteA64 (fetch functional_storage s))
-    (bindS (read_regS BranchTaken_ref)
-       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
-    (asl with regstate :=
-       asl.regstate with <|
-         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
-Proof
-  metis_tac[asl_next_fetch_profiles]
-QED
-
 Theorem asl_halted_false[local]:
   arm64_asl_config asl ⇒ Halted () asl = {(Value F, asl)}
 Proof
@@ -134,7 +106,7 @@ Proof
   fs[arm64_asl_config_def, armv9_typesTheory.EDSCR_ref_def]
 QED
 
-Theorem asl_execute_decode_config[local]:
+Theorem asl_execute_decode_config:
   arm64_asl_config asl ⇒
   ExecuteA64 instr asl = DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) instr asl
 Proof
@@ -152,48 +124,158 @@ Proof
   metis_tac[asl_execute_decode_config, arm64_asl_ok_def]
 QED
 
-Theorem asl_next_decode_profiles[local]:
+Triviality try_catch_rethrow:
+  (∀exn x. (Ex (Throw exn), x) ∈ m a ⇒ handler exn x = throwS exn x) ⇒
+  try_catchS m handler a = m a
+Proof
+  strip_tac >>
+  `∀p. p ∈ m a ⇒
+      (case p of
+         (Value v, z) => returnS v z
+       | (Ex (Throw exn), z) => handler exn z
+       | (Ex (Failure msg), z) => {(Ex (Failure msg), z)}) = {p}` by
+    (rpt strip_tac >> PairCases_on `p` >> Cases_on `p0` >>
+     simp[sail2_state_monadTheory.returnS_def] >>
+     Cases_on `e` >> simp[] >>
+     rename1 `(Ex (Throw thrown), z) ∈ m a` >>
+     qpat_x_assum `∀exn x. _ ∈ m a ⇒ _`
+       (qspecl_then [`thrown`, `z`] mp_tac) >>
+     simp[sail2_state_monadTheory.throwS_def]) >>
+  rewrite_tac [sail2_state_monadTheory.try_catchS_def] >>
+  qmatch_goalsub_abbrev_tac `IMAGE f (m a)` >>
+  `IMAGE f (m a) = IMAGE (λp. {p}) (m a)` by
+    (irule pred_setTheory.IMAGE_CONG >> simp[Abbr`f`] >>
+     rpt strip_tac >> Cases_on `x` >> Cases_on `q` >> fs[]) >>
+  pop_assum SUBST1_TAC >>
+  once_rewrite_tac [pred_setTheory.EXTENSION] >>
+  simp[pred_setTheory.IN_BIGUNION_IMAGE]
+QED
+
+Triviality seq_try_catch_success:
+  seqS m k a = {(Value (), t)} ⇒ seqS (try_catchS m handler) k a = {(Value (), t)}
+Proof
+  strip_tac >>
+  `try_catchS m handler a = m a` by
+    (irule try_catch_rethrow >> rpt strip_tac >>
+     `(Ex (Throw exn), x) ∈ seqS m k a` by
+       (simp_tac (srw_ss()) [sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def,
+                             pred_setTheory.IN_BIGUNION_IMAGE] >>
+        qexists_tac `(Ex (Throw exn), x)` >> simp[]) >>
+     qpat_x_assum `(Ex (Throw exn),x) ∈ seqS m k a` mp_tac >>
+     qpat_x_assum `seqS m k a = _` (fn th => PURE_ONCE_REWRITE_TAC [th]) >>
+     simp[]) >>
+  fs[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def]
+QED
+
+Theorem asl_execute_rethrow:
+  (∀e z. (Ex (Throw e), z) ∈ ExecuteA64 w asl ⇒ ¬IsSEE e ∧ ¬IsExceptionTaken e) ⇒
+  asl_execute w asl = ExecuteA64 w asl
+Proof
+  strip_tac >>
+  `DecodeExecute A64 w asl = ExecuteA64 w asl` by
+    (rewrite_tac[armv9_p32Theory.DecodeExecute_def, armv9_p32Theory.TryDecodeExecute_def,
+                 sail2_concurrency_interfaceTheory.try_catch_def] >>
+     simp_tac (srw_ss()) [] >> irule try_catch_rethrow >> rpt strip_tac >> gvs[] >> first_x_assum drule >> simp[]) >>
+  rewrite_tac[asl_execute_def] >>
+  irule EQ_TRANS >> qexists_tac `DecodeExecute A64 w asl` >>
+  conj_tac >- (irule try_catch_rethrow >> rpt strip_tac >> gvs[] >> first_x_assum drule >> simp[]) >>
+  asm_rewrite_tac[]
+QED
+
+Theorem asl_next_fetch_sim[local]:
   state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w ⇒
-  arm64_asl_next asl =
-  seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
+  (∃next. seqS (ExecuteA64 (fetch functional_storage s))
     (bindS (read_regS BranchTaken_ref)
        (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
     (asl with regstate :=
        asl.regstate with <|
          bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
 Proof
-  disch_then (fn th =>
-    SUBST1_TAC (MATCH_MP asl_next_fetch_profiles th) >> strip_assume_tac th) >>
+  disch_then (fn hs => SUBST1_TAC (MATCH_MP asl_next_fetch_profiles hs)) >>
+  strip_tac >>
+  qexists_tac `next` >> asm_rewrite_tac [] >>
+  rewrite_tac[asl_execute_def, armv9_p32Theory.DecodeExecute_def,
+              armv9_p32Theory.TryDecodeExecute_def,
+              sail2_concurrency_interfaceTheory.try_catch_def] >>
+  simp_tac (srw_ss()) [] >> irule seq_try_catch_success >> irule seq_try_catch_success >>
+  asm_rewrite_tac []
+QED
+
+Theorem asl_next_decode_sim[local]:
+  state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧ s.pc && 3w = 0w ⇒
+  (∃next. seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
+    (bindS (read_regS BranchTaken_ref)
+       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
+    (asl with regstate :=
+       asl.regstate with <|
+         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
+Proof
+  disch_then (fn hs =>
+    strip_assume_tac hs >> strip_tac >>
+    ho_match_mp_tac (MATCH_MP asl_next_fetch_sim hs)) >>
+  qexists_tac `next` >> asm_rewrite_tac [] >>
   simp[sail2_state_monadTheory.seqS_def, sail2_state_monadTheory.bindS_def] >>
   DEP_REWRITE_TAC[asl_execute_decode_config] >>
-  gvs aslEvalLib.rel_simps
+  gvs (sail2_state_monadTheory.seqS_def :: sail2_state_monadTheory.bindS_def ::
+       aslEvalLib.rel_simps)
+QED
+
+Theorem asl_next_fetch:
+  state_rel s asl ∧ arm64_asl_ok asl ∧ s.pc && 3w = 0w ⇒
+  (∃next. seqS (ExecuteA64 (fetch functional_storage s))
+    (bindS (read_regS BranchTaken_ref)
+       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
+    (asl with regstate :=
+       asl.regstate with <|
+         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
+Proof
+  metis_tac[asl_next_fetch_sim]
+QED
+
+Theorem asl_next_fetch_full:
+  state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ⇒
+  (∃next. seqS (ExecuteA64 (fetch functional_storage s))
+    (bindS (read_regS BranchTaken_ref)
+       (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
+    (asl with regstate :=
+       asl.regstate with <|
+         bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
+Proof
+  metis_tac[asl_next_fetch_sim]
 QED
 
 Theorem asl_next_decode:
   state_rel s asl ∧ arm64_asl_ok asl ∧ s.pc && 3w = 0w ⇒
-  arm64_asl_next asl =
-  seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
+  (∃next. seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
     (bindS (read_regS BranchTaken_ref)
        (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
     (asl with regstate :=
        asl.regstate with <|
          bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
 Proof
-  metis_tac[asl_next_decode_profiles]
+  metis_tac[asl_next_decode_sim]
 QED
 
 Theorem asl_next_decode_full:
   state_rel s asl ∧ arm64_asl_full asl ∧ s.pc && 3w = 0w ⇒
-  arm64_asl_next asl =
-  seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
+  (∃next. seqS (DecodeA64 (w2ui s.pc) (fetch functional_storage s))
     (bindS (read_regS BranchTaken_ref)
        (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
     (asl with regstate :=
        asl.regstate with <|
          bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>)
+         int_reg := asl.regstate.int_reg⦇"SEE" ↦ -1⦈|>) = {(Value (), next)} ∧ P next) ⇒
+  ∃next. arm64_asl_next asl = {(Value (), next)} ∧ P next
 Proof
-  metis_tac[asl_next_decode_profiles]
+  metis_tac[asl_next_decode_sim]
 QED

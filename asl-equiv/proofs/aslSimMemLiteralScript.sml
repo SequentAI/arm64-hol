@@ -34,7 +34,8 @@ Theorem asl_sim_literal_w:
   asl_sim_both (LoadLiteral F 0w t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -79,7 +80,8 @@ Theorem asl_sim_literal_x:
   asl_sim_both (LoadLiteral F 1w t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -124,7 +126,8 @@ Theorem asl_sim_literal_sw:
   asl_sim_both (LoadLiteral F 2w t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -169,7 +172,8 @@ Theorem asl_sim_literal_prfm:
   asl_sim_both (LoadLiteral F 3w t imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `t = 31w` >>~-
   ([`ExecuteA64 _`],

@@ -14,7 +14,8 @@ Theorem asl_sim_crc32_both:
   asl_sim_both (Crc32 castagnoli size d n m)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   TRY (`asl.regstate.vector_259_bool_reg "FeatureImpl" = asl_features`
     by fs[arm64_asl_ok_def, armv9_typesTheory.FeatureImpl_ref_def]) >>

@@ -1,6 +1,8 @@
 """Generates the asl_sim_both proofs of the A64 general-register pair forms."""
 import sys
 
+from sim_mem import sim_proof_start
+
 STEPS = 128
 
 STORE_CLOSE = """   (* The bytes the specification stores, as arm64-hol writes them. *)
@@ -67,10 +69,7 @@ def proof(load, regs=GPR_REGS, store_close=STORE_CLOSE, load_close=LOAD_CLOSE, p
     steps = "\n".join(
         "   " + " >> ".join(["aslMemLib.MEM_STEP_TAC"] * 4) + " >>"
         for _ in range(STEPS // 4))
-    return f"""Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
-  imp_res_tac state_rel_gpr >>
+    return f"""{sim_proof_start("asl_sim_both")}
   {regs}
   ([`ExecuteA64 _`],
    gvs pair_defs >>

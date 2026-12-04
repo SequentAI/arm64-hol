@@ -36,7 +36,8 @@ Theorem asl_sim_simd_pair_post_s_load:
   asl_sim_both (MemPair T 0w T PostIndex t u n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -118,7 +119,8 @@ Theorem asl_sim_simd_pair_post_d_load:
   asl_sim_both (MemPair T 1w T PostIndex t u n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -200,7 +202,8 @@ Theorem asl_sim_simd_pair_post_q_load:
   asl_sim_both (MemPair T 2w T PostIndex t u n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `ARB:bool` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
