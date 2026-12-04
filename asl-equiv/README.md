@@ -117,7 +117,9 @@ WFI and YIELD directly. Its earlier guard makes their dedicated clauses
 (SEE 105–112) unreachable on the initial dispatch. The pending HINT mask
 includes those seven unmodeled instructions. It excludes NOP, the named
 hints that precede guard 104, and the encodings that retry to PACIA,
-PACIB or XPACLRI.
+PACIB or XPACLRI. The `aslCompleteTheory` build checks all 128 HINT
+words against the individual masks, requiring zero matches for NOP and
+one match in the expected clause for every other word.
 
 The MRS, MSR (register) and SYS masks cover their generated decoder clauses,
 including privileged and unallocated subencodings. The MSR (immediate)
@@ -126,8 +128,10 @@ raise an exception or produce a `SEE` retry that the decoder rejects
 after checking the separately pending XAFLAG encoding.
 The SYSL mask selects GCSPOPM and GCSSS2 with arbitrary Rt. Those two
 encodings reach `EndOfInstruction` even with GCS disabled, and the step
-wrapper accepts that outcome at EL0. The remaining SYSL encodings go
-through the unallocated system-access handler, including its EL2 trap.
+wrapper accepts that outcome at EL0. The remaining SYSL encodings run
+a system-access check that can take a BTI exception. When the check
+returns normally, the unallocated system-access handler rejects the
+encoding, including on its EL2 trap path.
 BRA and BLRA require either a register modifier or the encoded zero
 modifier with Rm equal to 31.
 

@@ -99,17 +99,28 @@ Proof
      undefined_overrideTheory.internal_pick1_def])
 QED
 
-Theorem edscr_read_status:
-  branch_outcomes (EDSCR_read ()) a
-    (λd z. z = a ∧ get_EDSCR_Type_STATUS d =
-                   get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate)) (λe z. F)
+Triviality edscr_read_singleton:
+  ∃d. EDSCR_read () a = {(Value d,a)} ∧
+      get_EDSCR_Type_STATUS d = get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate)
 Proof
-  simp(outcome_simps @ [armv9_p1Theory.EDSCR_read_def]) >>
+  simp[armv9_p1Theory.EDSCR_read_def, sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY] >>
   Cases_on `EDSCR_ref.read_from a.regstate` >>
   simp[armv9_p1Theory.get_EDSCR_Type_STATUS_def,
        sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
        sail2_operators_mwordsTheory.subrange_vec_dec_def, sail2_valuesTheory.nat_of_int_def] >>
   blastLib.BBLAST_TAC
+QED
+
+Theorem edscr_read_status:
+  branch_outcomes (EDSCR_read ()) a
+    (λd z. z = a ∧ get_EDSCR_Type_STATUS d =
+                   get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate)) (λe z. F)
+Proof
+  strip_assume_tac (Q.ISPEC `a:regstate sequential_state` (GEN_ALL edscr_read_singleton)) >>
+  simp[branch_outcomes_def]
 QED
 
 val eval_lhs = aslEvalLib.exec_step_tac lhs
@@ -311,35 +322,19 @@ Proof
 QED
 
 
-Triviality edscr_read_unchanged_status:
-  get_EDSCR_Type_STATUS
-    <|EDSCR_Type_bits := update_subrange_vec_dec d.EDSCR_Type_bits 30 29 pending|> =
-  get_EDSCR_Type_STATUS d
-Proof
-  Cases_on `d` >>
-  simp[armv9_p1Theory.get_EDSCR_Type_STATUS_def,
-       sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
-       sail2_operators_mwordsTheory.subrange_vec_dec_def,
-       sail2_valuesTheory.nat_of_int_def] >>
-  blastLib.BBLAST_TAC
-QED
-
 Theorem halted_status:
   Halted () a =
     {(Value (get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate) ≠ 1w ∧
              get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate) ≠ 2w),a)}
 Proof
-  simp[armv9_p1Theory.Halted_def, armv9_p1Theory.EDSCR_read_def,
-       sail2_monadic_combinatorsTheory.or_boolM_def,
-       sail2_concurrency_interfaceTheory.bind_def,
-       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
-       sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def,
-       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY,
-       edscr_read_unchanged_status] >>
+  strip_assume_tac (Q.ISPEC `a:regstate sequential_state` (GEN_ALL edscr_read_singleton)) >>
+  simp[armv9_p1Theory.Halted_def, sail2_monadic_combinatorsTheory.or_boolM_def,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+       sail2_state_monadTheory.returnS_def, pred_setTheory.BIGUNION_INSERT,
+       pred_setTheory.BIGUNION_EMPTY] >>
   COND_CASES_TAC >>
   simp[sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
-       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY,
-       edscr_read_unchanged_status]
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
 QED
 
 Theorem halted_after_status:

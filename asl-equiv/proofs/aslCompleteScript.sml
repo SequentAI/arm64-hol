@@ -1106,6 +1106,43 @@ Definition asl_branch_exc_sys_pending_def:
     ((31 >< 5) w : 27 word) ∈ {0x6A95BB9w; 0x6A95BBBw} (* sysl *)
 End
 
+(* Check all HINT selectors against the disjuncts in pending-mask order. *)
+val _ =
+  let
+    val equation = concl (SPEC_ALL asl_branch_exc_sys_pending_def)
+    val word = rand (lhs equation)
+    val masks = strip_disj (rhs equation)
+    val named_hints =
+      [([12,13,28,29], 0),  (* AUTIA *)
+       ([14,15,30,31], 1),  (* AUTIB *)
+       ([32,34,36,38], 7),  (* BTI *)
+       ([40], 8),          (* CHKFEAT *)
+       ([22], 9),          (* CLRBHB *)
+       ([20], 10),         (* CSDB *)
+       ([6], 11),          (* DGH *)
+       ([16], 12),         (* ESB *)
+       ([19], 13),         (* GCSB *)
+       ([8,24,25], 24),    (* PACIA retry *)
+       ([10,26,27], 25),   (* PACIB retry *)
+       ([7], 31)]          (* XPACLRI retry *)
+    fun check selector =
+      let
+        val encoding = 0xD503201F + 32 * selector
+        val literal = wordsSyntax.mk_wordii (encoding, 32)
+        val selected = if selector = 0 then [] else
+          case List.find (fn (selectors, _) => List.exists (equal selector) selectors) named_hints of
+            SOME (_, index) => [index]
+          | NONE => [14]
+        val actual = listSyntax.mk_list (map (subst [word |-> literal]) masks, bool)
+        val expected = List.tabulate (length masks,
+          fn index => if List.exists (equal index) selected then T else F)
+        val expected_term = listSyntax.mk_list (expected, bool)
+      in
+        if aconv (rhs (concl (EVAL actual))) expected_term then ()
+        else raise Fail ("HINT pending masks for 0x" ^ Int.fmt StringCvt.HEX encoding)
+      end
+  in List.app check (List.tabulate (128, I)) end
+
 val branch_progress_simps = [armv9_p1Theory.IsSEE_def, armv9_p1Theory.IsExceptionTaken_def,
                               sail2_state_monadTheory.throwS_def]
 

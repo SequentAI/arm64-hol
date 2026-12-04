@@ -320,53 +320,6 @@ Proof
   simp (ThisInstrLength_def :: report_simps) >> simp report_simps
 QED
 
-val report_eval_simps =
-  [sail2_concurrency_interfaceTheory.bind_def,
-   sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
-   sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.readS_def,
-   sail2_state_monadTheory.assert_expS_def,
-   pred_setTheory.BIGUNION_INSERT, pred_setTheory.IMAGE_INSERT,
-   sail2_monadic_combinatorsTheory.and_boolM_def,
-   sail2_monadic_combinatorsTheory.or_boolM_def,
-   undefined_overrideTheory.undefined_bitvector0_def,
-   undefined_overrideTheory.undefined_bool0_def, LET_THM]
-
-Triviality report_el3_width:
-  FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ⇒
-  ELUsingAArch32 EL3 a = {(Value F, a)}
-Proof
-  strip_tac >>
-  `¬HaveAArch32EL EL3` by (EVAL_TAC >> simp[wordsTheory.dimword_2]) >>
-  `HaveAArch64 () a = {(Value T,a)}` by
-    (simp (report_eval_simps @ [armv9_p1Theory.HaveAArch64_def,
-       armv9_p1Theory.IsFeatureImplemented_def]) >>
-     simp[aslLemmasTheory.asl_features_v94_eq] >> EVAL_TAC) >>
-  simp (report_eval_simps @
-    [armv9_p1Theory.ELUsingAArch32_def, armv9_p1Theory.IsSecureBelowEL3_def,
-     armv9_p1Theory.HaveEL_def, armv9_p1Theory.SCR_GEN_read_def,
-     armv9_p1Theory.ELStateUsingAArch32_def, armv9_p1Theory.ELStateUsingAArch32K_def]) >>
-  simp (pairTheory.UNCURRY :: report_eval_simps)
-QED
-
-Triviality report_security_read:
-  FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ∧
-  (PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ⇒
-  CurrentSecurityState () a =
-    {(Value (if get_SCR_EL3_Type_NS (SCR_EL3_ref.read_from a.regstate) = 1w
-             then SS_NonSecure else SS_Secure), a)}
-Proof
-  strip_tac >>
-  `HaveRME () a = {(Value F,a)}` by
-    (irule rme_disabled >> fs[armv9_typesTheory.FeatureImpl_ref_def]) >>
-  `EL0 ≠ EL2 ∧ EL0 ≠ EL3` by (EVAL_TAC >> simp[wordsTheory.dimword_2]) >>
-  simp (report_eval_simps @ [armv9_p1Theory.CurrentSecurityState_def,
-    armv9_p1Theory.SecurityStateAtEL_def, armv9_p1Theory.HaveEL_def,
-    sail2_concurrency_interfaceTheory.try_catch_def,
-    sail2_concurrency_interfaceTheory.liftR_def,
-    sail2_state_monadTheory.try_catchS_def, sail2_state_monadTheory.liftRS_def,
-    report_el3_width])
-QED
-
 val report_register_simps =
   [armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.PSTATE_ref_def,
    armv9_typesTheory.ESR_EL1_ref_def, armv9_typesTheory.ESR_EL2_ref_def,
@@ -403,20 +356,6 @@ Proof
   simp[branch_outcomes_bind, branch_outcomes_def] >> metis_tac[]
 QED
 
-Triviality report_secure_el2:
-  FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ⇒
-  IsSecureEL2Enabled () a =
-    {(Value (get_SCR_EL3_Type_EEL2 (SCR_EL3_ref.read_from a.regstate) = 1w),a)}
-Proof
-  strip_tac >>
-  `HaveSecureEL2Ext () a = {(Value T,a)}` by
-    (simp (report_eval_simps @ [armv9_p1Theory.HaveSecureEL2Ext_def,
-       armv9_p1Theory.IsFeatureImplemented_def]) >>
-     simp[aslLemmasTheory.asl_features_v94_eq] >> EVAL_TAC) >>
-  simp (report_eval_simps @ [armv9_p1Theory.IsSecureEL2Enabled_def,
-     armv9_p1Theory.HaveEL_def, report_el3_width])
-QED
-
 Triviality report_current_secure:
   FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ∧
   (PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ⇒
@@ -426,10 +365,12 @@ Triviality report_current_secure:
     (λv z. z = a) (λe z. F)
 Proof
   strip_tac >>
-  drule report_secure_el2 >> strip_tac >>
-  drule_all report_security_read >> strip_tac >>
-  simp (report_eval_simps @ [branch_outcomes_def]) >>
-  IF_CASES_TAC >> simp (report_eval_simps @ [branch_outcomes_def])
+  simp_tac bool_ss [sail2_monadic_combinatorsTheory.and_boolM_def,
+                    sail2_concurrency_interfaceTheory.bind_def] >>
+  irule branch_read_cont >>
+  simp[debug_secure_el2_read, branch_outcomes_if, branch_outcomes_primitives] >>
+  rpt strip_tac >> irule branch_read_cont >>
+  simp[debug_current_security_read, branch_outcomes_primitives]
 QED
 
 Triviality report_hpfar_write:
@@ -496,21 +437,13 @@ val vector_outcomes = vector_base @ [branch_outcomes_bind,
 val vector_bool = [sail2_monadic_combinatorsTheory.and_boolM_def,
   sail2_monadic_combinatorsTheory.or_boolM_def]
 
-(* Weaken a read-only effect without computing the returned value. *)
-Triviality vector_observe_read:
-  branch_outcomes m a (λv z. z = a) (λe z. F) ∧ (∀v. normal v a) ⇒
-  branch_outcomes m a normal thrown
-Proof
-  simp[branch_outcomes_def] >> metis_tac[]
-QED
-
 Triviality vector_read_host_at_el:
   branch_outcomes (ELIsInHost el) a (λv z. z = a) (λe z. F)
 Proof
   simp_tac bool_ss (vector_outcomes @ vector_bool @
     [ELIsInHost_def, HaveVirtHostExt_def, IsFeatureImplemented_def]) >>
   simp (debug_el2_read :: Unreachable_def :: vector_outcomes) >>
-  disj2_tac >> irule vector_observe_read >>
+  disj2_tac >> irule debug_pure_strengthen >>
   simp[debug_width_read, debug_nonzero_els, debug_el2_read]
 QED
 
@@ -521,7 +454,7 @@ Proof
   simp (vector_outcomes @ vector_bool @
     [EffectiveTBI_def, undefined_overrideTheory.undefined_bitvector0_def, HaveEL_def,
      S1TranslationRegime_def, HavePACExt_def, HaveVirtHostExt_def, IsFeatureImplemented_def]) >>
-  irule vector_observe_read >> simp[debug_width_read, vector_read_host_at_el]
+  irule debug_pure_strengthen >> simp[debug_width_read, vector_read_host_at_el]
 QED
 
 Triviality vector_read_top:
@@ -529,7 +462,7 @@ Triviality vector_read_top:
 Proof
   strip_tac >>
   simp (vector_outcomes @ [AddrTop_def, HaveEL_def, S1TranslationRegime_def]) >>
-  irule vector_observe_read >> simp[debug_width_read, vector_read_effective_tbi]
+  irule debug_pure_strengthen >> simp[debug_width_read, vector_read_effective_tbi]
 QED
 
 Triviality vector_read_using_aarch32:
@@ -546,7 +479,7 @@ Proof
   simp_tac bool_ss (AArch64_BranchAddr_def :: vector_base) >>
   irule branch_read_cont >> simp[vector_read_using_aarch32] >>
   simp (IsInHost_def :: vector_outcomes @ vector_bool) >> rpt strip_tac >>
-  irule vector_observe_read >> simp[vector_read_top, vector_read_host_at_el]
+  irule debug_pure_strengthen >> simp[vector_read_top, vector_read_host_at_el]
 QED
 
 Triviality vector_spe_disabled:
@@ -574,8 +507,8 @@ Proof
   strip_tac >>
   simp (vector_outcomes @ vector_bool @
     [BranchTo_def, Hint_Branch_def, wordsTheory.word_len_def, wordsTheory.dimindex_64]) >>
-  irule vector_observe_read >> simp[vector_read_using_aarch32] >>
-  rpt strip_tac >> irule vector_observe_read >> simp[vector_read_addr] >>
+  irule debug_pure_strengthen >> simp[vector_read_using_aarch32] >>
+  rpt strip_tac >> irule debug_pure_strengthen >> simp[vector_read_addr] >>
   simp (vector_outcomes @ [HaveBRBExt_def, HaveStatisticalProfiling_def,
     IsFeatureImplemented_def, vector_spe_disabled]) >>
   fs vector_registers
@@ -1169,14 +1102,6 @@ val entry_feature_step =
 val entry_read_feature = pure_once_rewrite_tac[branch_bind_assoc] >> entry_step >>
   asm_simp_tac bool_ss [entry_bits, bind_return_fail]
 
-Triviality entry_host_read:
-  branch_outcomes (ELIsInHost EL0) a (λv z. z = a) (λe z. F)
-Proof
-  simp (entry_simps @ [ELIsInHost_def, HaveVirtHostExt_def, IsFeatureImplemented_def,
-    EL0_def, EL1_def, EL2_def, EL3_def, wordsTheory.dimword_2]) >>
-  disj2_tac >> irule vector_observe_read >> simp[entry_any_width, debug_el2_read]
-QED
-
 Triviality entry_select_frame:
   ∀frame. (∀z. frame z ⇒ branch_outcomes (bindS (f ()) k) z normal thrown) ∧
   branch_outcomes test a (λv z. z = a) (λe z. F) ∧
@@ -1314,7 +1239,7 @@ Proof
   >- (Cases >> simp entry_simps >> fs entry_regs)
   >- (simp (HavePANExt_def :: IsFeatureImplemented_def :: entry_simps) >>
       Cases_on `target = EL1` >> simp[entry_sctlr_read] >>
-      rpt strip_tac >> irule vector_observe_read >> simp[entry_host_read] >>
+      rpt strip_tac >> irule debug_pure_strengthen >> simp[vector_read_host_at_el] >>
       irule entry_sctlr_read >> fs[EL0_def, EL2_def, wordsTheory.dimword_2]) >>
   rpt strip_tac >>
   ntac 2 (entry_read_feature >> pure_once_rewrite_tac[branch_bind_assoc] >>

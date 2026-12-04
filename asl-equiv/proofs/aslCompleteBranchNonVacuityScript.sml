@@ -1321,19 +1321,7 @@ Proof
   simp[]
 QED
 
-Triviality witness_bra:
-  arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
-  ¬BranchTaken_ref.read_from a.regstate ∧ ¬a.regstate.bool_reg "InGuardedPage" ∧
-  a.regstate.bitvector_64_reg "SCTLR_EL1" = 0x4054400w ∧
-  a.regstate.bitvector_64_reg "HCR_EL2" = 0x80000000w ∧
-  a.regstate.bitvector_64_reg "SCR_EL3" = 0x401w ∧
-  a.regstate.bitvector_64_reg "TCR_EL1" = 0x00100010w ∧
-  a.regstate.bitvector_1_reg "EventRegister" = 1w ∧
-  (a.regstate.ProcState_reg "PSTATE").ProcState_Z = 0w ∧
-  a.regstate.bitvector_64_reg "R0" = 0x1000000w ∧ a.regstate.bitvector_64_reg "R30" = 0w ∧
-  a.regstate.bitvector_32_reg "__ThisInstr" = 0xd61f081fw ⇒
-  IMAGE FST (asl_execute 0xd61f081fw a) = {Value ()}
-Proof
+val witness_pac_branch_tac = (
   witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1384,7 +1372,22 @@ Proof
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[]
+  simp[])
+
+Triviality witness_bra:
+  arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
+  ¬BranchTaken_ref.read_from a.regstate ∧ ¬a.regstate.bool_reg "InGuardedPage" ∧
+  a.regstate.bitvector_64_reg "SCTLR_EL1" = 0x4054400w ∧
+  a.regstate.bitvector_64_reg "HCR_EL2" = 0x80000000w ∧
+  a.regstate.bitvector_64_reg "SCR_EL3" = 0x401w ∧
+  a.regstate.bitvector_64_reg "TCR_EL1" = 0x00100010w ∧
+  a.regstate.bitvector_1_reg "EventRegister" = 1w ∧
+  (a.regstate.ProcState_reg "PSTATE").ProcState_Z = 0w ∧
+  a.regstate.bitvector_64_reg "R0" = 0x1000000w ∧ a.regstate.bitvector_64_reg "R30" = 0w ∧
+  a.regstate.bitvector_32_reg "__ThisInstr" = 0xd61f081fw ⇒
+  IMAGE FST (asl_execute 0xd61f081fw a) = {Value ()}
+Proof
+  witness_pac_branch_tac
 QED
 
 Triviality witness_blra:
@@ -1400,57 +1403,7 @@ Triviality witness_blra:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd63f081fw ⇒
   IMAGE FST (asl_execute 0xd63f081fw a) = {Value ()}
 Proof
-  witness_start_with_features_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[]
+  witness_pac_branch_tac
 QED
 
 Triviality witness_reta:
@@ -1466,57 +1419,7 @@ Triviality witness_reta:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd65f0bffw ⇒
   IMAGE FST (asl_execute 0xd65f0bffw a) = {Value ()}
 Proof
-  witness_start_with_features_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  (PURE_REWRITE_TAC [evaluated_bit_zero, COND_CLAUSES] >> witness_exec_tac) >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def] >>
-  witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
-  simp[]
+  witness_pac_branch_tac
 QED
 
 Triviality witness_outcome_member:
