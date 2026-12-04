@@ -3,9 +3,11 @@ Theory aslComplete
 Ancestors
   aslStep aslLemmas aslSimAlu aslSimBitOp aslSimBitfield aslSimCompare aslSimCrc
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
-  aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
+  aslCompleteCommon aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
-Libs aslEvalLib dep_rewrite intLib wordsLib
+Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
+
+open aslCompleteLib
 
 Definition asl_complete_word_def:
   asl_complete_word (w:word32) ⇔
@@ -64,12 +66,6 @@ Proof
   `∀t. (Value (), t) ∉ asl_execute w prepared` by metis_tac[] >>
   metis_tac[seq_no_value]
 QED
-
-Definition asl_decode_progress_def:
-  asl_decode_progress res ⇔
-    res = Value () ∨
-    ∃e. res = Ex (Throw e) ∧ (IsSEE e ∨ IsExceptionTaken e)
-End
 
 val progress_simps = [asl_decode_progress_def, armv9_p1Theory.IsSEE_def,
                       armv9_p1Theory.IsExceptionTaken_def]
@@ -164,37 +160,6 @@ Proof
        sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
 QED
 
-(* Each dispatch clause tests the word, then reads SEE and records the
-   selected clause's number before entering its own decoder. *)
-Triviality asl_decode_clause_at_see:
-  bindS
-    (and_boolM (returnS matches)
-       (bindS (read_regS SEE_ref) (λn. returnS (n < see))))
-    (λselected. if selected then bindS (write_regS SEE_ref see) body else rest) a =
-  if matches ∧ SEE_ref.read_from a.regstate < see then body () (a with regstate := SEE_ref.write_to see a.regstate)
-  else rest a
-Proof
-  Cases_on `matches` >> Cases_on `SEE_ref.read_from a.regstate < see` >>
-  simp[sail2_monadic_combinatorsTheory.and_boolM_def,
-       sail2_concurrency_interfaceTheory.bind_def,
-       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
-       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
-       sail2_state_monadTheory.updateS_def, sail2_state_monadTheory.returnS_def,
-       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
-QED
-
-Triviality asl_decode_clause:
-  SEE_ref.read_from a.regstate = -1 ∧ -1 < see ⇒
-  bindS
-    (and_boolM (returnS matches)
-       (bindS (read_regS SEE_ref) (λseen. returnS (seen < see))))
-    (λselected. if selected then bindS (write_regS SEE_ref see) body else rest) a =
-  if matches then body () (a with regstate := SEE_ref.write_to see a.regstate)
-  else rest a
-Proof
-  simp[asl_decode_clause_at_see]
-QED
-
 Triviality asl_complete_word_of_successful_decode:
   (∀pc asl res asl'.
      arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
@@ -212,58 +177,6 @@ val dispatch_simps = [asl_decode_clause, sail2_concurrency_interfaceTheory.bind_
   sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM,
   sail2_state_monadTheory.throwS_def]
 
-val dispatch_slice_simps = [sail2_operators_mwordsTheory.subrange_vec_dec_def,
-  sail2_valuesTheory.nat_of_int_def, combinTheory.I_THM,
-  integerTheory.INT_ABS_NUM, integerTheory.NUM_OF_INT]
-
-(* Split one Sail dispatch test, keeping the selected sub-decoder intact. *)
-fun dispatch_once (asms, g) =
-  let val tm = find_term (fn tm => is_cond tm andalso
-        can (match_term ``f (a with regstate := SEE_ref.write_to k a.regstate)``)
-            (#2 (boolSyntax.dest_cond tm))) g
-      val (guard, _, _) = boolSyntax.dest_cond tm
-  in (ASM_CASES_TAC guard >> asm_rewrite_tac []) (asms, g) end
-
-(* Use only encoding tests as hypotheses of the bit-vector proof. *)
-fun word_facts asms =
-  List.filter (fn tm => (not (is_neg tm) orelse
-    aconv (fst (strip_comb (dest_neg tm))) ``word_bit : num -> word32 -> bool``) andalso
-    (case free_vars tm of [v] => aconv v ``w:word32`` | _ => false)) asms
-
-fun word_implies facts tm =
-  let val prove = EQT_ELIM o blastLib.BBLAST_CONV
-  in if null facts then prove tm
-     else MP (prove (mk_imp (list_mk_conj facts, tm)))
-             (LIST_CONJ (map ASSUME facts))
-  end
-
-fun word_truth facts tm =
-  let val th = QCONV (PURE_REWRITE_CONV [COND_RAND, COND_RATOR]) tm
-      val reduced = rhs (concl th)
-      val decided = EQF_INTRO (word_implies facts (mk_neg reduced))
-        handle HOL_ERR _ => EQT_INTRO (word_implies facts reduced)
-  in TRANS th decided end
-
-val classification = SIMP_CONV (srw_ss())
-  [classify_def, armv9_4_def, LET_THM, bit_op_base_def, cssc_unary_base_def]
-  ``classify armv9_4 (w:word32)``
-
-fun classify_with facts_of maximum (asms, g) =
-  let val opt_case = find_term
-        (can (match_term ``option$option_CASE (if c then x else y : arm64_instr option) z k``)) g
-      val tm = hd (snd (strip_comb opt_case))
-      val facts = facts_of asms
-      fun pick remaining tm =
-        if remaining = 0 orelse not (is_cond tm) then REFL tm else
-        (let val (guard, _, no) = boolSyntax.dest_cond tm
-            val th = word_truth facts guard
-            val selected = (RATOR_CONV (RATOR_CONV (RAND_CONV (K th))) THENC
-                            PURE_ONCE_REWRITE_CONV [COND_CLAUSES]) tm
-        in if aconv (rhs (concl th)) ``T`` then selected
-           else TRANS selected (pick (remaining - 1) no)
-        end handle HOL_ERR _ => REFL tm)
-  in PURE_ONCE_REWRITE_TAC [pick maximum tm] (asms, g) end
-
 val classify_at_most = classify_with word_facts
 
 Triviality decoded_sim_if:
@@ -279,15 +192,7 @@ Proof
   Cases_on `invalid` >> simp[]
 QED
 
-(* Expose Boolean tests to the bit prover without expanding each flag into
-   a conditional word. *)
-val flag_bits = map (fn n =>
-  let val bit = numSyntax.term_of_int n
-  in Q.prove (`flag_field (word_bit ^bit w) ^bit =
-                (w:word32) && (1w << ^bit)`,
-       Cases_on `word_bit ^bit w` >> simp[flag_field_def] >>
-       pop_assum mp_tac >> blastLib.BBLAST_TAC)
-  end) [10, 11, 12, 15, 21, 22, 23, 24, 29, 30, 31]
+val flag_bits = flag_bits_at [10, 11, 12, 15, 21, 22, 23, 24, 29, 30, 31]
 
 val encoding_simps = [encode_def, reg_fields_def, insert_field_def,
   bit_op_base_def, cssc_unary_base_def, decoded_sim_if, encoding_if]
@@ -305,20 +210,6 @@ val reg_simps = List.concat (map full_simulations [asl_sim_add_carry_both,
   asl_sim_divide_both, asl_sim_bit_op_both, asl_sim_crc32_both,
   asl_sim_cssc_unary, asl_sim_cssc_min_max_reg])
 
-fun encoding_tac (asms, g) =
-  let val facts = word_facts asms
-      val tm = find_term (fn tm => is_eq tm andalso aconv (rhs tm) ``w:word32``) g
-      val th = EQT_INTRO (word_implies facts tm)
-        handle HOL_ERR _ => word_truth facts tm
-  in PURE_ONCE_REWRITE_TAC [th] (asms, g) end
-
-Triviality full_write_see:
-  arm64_asl_full asl ⇒
-  arm64_asl_full (asl with regstate := SEE_ref.write_to see asl.regstate)
-Proof
-  simp (armv9_typesTheory.SEE_ref_def :: aslEvalLib.rel_simps)
-QED
-
 fun mte_tac (asms, g) =
   let val outcome = rand (fst (dest_imp g))
       fun is_mte tm = is_const tm andalso
@@ -335,33 +226,6 @@ fun mte_tac (asms, g) =
       aslEvalLib.EXEC_AT_TAC ``(outcome,_) ∈ _`` [] >>
       simp dispatch_simps >>
       TRY (strip_tac >> gvs progress_simps >> NO_TAC)) (asms, g)
-  end
-
-val slice_simps = [sail2_operators_mwordsTheory.slice_def,
-  sail2_operators_mwordsTheory.subrange_vec_dec_def,
-  sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
-
-fun slice_word (offset, width) =
-  let val pos = numSyntax.term_of_int offset
-      val off = intSyntax.term_of_int (Arbint.fromInt offset)
-      val size = intSyntax.term_of_int (Arbint.fromInt width)
-      val ty = wordsSyntax.mk_int_word_type width
-      val input = inst [beta |-> wordsSyntax.dest_word_type ty]
-                    ``slice (w:word32) ^off ^size : β word``
-      val output = wordsSyntax.mk_w2w (``(w:word32) >>> ^pos``, wordsSyntax.dest_word_type ty)
-  in Q.prove (`^input = ^output`,
-       simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) slice_simps >>
-       blastLib.BBLAST_TAC)
-  end
-
-fun condition_bit n =
-  let val pos = numSyntax.term_of_int n
-      val off = intSyntax.term_of_int (Arbint.fromInt n)
-  in Q.prove (`(slice (w:word32) ^off 1 : word1) =
-                if word_bit ^pos w then 1w else 0w`,
-       simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) slice_simps >>
-       Cases_on `word_bit ^pos w` >> asm_rewrite_tac [] >>
-       pop_assum mp_tac >> blastLib.BBLAST_TAC)
   end
 
 val imm_fields = map slice_word [(10,6), (16,6), (21,2), (29,2)] @
@@ -817,11 +681,7 @@ Proof
   Cases_on `word_bit 31 w` >> asm_rewrite_tac [] >> blastLib.BBLAST_TAC
 QED
 
-fun classify_branch (asms, g) =
-  if can (find_term (can (match_term
-      ``option$option_CASE (if c then x else y : arm64_instr option) z k``))) g
-  then classify_at_most 2 (asms, g)
-  else ALL_TAC (asms, g)
+val classify_branch = classify_at_most 2
 
 Triviality complete_modeled_branch:
   ((31 >< 26) w : word6) = 5w ∨ ((31 >< 26) w : word6) = 37w ∨
@@ -845,87 +705,6 @@ Proof
   qpat_x_assum `w ≠ 0xd503201fw` kall_tac >>
   rpt (pop_assum mp_tac) >>
   blastLib.BBLAST_TAC
-QED
-
-Triviality try_catch_outcome:
-  (r, t) ∈ try_catchS m handler a ⇔
-  ((r, t) ∈ m a ∧ (∀e. r ≠ Ex (Throw e))) ∨
-  ∃e z. (Ex (Throw e), z) ∈ m a ∧ (r, t) ∈ handler e z
-Proof
-  simp[sail2_state_monadTheory.try_catchS_def, pred_setTheory.IN_BIGUNION_IMAGE] >>
-  eq_tac >> rpt strip_tac
-  >- (PairCases_on `x` >> Cases_on `x0` >>
-      gvs[sail2_state_monadTheory.returnS_def] >>
-      Cases_on `e` >> gvs[] >> metis_tac[])
-  >- (qexists_tac `(r,t)` >> Cases_on `r` >>
-      gvs[sail2_state_monadTheory.returnS_def] >> Cases_on `e` >> gvs[]) >>
-  qexists_tac `(Ex (Throw e),z)` >> simp[]
-QED
-
-Triviality in_bind_value:
-  (Value v, t) ∈ bindS m k a ⇔ ∃u z. (Value u, z) ∈ m a ∧ (Value v, t) ∈ k u z
-Proof
-  simp[in_branch_bind]
-QED
-
-Triviality halted_preserves_state:
-  (r, t) ∈ Halted () a ⇒ t = a
-Proof
-  simp[halted_status]
-QED
-
-Triviality exception_catch_value:
-  (Value (), t) ∈
-    (if IsExceptionTaken e then
-       bindS (read_regS PSTATE_ref) (λp.
-       bindS (Halted ()) (λhalted.
-       bindS (read_regS BranchTaken_ref) (λtaken.
-         if p.ProcState_EL = EL0 ∧ ¬halted ∧ ¬taken then returnS ()
-         else throwS e)))
-     else throwS e) a ⇒
-   IsExceptionTaken e ∧ (PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ∧
-   (Value F, a) ∈ Halted () a ∧ ¬BranchTaken_ref.read_from a.regstate
-Proof
-  Cases_on `IsExceptionTaken e` >>
-  simp [in_bind_value, sail2_state_monadTheory.throwS_def, sail2_state_monadTheory.read_regS_def,
-        sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def] >>
-  strip_tac >> drule halted_preserves_state >>
-  strip_tac >> gvs[] >>
-  Cases_on `(PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ∧ ¬halted ∧
-             ¬BranchTaken_ref.read_from a.regstate` >>
-  gvs[sail2_state_monadTheory.throwS_def]
-QED
-
-Triviality decode_execute_progress:
-  arm64_asl_config asl ∧ (Value (),t) ∈ asl_execute w asl ⇒
-  ∃r z. (r,z) ∈ DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl ∧
-    (r = Value () ∨
-     ∃e. r = Ex (Throw e) ∧
-       ((IsSEE e ∧
-         ∃retry post. (retry,post) ∈ ExecuteA64 w z ∧ asl_decode_progress retry) ∨
-        (IsExceptionTaken e ∧ (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
-         (Value F,z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate)))
-Proof
-  strip_tac >>
-  qpat_x_assum `(_,_) ∈ asl_execute _ _` mp_tac >>
-  rewrite_tac [asl_execute_def, armv9_p32Theory.DecodeExecute_def,
-               armv9_p32Theory.TryDecodeExecute_def, sail2_concurrency_interfaceTheory.try_catch_def] >>
-  simp [try_catch_outcome] >>
-  DEP_REWRITE_TAC [asl_execute_decode_config] >>
-  asm_rewrite_tac [] >>
-  rpt strip_tac
-  >- (map_every qexists_tac [`Value ()`, `t`] >> simp[])
-  >- (Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def] >>
-      map_every qexists_tac [`Ex (Throw e)`, `z`] >>
-      simp[] >> disj1_tac >> map_every qexists_tac [`Value ()`,`t`] >>
-      simp[asl_decode_progress_def]) >>
-  Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def]
-  >- (map_every qexists_tac [`Ex (Throw e)`, `z'`] >> simp[] >>
-      drule_then strip_assume_tac exception_catch_value >>
-      disj1_tac >> map_every qexists_tac [`Ex (Throw exn)`,`z`] >>
-      simp[asl_decode_progress_def]) >>
-  drule_then strip_assume_tac exception_catch_value >>
-  map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[]
 QED
 
 Triviality reject_debug_return:
@@ -1024,23 +803,6 @@ Proof
   aslEvalLib.exec_step_tac (rand o lhs) >>
   simp[lemTheory.w2ui_def]
 QED
-
-(* Resolve only the active decoder guard at each step. *)
-fun resolve_see_tests (asms,g) =
-  let
-    val outcome = lhs g
-    val facts = word_facts asms
-    fun loop 0 t = REFL t
-      | loop n t =
-          if not (is_cond t) then REFL t
-          else
-            let
-              val (guard, _, _) = boolSyntax.dest_cond t
-              val truth = word_truth facts guard
-              val step = (RATOR_CONV (RATOR_CONV (RAND_CONV (K truth))) THENC
-                          PURE_ONCE_REWRITE_CONV [COND_CLAUSES]) t
-            in TRANS step (loop (n - 1) (rhs (concl step))) end
-  in PURE_ONCE_REWRITE_TAC [loop 8 outcome] (asms,g) end
 
 Triviality retry_msr_immediate_no_value:
   ((31 >< 19) w : 13 word) = 0b1101010100000w ∧
@@ -1146,30 +908,12 @@ val _ =
 val branch_progress_simps = [armv9_p1Theory.IsSEE_def, armv9_p1Theory.IsExceptionTaken_def,
                               sail2_state_monadTheory.throwS_def]
 
-fun dispatch_number g =
-  let val write = find_term
-        (can (match_term ``SEE_ref.write_to see rs``)) g
-  in intSyntax.int_of_term (rand (rator write)) |> Arbint.toInt end
-
 fun branch_case_if numbers tac (asms,g) =
   if List.exists (equal (total dispatch_number g) o SOME) numbers then tac (asms,g)
   else ALL_TAC (asms,g)
 
 val modeled_branch_cases = [67,68,69,90,92,94,117,118,1009,1010]
 val disabled_branch_cases = [192,193,194,196,203,204,479,699,700,846,1006,1011,1012,1015,1016]
-
-Triviality undefined_image_rejects_progress:
-  IMAGE FST results = {Ex (Throw (Error_Undefined ()))} ∧
-  asl_decode_progress res ⇒ (res, z) ∉ results
-Proof
-  rpt strip_tac >>
-  `res ∈ IMAGE FST results` by
-    (simp[pred_setTheory.IN_IMAGE] >> qexists_tac `(res,z)` >> simp[]) >>
-  qpat_x_assum `IMAGE FST results = _`
-    (fn th => qpat_x_assum `res ∈ IMAGE FST results` (mp_tac o PURE_REWRITE_RULE [th])) >>
-  simp (asl_decode_progress_def :: branch_progress_simps) >>
-  strip_tac >> gvs (asl_decode_progress_def :: branch_progress_simps)
-QED
 
 fun branch_encoding_proof formula asms =
   let
@@ -1270,24 +1014,6 @@ fun pac_branch_tac (asms,g) =
      branch_undefined_tac >>
      simp [reject_pac_branch_modifier]) (asms,g)
   end
-
-Definition branch_decode_progress_def:
-  branch_decode_progress w res z ⇔
-    res = Value () ∨
-    ∃e. res = Ex (Throw e) ∧
-      ((IsSEE e ∧ ∃retry post. (retry,post) ∈ ExecuteA64 w z ∧ asl_decode_progress retry) ∨
-       (IsExceptionTaken e ∧ (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
-        (Value F,z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate))
-End
-
-Triviality reject_branch_outcome:
-  branch_decode_progress w res z ⇒
-  branch_outcomes m a (λu z. F) branch_exception_rejected ⇒ (res,z) ∉ m a
-Proof
-  simp[branch_outcomes_def, branch_exception_rejected_def,
-       branch_decode_progress_def, halted_status] >>
-  metis_tac[]
-QED
 
 fun branch_prepare_full (asms,g) =
   let

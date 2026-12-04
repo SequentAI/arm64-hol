@@ -1,5 +1,5 @@
 Theory aslCompleteBranchNonVacuity
-Ancestors aslLemmas aslStep aslNonVacuity aslDecodeNonVacuity arm64Isa
+Ancestors aslCompleteCommon aslLemmas aslStep aslNonVacuity aslDecodeNonVacuity arm64Isa
 Libs aslEvalLib wordsLib
 
 Definition set_branch_witness_registers_def:
@@ -110,21 +110,6 @@ Proof
   EVAL_TAC
 QED
 
-Triviality refresh_witness_identity:
-  a.regstate.bool_reg "__BranchTaken" = F ∧ a.regstate.int_reg "SEE" = -1 ⇒
-  a with regstate :=
-    a.regstate with <|
-      bool_reg := a.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-      int_reg := a.regstate.int_reg⦇"SEE" ↦ -1⦈|> = a
-Proof
-  strip_tac >>
-  `a.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈ = a.regstate.bool_reg` by
-    (simp[FUN_EQ_THM, combinTheory.APPLY_UPDATE_THM] >> rw[]) >>
-  `a.regstate.int_reg⦇"SEE" ↦ -1⦈ = a.regstate.int_reg` by
-    (simp[FUN_EQ_THM, combinTheory.APPLY_UPDATE_THM] >> rw[]) >>
-  simp[]
-QED
-
 Triviality branch_witness_step:
   (Value (),z) ∈ asl_execute w (branch_witness w) ⇒
   ∃s a t.
@@ -144,26 +129,10 @@ Proof
   `s.pc && 3w = 0w ∧ access_ok functional_storage Execute 4 s s.pc` by
     (unabbrev_all_tac >> fs[] >> EVAL_TAC) >>
   asm_simp_tac bool_ss [] >>
-  SUBGOAL_THEN ``state_rel s (branch_witness w) ∧
-                  (arm64_asl_ok (branch_witness w) ∨ arm64_asl_full (branch_witness w)) ∧
-                  s.pc && 3w = 0w``
-    (SUBST1_TAC o MATCH_MP asl_next_fetch_profiles) >- fs[] >>
-  `(branch_witness w).regstate.bool_reg "__BranchTaken" = F ∧
-   (branch_witness w).regstate.int_reg "SEE" = -1` by
-    fs[armv9_typesTheory.SEE_ref_def, armv9_typesTheory.BranchTaken_ref_def] >>
-  simp[refresh_witness_identity, sail2_state_monadTheory.seqS_def,
-       sail2_state_monadTheory.bindS_def, pred_setTheory.IN_BIGUNION_IMAGE] >>
-  Cases_on `BranchTaken_ref.read_from z.regstate`
-  >- (qexists_tac `z` >> qexists_tac `(Value (),z)` >>
-      simp[sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.readS_def,
-           sail2_state_monadTheory.returnS_def, pred_setTheory.BIGUNION_INSERT,
-           pred_setTheory.BIGUNION_EMPTY]) >>
-  qexists_tac `z with regstate := PC_ref.write_to (s.pc + 4w) z.regstate` >>
-  qexists_tac `(Value (),z)` >>
-  simp[sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.readS_def,
-       sail2_state_monadTheory.returnS_def, pred_setTheory.BIGUNION_INSERT,
-       pred_setTheory.BIGUNION_EMPTY, sail2_state_monadTheory.write_regS_def,
-       sail2_state_monadTheory.updateS_def]
+  irule asl_execute_witness_step >> simp[] >>
+  qexistsl_tac [`s`, `z`] >> conj_tac
+  >- (ONCE_REWRITE_TAC [wordsTheory.WORD_AND_COMM] >> FIRST_ASSUM ACCEPT_TAC) >>
+  asm_rewrite_tac[]
 QED
 
 val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
