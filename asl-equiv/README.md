@@ -18,9 +18,10 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,Table,ThreeDifferent,Vec}Theory \
+  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,Vec}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
+  aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
   aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
@@ -76,9 +77,9 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
 immediates, permutes, table lookups, extracts, across-lane reductions,
 copies, three-register operations on lanes of different widths, and
-shifts by an immediate. `asl_simd_data_sim_both` covers every valid encoding of these
-constructors, including both choices of `ConstrainUnpredictableBool` at
-vector writes. `aslSim` lifts the result to `step` and `step_cv` under
+shifts by an immediate. `asl_simd_data_sim_both` covers every valid encoding
+of these constructors, including both choices of `ConstrainUnpredictableBool`
+at vector writes. `aslSim` lifts the result to `step` and `step_cv` under
 both `arm64_asl_ok` and `arm64_asl_full`. Its
 `asl_complete_word_simd_data` applies to words whose `armv9_4` decode
 selects one of these constructors.
@@ -101,6 +102,58 @@ opcode codes, including scalar and vector shifts, rounded accumulation,
 insertion, saturation, narrowing and widening. Narrowing into the high
 half preserves the low half of the destination. Saturating shifts share
 the sticky FPSR.QC update proof.
+
+## Branches, exceptions and system instructions
+
+`asl_complete_branch_exc_sys` covers the `DecodeA64_BranchExcSys` group
+(bits 28:26 equal to 5) outside `asl_branch_exc_sys_pending`. The proof
+splits all 69 decoder clauses. It uses full-profile simulation for
+B, BL, B.cond, CBZ, CBNZ, TBZ, TBNZ, BR, BLR, RET and NOP.
+It proves that fallthrough, the TME and D128 forms, exception and debug
+returns, DCPS1–3, HVC, SMC, SVC, BRK and HLT cannot complete successfully
+under the EL0 step wrapper. The exception-entry proof tracks the target
+EL. The HLT proof tracks debug halt status, including when halting is
+enabled. GCSB, DGH and PSB reach `EndOfInstruction` when their respective
+GCS, DGH and SPE features are disabled. The wrapper completes those
+steps at EL0.
+
+The pending predicate covers 33 unmodeled decoder clauses with EL0 success:
+
+- Conditional branch and pointer authentication: BC.cond, BRA, BLRA,
+  RETA, AUTIA, AUTIB, PACIA, PACIB and XPACLRI.
+- Flag operations: AXFLAG, CFINV and XAFLAG.
+- Hints and waits: BTI, CHKFEAT, CLRBHB, CSDB, DGH, ESB, GCSB, HINT
+  beyond NOP, WFET and WFIT.
+- Barriers and exclusive state: CLREX, DMB, DSB, DSB nXS, ISB and SB.
+- System instructions: MRS, MSR (register), MSR (immediate), SYS and SYSL.
+
+The generic HINT clause (SEE 104) handles NOP, PSB, SEV, SEVL, TSB, WFE,
+WFI and YIELD directly. Its earlier guard makes their dedicated clauses
+(SEE 105–112) unreachable on the initial dispatch. The pending HINT mask
+includes those seven unmodeled instructions. It excludes NOP, the named
+hints that precede guard 104, and the encodings that retry to PACIA,
+PACIB or XPACLRI. The `aslCompleteTheory` build checks all 128 HINT
+words against the individual masks, requiring zero matches for NOP and
+one match in the expected clause for every other word.
+
+The MRS, MSR (register) and SYS masks cover their generated decoder clauses,
+including privileged and unallocated subencodings. The MSR (immediate)
+mask selects SSBS, DIT, DAIFSet and DAIFClr. The other fields either
+raise an exception or produce a `SEE` retry that the decoder rejects
+after checking the separately pending XAFLAG encoding.
+The SYSL mask selects GCSPOPM and GCSSS2 with arbitrary Rt. Those two
+encodings reach `EndOfInstruction` even with GCS disabled, and the step
+wrapper accepts that outcome at EL0. The remaining SYSL encodings run
+a system-access check that can take a BTI exception. When the check
+returns normally, the unallocated system-access handler rejects the
+encoding, including on its EL2 trap path.
+BRA and BLRA require either a register modifier or the encoded zero
+modifier with Rm equal to 31.
+
+`asl_branch_exc_sys_witnesses` proves successful fetch and step from an
+aligned, related full-profile state for 41 words. They cover all 33
+pending clauses, including eight words handled by the generic HINT
+clause and separate witnesses for the two SYSL subencodings.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of
