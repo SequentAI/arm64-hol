@@ -1,0 +1,22 @@
+Theory aslSimSimdData
+Ancestors arm64Isa arm64Asl aslSimSimdAcross aslSimSimdExtract aslSimSimdImm
+          aslSimSimdPermute aslSimSimdTable
+
+Definition asl_simd_data_instr_def:
+  asl_simd_data_instr i ⇔
+    case i of
+      SimdImm _ _ _ _ _ => T
+    | SimdPermute _ _ _ _ _ _ => T
+    | SimdTable _ _ _ _ _ _ => T
+    | SimdExtract _ _ _ _ _ => T
+    | SimdAcross _ _ _ _ _ _ _ => T
+    | _ => F
+End
+
+Theorem asl_simd_data_sim_both:
+  asl_simd_data_instr i ⇒ asl_sim_both i
+Proof
+  Cases_on `i` >>
+  simp[asl_simd_data_instr_def, asl_sim_simd_across, asl_sim_simd_extract, asl_sim_simd_imm,
+       asl_sim_simd_permute, asl_sim_simd_table]
+QED

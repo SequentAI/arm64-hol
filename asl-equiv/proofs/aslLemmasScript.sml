@@ -1201,6 +1201,22 @@ Proof
        pred_setTheory.BIGUNION_EMPTY]
 QED
 
+Theorem foreach_pure:
+  ∀xs initial action combine.
+    (∀i acc. MEM i xs ⇒ action i acc = returnS (combine acc i)) ⇒
+    foreachM xs initial action = returnS (FOLDL combine initial xs)
+Proof
+  Induct >>
+  ONCE_REWRITE_TAC [foreachM_rw] >>
+  simp[sail2_concurrency_interfaceTheory.bind_def] >>
+  rpt strip_tac >>
+  `action h initial = returnS (combine initial h)` by simp[] >>
+  asm_rewrite_tac [bind_return_fail] >>
+  BETA_TAC >>
+  first_x_assum irule >>
+  metis_tac []
+QED
+
 Theorem bit_w2n[local]:
   i < dimindex(:α) ⇒ BIT i (w2n (w : α word)) = w ' i
 Proof
@@ -1978,6 +1994,24 @@ Proof
   simp[combinTheory.o_DEF, integerTheory.INT_LE] >>
   first_x_assum (qspec_then `b` mp_tac) >>
   simp[GENLIST_FUN_EQ, integerTheory.int_sub, ADD1]
+QED
+
+Theorem extract_word_concat:
+  FINITE (UNIV:α set) ∧ dimindex(:β) = 2 * dimindex(:α) ∧ k < dimindex(:α) ⇒
+  ((k + dimindex(:α) - 1 >< k) (((hi:α word) @@ (lo:α word)) : β word) : α word) =
+    lo >>> k || hi << (dimindex(:α) - k)
+Proof
+  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  rpt strip_tac >>
+  `k + x < 2 * dimindex(:α)` by decide_tac >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.word_extract_def, wordsTheory.word_bits_def,
+     wordsTheory.word_concat_def, wordsTheory.word_join_def, fcpTheory.index_sum,
+     wordsTheory.w2w, wordsTheory.word_lsl_def, wordsTheory.word_lsr_def,
+     wordsTheory.word_or_def, wordsTheory.DIMINDEX_GT_0, LET_THM] >>
+  Cases_on `x + k < dimindex(:α)` >>
+  full_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss) [wordsTheory.w2w] >>
+  AP_TERM_TAC >> decide_tac
 QED
 
 Theorem reverse_low32[local]:

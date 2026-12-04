@@ -9,7 +9,7 @@ check it by naming its theories:
 
 ```bash
 holbuild build aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory armv9_p32Theory
-holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
+holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
   aslMemLemmasTheory aslStepTheory \
   aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
   aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
@@ -18,6 +18,7 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
+  aslSimSimd{Across,Data,Extract,Imm,Lanes,Permute,Table}Theory \
   aslSimTheory aslSimCsscTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
@@ -69,6 +70,20 @@ holbuild check armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTh
   rather than by time, so it stays within holbuild's per-step limit.
   `aslNonVacuity` and `aslDecodeNonVacuity` show that the hypotheses hold
   for some states, in both feature configurations.
+
+`aslSimSimdData` collects the forward simulations for AdvSIMD modified
+immediates, permutes, table lookups, extracts and across-lane reductions.
+`asl_simd_data_sim_both` covers every valid encoding of these five
+constructors, including both choices of `ConstrainUnpredictableBool` at
+vector writes. `aslSim` lifts the result to `step` and `step_cv` under
+both `arm64_asl_ok` and `arm64_asl_full`. Its
+`asl_complete_word_simd_data` applies to words whose `armv9_4` decode
+selects one of the five constructors.
+
+The vector and scalar `SimdCopy` forms are tracked separately. The
+original Sail export selected lane 0 for `DUP B0, V1.B[1]`
+(`0x5e030420`). The `unsigned_subrange` correction in
+[#33](https://github.com/SequentAI/arm64-hol/pull/33) restores lane 1.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of
