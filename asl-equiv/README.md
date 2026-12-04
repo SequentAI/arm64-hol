@@ -80,10 +80,10 @@ both `arm64_asl_ok` and `arm64_asl_full`. Its
 `asl_complete_word_simd_data` applies to words whose `armv9_4` decode
 selects one of the five constructors.
 
-The `SimdCopy` simulation depends on a correction to `unsigned_subrange`
-in the Sail export. For example, the exported decoder selects lane 0 for
-`DUP B0, V1.B[1]` (`0x5e030420`). The vector and scalar copy forms are
-tracked separately from these proofs.
+The vector and scalar `SimdCopy` forms are tracked separately. The
+original Sail export selected lane 0 for `DUP B0, V1.B[1]`
+(`0x5e030420`). The `unsigned_subrange` correction in
+[#33](https://github.com/SequentAI/arm64-hol/pull/33) restores lane 1.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of
