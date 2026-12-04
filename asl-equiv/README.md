@@ -18,7 +18,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimSimd{Across,Copy,Data,Extract,Imm,Lanes,Permute,Table}Theory \
+  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,Table,ThreeDifferent,Vec}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
@@ -74,8 +74,8 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   for some states, in both feature configurations.
 
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
-immediates, permutes, table lookups, extracts, across-lane reductions and
-copies. `asl_simd_data_sim_both` covers every valid encoding of these
+immediates, permutes, table lookups, extracts, across-lane reductions,
+copies, and three-register operations on lanes of different widths. `asl_simd_data_sim_both` covers every valid encoding of these
 constructors, including both choices of `ConstrainUnpredictableBool` at
 vector writes. `aslSim` lifts the result to `step` and `step_cv` under
 both `arm64_asl_ok` and `arm64_asl_full`. Its
@@ -87,6 +87,13 @@ general register, INS from an element or a general register, SMOV and
 UMOV. These proofs use the corrected `unsigned_subrange` from
 [#33](https://github.com/SequentAI/arm64-hol/pull/33), which restores
 lane 1 for `DUP B0, V1.B[1]` (`0x5e030420`).
+
+`aslSimSimdThreeDifferent` covers widening add and subtract, high-half
+narrowing add and subtract with and without rounding, widening absolute
+difference and multiply with their accumulate forms, scalar and vector
+saturating doubling multiply, and byte and 64-bit PMULL and PMULL2.
+The saturation proof accounts for ASL's sticky FPSR.QC updates, which
+preserve the state relation and both profiles.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of

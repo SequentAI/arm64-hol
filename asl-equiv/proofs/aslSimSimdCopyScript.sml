@@ -1,61 +1,14 @@
 Theory aslSimSimdCopy
-Ancestors aslLemmas aslSimCryptoLemmas aslSimSimdLanes aslMemLemmas
+Ancestors aslLemmas aslSimCryptoLemmas aslSimSimdLanes aslSimSimdVec aslMemLemmas
           arm64Simd arm64Isa arm64Asl integer_word
 Libs aslSimCryptoLib aslMemLib wordsLib intLib
 
 open aslSimCryptoLib
 
-Theorem copy_elem_indices[local]:
-  0 < width ⇒
-  nat_of_int (&k * &width + &width - 1) = k * width + width - 1 ∧
-  nat_of_int (&k * &width) = k * width
-Proof
-  PURE_REWRITE_TAC [integerTheory.INT_OF_NUM_ADD, integerTheory.INT_OF_NUM_MUL] >>
-  strip_tac >>
-  Cases_on `k * width + width` >>
-  gvs[integerTheory.INT, intLib.ARITH_PROVE ``(x:int) + 1 - 1 = x``,
-      sail2_valuesTheory.nat_of_int_def, integerTheory.INT_NOT_LT, integerTheory.INT_POS]
-QED
+fun COPY_STEP_TAC g = Lib.with_flag (aslEvalLib.rounds_per_step, 2) STEP_TAC g
 
-Theorem copy_elem_bound[local]:
-  (k + 1) * width ≤ len ⇒
-  (&k : int) ≥ 0 ∧ ((&k : int) + 1) * &width ≤ &len
-Proof
-  PURE_REWRITE_TAC [GSYM integerTheory.INT, integerTheory.INT_OF_NUM_MUL,
-                    integerTheory.INT_GE, integerTheory.INT_LE, integerTheory.INT_POS] >>
-  simp[arithmeticTheory.ADD1]
-QED
-
-Theorem copy_read_elem[local]:
-  (k + 1) * dimindex(:α) ≤ dimindex(:β) ⇒
-  (Elem_read (v:β word) (&k) (&dimindex(:α)) :
-      (regstate, α word, exception) monadS) =
-  returnS (((k * dimindex(:α) + dimindex(:α) - 1) ><
-            (k * dimindex(:α))) v)
-Proof
-  strip_tac >>
-  drule copy_elem_bound >> strip_tac >>
-  asm_simp_tac bool_ss
-    [armv9_p1Theory.Elem_read_def, sail2_concurrency_interfaceTheory.bind_def,
-     sail2_state_monadTheory.assert_expS_def, wordsTheory.word_len_def, bind_return_fail,
-     sail2_operators_mwordsTheory.subrange_vec_dec_def, copy_elem_indices, fcpTheory.DIMINDEX_GT_0]
-QED
-
-Theorem copy_write_elem[local]:
-  (k + 1) * dimindex(:α) ≤ dimindex(:β) ⇒
-  Elem_set (old:β word) (&k) (&dimindex(:α)) (v:α word) =
-  returnS (bit_field_insert (k * dimindex(:α) + dimindex(:α) - 1)
-                           (k * dimindex(:α)) v old)
-Proof
-  strip_tac >>
-  drule copy_elem_bound >> strip_tac >>
-  asm_simp_tac bool_ss
-    [armv9_p1Theory.Elem_set_def, LET_THM, sail2_concurrency_interfaceTheory.bind_def,
-     sail2_state_monadTheory.assert_expS_def, wordsTheory.word_len_def, bind_return_fail] >>
-  simp_tac bool_ss [sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
-                   integerTheory.INT_RDISTRIB, integerTheory.INT_MUL_LID,
-                   copy_elem_indices, fcpTheory.DIMINDEX_GT_0, wordsTheory.bit_field_insert_def]
-QED
+fun COPY_LHS_TAC g =
+  Lib.with_flag (aslEvalLib.rounds_per_step, 2) aslEvalLib.EXEC_LHS_STEP_TAC g
 
 val copy_decoders =
   [``armv9_p25$decode_dup_advsimd_elt_aarch64_instrs_vector_transfer_vector_cpy_dup_sisd``,
@@ -99,161 +52,6 @@ val copy_routes =
   map (fn base => (base, copy_route base ``0w:word32``))
     (0x5e000400 :: map (fn imm4 => 0x0e000400 + 2048 * imm4) [0,1,5,7] @
      map (fn imm4 => 0x4e000400 + 2048 * imm4) [0,1,3,5,7])
-
-Theorem copy_read_zreg[local]:
-  h < 128 ⇒ ((h >< l) (z:2048 word):α word) =
-    (h >< l) ((127 >< 0) z:word128)
-Proof
-  strip_tac >>
-  simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    [wordsTheory.WORD_EXTRACT_COMP_THM, arithmeticTheory.ADD_0] >>
-  simp[arithmeticTheory.MIN_DEF] >>
-  IF_CASES_TAC >> simp[] >>
-  `h = 127` by decide_tac >> simp[]
-QED
-
-val copy_zreg_slices =
-  List.concat (map (fn bits =>
-    List.tabulate (128 div bits, fn k =>
-      let
-        val lo = numSyntax.term_of_int (k * bits)
-        val hi = numSyntax.term_of_int (k * bits + bits - 1)
-        val rule = INST [``h:num`` |-> hi, ``l:num`` |-> lo] copy_read_zreg
-      in
-        MP rule (EQT_ELIM (EVAL (lhand (concl rule))))
-      end)) [8, 16, 32, 64, 128])
-
-Theorem copy_write_widths[local]:
-  (w = 8 ∨ w = 16 ∨ w = 32 ∨ w = 64 ∨ w = 128) ⇒
-  ((&w:int) = 8 ∨ (&w:int) = 16 ∨ (&w:int) = 32 ∨ (&w:int) = 64 ∨ (&w:int) = 128)
-Proof
-  strip_tac >> simp[]
-QED
-
-val copy_sub_one = SIMP_RULE (bool_ss ++ wordsLib.WORD_GROUND_ss) []
-  (ISPECL [``m:2048 word``, ``1w:2048 word``] integer_wordTheory.word_sub_i2w_w2n)
-
-fun COPY_STEP_TAC g = Lib.with_flag (aslEvalLib.rounds_per_step, 2) STEP_TAC g
-
-Theorem copy_shift_bit[local]:
-  i < dimindex(:α) ⇒
-  (((v:α word) << k) ' i ⇔ k ≤ i ∧ v ' (i - k))
-Proof
-  simp_tac (bool_ss ++ fcpLib.FCP_ss) [wordsTheory.word_lsl_def]
-QED
-
-Theorem copy_fp_write[local]:
-  state_rel s asl ∧ (arm64_asl_ok asl ∨ arm64_asl_full asl) ∧
-  (dimindex(:α) = 8 ∨ dimindex(:α) = 16 ∨ dimindex(:α) = 32 ∨
-   dimindex(:α) = 64 ∨ dimindex(:α) = 128) ⇒
-  ∃next. seqS (V_set (&w2n (d:word5)) (&dimindex(:α)) (v:α word))
-    (bindS (read_regS BranchTaken_ref)
-      (λtaken. if taken then returnS () else write_regS PC_ref (s.pc + 4w)))
-    (asl with regstate := asl.regstate with
-      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
-    {(Value (), next)} ∧
-    state_rel (advance (s with vregs := functional_storage.put_vec d (w2w v) s.vregs)) next ∧
-    (arm64_asl_ok asl ⇒ arm64_asl_ok next) ∧
-    (arm64_asl_full asl ⇒ arm64_asl_full next)
-Proof
-  DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
-    (CONJUNCTS_THEN2 STRIP_ASSUME_TAC ASSUME_TAC)) >>
-  drule_then assume_tac copy_write_widths >>
-  `dimindex(:α) ≤ 128` by decide_tac >>
-  imp_res_tac crypto_vreg_read >>
-  strip_assume_tac crypto_reg_bound >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  Cases_on `ARB:bool` >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >> COPY_STEP_TAC >>
-  NORMALIZE_VREG_TAC >>
-  CONV_TAC aslEvalLib.FIELDS_CONV >>
-  FINISH_VREG_TAC >>
-  qpat_x_assum `dimindex(:α) = 8 ∨ _` strip_assume_tac >>
-  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ intReduce.INT_REDUCE_ss ++ numSimps.REDUCE_ss)
-    [wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS,
-     copy_sub_one,
-     combinTheory.I_THM, integerTheory.INT_ABS_NUM, integerTheory.NUM_OF_INT] >>
-  simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    [GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
-  rpt strip_tac >>
-  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.w2w, wordsTheory.word_modify_def, wordsTheory.word_and_def,
-     wordsTheory.word_1comp_def, copy_shift_bit, wordsTheory.SHIFT_1_SUB_1] >>
-  simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
-    [copy_shift_bit, wordsTheory.SHIFT_1_SUB_1] >>
-  simp[DECIDE ``(x:num) ≤ y ⇔ x < SUC y``]
-QED
-
-fun COPY_LHS_TAC g =
-  Lib.with_flag (aslEvalLib.rounds_per_step, 2) aslEvalLib.EXEC_LHS_STEP_TAC g
-
-Theorem copy_fp_check[local]:
-  arm64_asl_ok asl ∨ arm64_asl_full asl ⇒
-  (if scalar then CheckFPEnabled64 () else CheckFPAdvSIMDEnabled64 ())
-    (asl with regstate := asl.regstate with
-      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
-  {(Value (), asl with regstate := asl.regstate with
-      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)}
-Proof
-  strip_tac >|
-  [ALL_TAC,
-   `((34 >< 34) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) @@
-      ((27 >< 27) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) ≠ (3w:word2)`
-    by (irule no_host_guard >> fs[arm64_asl_full_def, armv9_typesTheory.HCR_EL2_ref_def])] >>
-  NONSECURE_VREG_TAC >>
-  Cases_on `scalar` >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  simp[arm64AslTheory.update_lambda]
-QED
-
-Theorem copy_read_vector[local]:
-  state_rel s asl ∧ (dimindex(:α) = 64 ∨ dimindex(:α) = 128) ⇒
-  (V_read (&w2n (n:word5)) (&dimindex(:α)) :
-    (regstate, α word, exception) monadS)
-    (asl with regstate := asl.regstate with
-      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
-  {(Value (w2w (s.vregs n):α word),
-    asl with regstate := asl.regstate with
-      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)}
-Proof
-  strip_tac >>
-  imp_res_tac crypto_vreg_read >>
-  strip_assume_tac (Q.INST [`d` |-> `n`] crypto_reg_bound) >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >> COPY_LHS_TAC >>
-  asm_simp_tac (bool_ss ++ intReduce.INT_REDUCE_ss ++ numSimps.REDUCE_ss ++ wordsLib.SIZES_ss)
-    [vreg_index_cond, Num_ABS_31_w2n, combinTheory.I_THM, arm64AslTheory.update_lambda] >>
-  PURE_ONCE_REWRITE_TAC copy_zreg_slices >>
-  NORMALIZE_VREG_INDEX_TAC >>
-  asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss)
-    [pred_setTheory.EQUAL_SING, pairTheory.PAIR_EQ, sail2_state_monadTheory.state_result_11,
-     GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
-  rpt strip_tac >>
-  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.word_extract_def, wordsTheory.word_bits_def, wordsTheory.w2w, combinTheory.o_DEF]
-QED
 
 Theorem copy_gpr_widths[local]:
   (w = 8 ∨ w = 16 ∨ w = 32 ∨ w = 64) ⇒
@@ -318,7 +116,7 @@ Proof
   simp[listTheory.MEM_MAP, listTheory.MEM_GENLIST] >>
   rpt strip_tac >>
   asm_simp_tac bool_ss [Abbr `combine`, integerTheory.NUM_OF_INT] >>
-  irule copy_write_elem >>
+  irule simd_elem_set >>
   irule arithmeticTheory.LESS_EQ_TRANS >>
   qexists_tac `elements * dimindex(:α)` >>
   simp_tac bool_ss [arithmeticTheory.LE_MULT_RCANCEL] >>
@@ -367,7 +165,7 @@ fun COPY_DECODE_TAC (goal as (_, target)) =
 
 val copy_numeric = bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss ++ intReduce.INT_REDUCE_ss
 val vector_read_rules = map (fn w =>
-  INST_TYPE [alpha |-> fcpSyntax.mk_int_numeric_type w] copy_read_vector
+  INST_TYPE [alpha |-> fcpSyntax.mk_int_numeric_type w] simd_v_read
   |> SIMP_RULE copy_numeric []) [64, 128]
 val general_read_rules = map (fn w =>
   INST_TYPE [alpha |-> fcpSyntax.mk_int_numeric_type w] copy_read_general
@@ -380,11 +178,11 @@ fun copy_elem_widths (bits, total) =
   [alpha |-> lane_type bits, beta |-> lane_type total]
 
 val elem_read_rules = List.concat (map (fn bits => map (fn total =>
-  INST_TYPE (copy_elem_widths (bits, total)) copy_read_elem
+  INST_TYPE (copy_elem_widths (bits, total)) simd_elem_read
   |> SIMP_RULE copy_numeric []) [64, 128]) copy_lane_sizes)
 
 val elem_write_rules = map (fn bits =>
-  INST_TYPE (copy_elem_widths (bits, 128)) copy_write_elem
+  INST_TYPE (copy_elem_widths (bits, 128)) simd_elem_set
   |> SIMP_RULE copy_numeric []) copy_lane_sizes
 
 val loop_cmp = crypto_compset
@@ -406,16 +204,6 @@ fun dup_loop_rule (bits, total) =
 val dup_loop_rules = List.concat (map (fn bits =>
   map dup_loop_rule (map (fn width => (bits, width))
     (if bits = 64 then [64, 128] else [bits, 64, 128]))) copy_lane_sizes)
-
-Theorem copy_insert_all[local]:
-  word_modify (λi. COND (i ≤ dimindex(:α) - 1) ((v:α word) ' i)) (old:α word) = v
-Proof
-  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
-  rpt strip_tac >>
-  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
-    [wordsTheory.word_modify_def, fcpTheory.DIMINDEX_GT_0,
-     DECIDE ``(0:num) < n ∧ i < n ⇒ i ≤ n - 1``]
-QED
 
 val copy_model_simps =
   [sail2_valuesTheory.make_the_value_def, sail2_valuesTheory.size_itself_int_def,
@@ -446,16 +234,16 @@ val copy_bind_simps =
 fun COPY_READ_TAC (g as (asms, _)) =
   let
     val (rel, prof) = copy_assumptions asms
-    val checks = map (fn b => INST [``scalar:bool`` |-> b] (MATCH_MP copy_fp_check prof)
+    val checks = map (fn b => INST [``scalar:bool`` |-> b] (MATCH_MP simd_fp_check prof)
       |> SIMP_RULE bool_ss []) [``T``, ``F``]
     val simps = checks @
       map (fn th => MATCH_MP th rel) (vector_read_rules @ general_read_rules)
   in
     asm_simp_tac copy_numeric
-      (simps @ elem_read_rules @ elem_write_rules @ dup_loop_rules @
+      (wordsTheory.w2w_id :: simps @ elem_read_rules @ elem_write_rules @ dup_loop_rules @
        copy_bind_simps @
        [arm64AslTheory.update_lambda, combinTheory.UPDATE_EQ,
-        arithmeticTheory.ZERO_LESS_EQ, arithmeticTheory.SUB_0, copy_insert_all]) g
+        arithmeticTheory.ZERO_LESS_EQ, arithmeticTheory.SUB_0, simd_insert_all]) g
   end
 
 fun COPY_WRITE_TAC write_reg effect_th (g as (asms, target)) =
@@ -476,7 +264,7 @@ fun COPY_WRITE_TAC write_reg effect_th (g as (asms, target)) =
   end
 
 val copy_insert_all_rules = map (fn w =>
-  INST_TYPE [alpha |-> lane_type w] copy_insert_all
+  INST_TYPE [alpha |-> lane_type w] simd_insert_all
   |> SIMP_RULE copy_numeric []) copy_lane_sizes
 
 val copy_value_ss = copy_numeric ++ wordsLib.WORD_GROUND_ss ++ numSimps.SUC_FILTER_ss
@@ -576,7 +364,7 @@ Proof
   REWRITE_TAC [copy_general_profile, copy_pc_profile]
 QED
 
-val COPY_VWRITE_TAC = COPY_WRITE_TAC ``V_set`` copy_fp_write
+val COPY_VWRITE_TAC = COPY_WRITE_TAC ``V_set`` simd_v_write
 val COPY_XWRITE_TAC = COPY_WRITE_TAC ``X_set`` copy_general_write
 
 val COPY_XDEST_TAC =
@@ -590,19 +378,6 @@ val COPY_XDEST_TAC =
   qunabbrev_tac `actual`
 
 val COPY_MODEL_TAC = simp_tac copy_numeric (model_copy_defs @ copy_model_simps)
-Theorem copy_extract_low[local]:
-  hi < dimindex(:β) ∧ dimindex(:β) ≤ dimindex(:γ) ⇒
-  ((hi >< lo) (w2w (v:γ word):β word):α word) = (hi >< lo) v
-Proof
-  strip_tac >>
-  REWRITE_TAC [wordsTheory.WORD_w2w_EXTRACT] >>
-  simp_tac (bool_ss ++ numSimps.ARITH_ss)
-    [wordsTheory.WORD_EXTRACT_COMP_THM, arithmeticTheory.ADD_0] >>
-  `MIN (dimindex(:γ) - 1) (MIN hi (MIN (dimindex(:γ) - 1) (dimindex(:β) - 1))) = hi`
-    by (simp[arithmeticTheory.MIN_DEF] >> decide_tac) >>
-  asm_rewrite_tac []
-QED
-
 Theorem copy_signed_value[local]:
   dimindex(:α) ≤ 64 ∧ dimindex(:α) ≤ dimindex(:β) ⇒
   (i2w (elem_int F (dimindex(:α)) (w2w (v:α word))):β word) = sw2sw v
@@ -624,7 +399,7 @@ Proof
 QED
 
 val copy_extract_rules = map (fn w =>
-  INST_TYPE [beta |-> lane_type w, gamma |-> ``:128``] copy_extract_low
+  INST_TYPE [beta |-> lane_type w, gamma |-> ``:128``] simd_extract_low
   |> SIMP_RULE copy_value_ss []) [64,128]
 
 val copy_elem_rules = List.concat (map (fn bits =>
@@ -641,19 +416,8 @@ val copy_signed_rules = List.concat (map (fn bits =>
   map (fn w => INST_TYPE (copy_elem_widths (bits, w)) copy_signed_value
       |> SIMP_RULE copy_value_ss []) [32, 64]) [8, 16, 32])
 
-Theorem copy_lane_widen[local]:
-  dimindex(:α) ≤ 64 ⇒
-  put_lane (dimindex(:α)) k x = (w2w (w2w x : α word) << (dimindex(:α) * k))
-Proof
-  strip_tac >>
-  drule (simd_put_lane_low |> SIMP_RULE bool_ss
-    [put_lane_def, arithmeticTheory.MULT_CLAUSES, wordsTheory.SHIFT_ZERO]) >>
-  strip_tac >>
-  asm_simp_tac bool_ss [put_lane_def]
-QED
-
 val copy_lane_rules = map (fn w =>
-  INST_TYPE [alpha |-> lane_type w] copy_lane_widen
+  INST_TYPE [alpha |-> lane_type w] simd_put_lane_widen
   |> SIMP_RULE copy_value_ss []) copy_lane_sizes
 
 val COPY_VALUES_TAC =

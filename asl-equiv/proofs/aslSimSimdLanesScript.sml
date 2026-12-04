@@ -1,5 +1,5 @@
 Theory aslSimSimdLanes
-Ancestors arm64Simd
+Ancestors arm64Simd integer_word
 Libs wordsLib
 
 Theorem simd_insert_low:
@@ -67,4 +67,55 @@ Proof
   `((h >< 0) (w2w (v:α word):word128):word128) = (h >< 0) v` by
     (irule wordsTheory.word_extract_w2w >> simp[]) >>
   pop_assum SUBST1_TAC >> simp[wordsTheory.word_extract_def]
+QED
+
+Theorem elem_int_word:
+  dimindex(:α) ≤ 64 ⇒
+  elem_int u (dimindex(:α)) (w2w (x:α word)) = (if u then &w2n x else w2i x)
+Proof
+  strip_tac >>
+  `word_bit (dimindex(:α) - 1) (w2w x : word64) = word_msb x` by
+    (asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
+       [wordsTheory.word_msb, wordsTheory.word_bit_def, wordsTheory.w2w,
+        DECIDE ``0 < (d:num) ∧ d ≤ 64 ⇒ d - 1 < 64 ∧ d - 1 < d``, wordsTheory.DIMINDEX_GT_0]) >>
+  Cases_on `u` >>
+  asm_simp_tac (srw_ss()) [elem_int_def, wordsTheory.w2n_w2w, wordsTheory.dimword_def,
+                           integer_wordTheory.w2i_eq_w2n] >>
+  Cases_on `x` >>
+  simp[wordsTheory.word_msb_n2w_numeric] >>
+  Cases_on `n < INT_MIN(:α)` >> fs[]
+QED
+
+Theorem simd_extract_low:
+  hi < dimindex(:β) ∧ dimindex(:β) ≤ dimindex(:γ) ⇒
+  ((hi >< lo) (w2w (v:γ word):β word):α word) = (hi >< lo) v
+Proof
+  strip_tac >>
+  REWRITE_TAC [wordsTheory.WORD_w2w_EXTRACT] >>
+  simp_tac (bool_ss ++ numSimps.ARITH_ss)
+    [wordsTheory.WORD_EXTRACT_COMP_THM, arithmeticTheory.ADD_0] >>
+  `MIN (dimindex(:γ) - 1) (MIN hi (MIN (dimindex(:γ) - 1) (dimindex(:β) - 1))) = hi`
+    by (simp[arithmeticTheory.MIN_DEF] >> decide_tac) >>
+  asm_rewrite_tac []
+QED
+
+Theorem simd_insert_all:
+  word_modify (λi. COND (i ≤ dimindex(:α) - 1) ((v:α word) ' i)) (old:α word) = v
+Proof
+  simp[GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def] >>
+  rpt strip_tac >>
+  asm_simp_tac (bool_ss ++ fcpLib.FCP_ss)
+    [wordsTheory.word_modify_def, fcpTheory.DIMINDEX_GT_0,
+     DECIDE ``(0:num) < n ∧ i < n ⇒ i ≤ n - 1``]
+QED
+
+Theorem simd_put_lane_widen:
+  dimindex(:α) ≤ 64 ⇒
+  put_lane (dimindex(:α)) k x = (w2w (w2w x : α word) << (dimindex(:α) * k))
+Proof
+  strip_tac >>
+  drule (simd_put_lane_low |> SIMP_RULE bool_ss
+    [put_lane_def, arithmeticTheory.MULT_CLAUSES, wordsTheory.SHIFT_ZERO]) >>
+  strip_tac >>
+  asm_simp_tac bool_ss [put_lane_def]
 QED
