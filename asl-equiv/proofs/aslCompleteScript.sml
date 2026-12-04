@@ -212,6 +212,10 @@ val dispatch_simps = [asl_decode_clause, sail2_concurrency_interfaceTheory.bind_
   sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM,
   sail2_state_monadTheory.throwS_def]
 
+val dispatch_slice_simps = [sail2_operators_mwordsTheory.subrange_vec_dec_def,
+  sail2_valuesTheory.nat_of_int_def, combinTheory.I_THM,
+  integerTheory.INT_ABS_NUM, integerTheory.NUM_OF_INT]
+
 (* Split one Sail dispatch test, keeping the selected sub-decoder intact. *)
 fun dispatch_once (asms, g) =
   let val tm = find_term (fn tm => is_cond tm andalso
@@ -654,7 +658,10 @@ Triviality dataproc_imm_mte_no_value:
 Proof
   rpt gen_tac >> strip_tac >>
   fs[asl_dataproc_imm_mte_def] >>
-  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+  `((30 >< 23) w : word8) = w2w (((31 >< 22) w : word10) >>> 1) ∧
+   ((28 >< 24) w : word5) = 17w` by
+    (qpat_assum `((31 >< 22) w : word10) = _` mp_tac >> blastLib.BBLAST_TAC) >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss ++ wordsLib.WORD_GROUND_ss)
     (armv9_p32Theory.DecodeA64_DataProcImm_def :: dispatch_simps) >>
   rpt dispatch_once >>
   simp (progress_simps @ [sail2_state_monadTheory.throwS_def]) >>
@@ -735,8 +742,10 @@ Triviality dataproc_reg_success_decodes:
     ∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i
 Proof
   rpt gen_tac >> strip_tac >>
-  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
-    (armv9_p32Theory.DecodeA64_DataProcReg_def :: dispatch_simps) >>
+  rewrite_tac [armv9_p32Theory.DecodeA64_DataProcReg_def,
+               sail2_concurrency_interfaceTheory.bind_def] >>
+  asm_simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) [asl_decode_clause] >>
+  simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) dispatch_slice_simps >>
   rpt dispatch_once >>
   simp progress_simps >>
   TRY pending_reg_tac >>
@@ -954,9 +963,8 @@ QED
 Triviality tme_unavailable:
   arm64_asl_full a ⇒ HaveTME () a = {(Value F, a)}
 Proof
-  strip_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  simp[asl_features_v94_eq] >> EVAL_TAC
+  strip_tac >> irule tme_disabled >>
+  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def]
 QED
 
 val branch_monad_simps = [sail2_concurrency_interfaceTheory.bind_def,
@@ -1017,8 +1025,6 @@ Proof
   simp[lemTheory.w2ui_def]
 QED
 
-val retry_dispatch_simps = asl_decode_clause_at_see :: tl dispatch_simps
-
 (* Resolve only the active decoder guard at each step. *)
 fun resolve_see_tests (asms,g) =
   let
@@ -1043,11 +1049,13 @@ Triviality retry_msr_immediate_no_value:
   DecodeA64_BranchExcSys pc w a = {(Ex (Throw (Error_Undefined ())),a)}
 Proof
   strip_tac >>
-  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
-    (armv9_p31Theory.DecodeA64_BranchExcSys_def :: retry_dispatch_simps) >>
+  rewrite_tac [armv9_p31Theory.DecodeA64_BranchExcSys_def,
+               sail2_concurrency_interfaceTheory.bind_def] >>
+  asm_simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) [asl_decode_clause_at_see] >>
+  simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) dispatch_slice_simps >>
   resolve_see_tests >> resolve_see_tests >> resolve_see_tests >>
   resolve_see_tests >> resolve_see_tests >> resolve_see_tests >>
-  resolve_see_tests >> resolve_see_tests >> simp[]
+  resolve_see_tests >> resolve_see_tests >> simp[sail2_state_monadTheory.throwS_def]
 QED
 
 Definition asl_branch_exc_sys_pending_def:
@@ -1068,7 +1076,14 @@ Definition asl_branch_exc_sys_pending_def:
     w = 0xD50320DFw ∨ (* dgh *)
     w = 0xD503221Fw ∨ (* esb *)
     w = 0xD503227Fw ∨ (* gcsb *)
-    (((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : 5 word) = 0b11111w ∧ w ≠ 0xD503201Fw) ∨ (* hint *)
+    (((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : word5) = 31w ∧
+     w ∉ {0xD503201Fw; 0xD503251Fw; 0xD50322DFw; 0xD503229Fw;
+          0xD50320DFw; 0xD503221Fw; 0xD503227Fw; 0xD50320FFw;
+          0xD503211Fw; 0xD503231Fw; 0xD503233Fw;
+          0xD503215Fw; 0xD503235Fw; 0xD503237Fw} ∧
+     ¬(((31 >< 8) w : 24 word) = 0xD50324w ∧ ((5 >< 0) w : 6 word) = 0b011111w) ∧
+     ¬(((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧
+       ((8 >< 6) w : word3) ∈ {6w; 7w})) ∨ (* hint *)
     w = 0xD500401Fw ∨ (* cfinv *)
     (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0x5Fw) ∨ (* clrex *)
     (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0xBFw) ∨ (* dmb *)
@@ -1080,8 +1095,8 @@ Definition asl_branch_exc_sys_pending_def:
     (((31 >< 19) w : 13 word) = 0x1AA0w ∧ ((15 >< 12) w : word4) = 4w ∧
      ((4 >< 0) w : word5) = 31w ∧ ((18 >< 16) w : word3) = 3w ∧
      ((7 >< 5) w : word3) ∈ {1w; 2w; 6w; 7w}) ∨ (* msr_imm *)
-    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b100w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* pacia *)
-    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b101w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* pacib *)
+    w ∈ {0xD503211Fw; 0xD503231Fw; 0xD503233Fw} ∨ (* pacia *)
+    w ∈ {0xD503215Fw; 0xD503235Fw; 0xD503237Fw} ∨ (* pacib *)
     w = 0xD50330FFw ∨ (* sb *)
     ((31 >< 19) w : 13 word) = 0b1101010100001w ∨ (* sys *)
     ((31 >< 5) w : 27 word) = 0b110101010000001100010000000w ∨ (* wfet *)
@@ -1093,8 +1108,6 @@ End
 
 val branch_progress_simps = [armv9_p1Theory.IsSEE_def, armv9_p1Theory.IsExceptionTaken_def,
                               sail2_state_monadTheory.throwS_def]
-
-val branch_dispatch_simps = armv9_p31Theory.DecodeA64_BranchExcSys_def :: dispatch_simps
 
 fun dispatch_number g =
   let val write = find_term
@@ -1140,12 +1153,25 @@ fun assumption_or_pending (asms,g) =
       val proof = branch_encoding_proof (rhs (concl def)) asms
   in branch_contradiction (EQ_MP (SYM def) proof) (asms,g) end
 
+Triviality hint_pending:
+  ((31 >< 12) w : 20 word) = 0xD5032w ∧
+  ((4 >< 0) w : word5) = 31w ∧ w ≠ 0xD503201Fw ⇒
+  asl_branch_exc_sys_pending w
+Proof
+  simp[asl_branch_exc_sys_pending_def] >> blastLib.BBLAST_TAC
+QED
+
 val shadowed_hint_tac =
   qpat_assum `(w:word32) = _` (fn encoding =>
     qpat_assum `¬(((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : word5) = 31w)`
       (fn skipped =>
         let val impossible = PURE_REWRITE_RULE [encoding] skipped
         in CONTR_TAC (EQ_MP (EVAL (concl impossible)) impossible) end))
+
+fun unreachable_pac_hint_tac (asms,g) =
+  let val hint_guard =
+        ``((31 >< 12) (w:word32) : 20 word) = 0xD5032w ∧ ((4 >< 0) w : word5) = 31w``
+  in branch_contradiction (word_implies (word_facts asms) hint_guard) (asms,g) end
 
 fun modeled_branch_tac (asms,g) =
   let val th = SPEC_ALL complete_modeled_branch
@@ -1321,20 +1347,25 @@ Triviality branch_exc_sys_dispatch:
 Proof
   rpt gen_tac >> strip_tac >>
   `asl_decode_progress res` by metis_tac[branch_decode_progress_def, asl_decode_progress_def] >>
-  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) branch_dispatch_simps >>
+  rewrite_tac [armv9_p31Theory.DecodeA64_BranchExcSys_def,
+               sail2_concurrency_interfaceTheory.bind_def] >>
+  asm_simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) [asl_decode_clause] >>
+  simp_tac (bool_ss ++ intSimps.INT_REDUCE_ss) dispatch_slice_simps >>
   rpt dispatch_once >>
   simp_tac (srw_ss()) branch_progress_simps >>
   branch_case_if modeled_branch_cases modeled_branch_tac >>
   branch_case_if [104] (ASM_CASES_TAC ``(w:word32) = 0xd503201fw`` >- modeled_branch_tac >>
-    fs[asl_branch_exc_sys_pending_def]) >>
+    `asl_branch_exc_sys_pending w` suffices_by simp[] >>
+    irule hint_pending >> fs[]) >>
   branch_case_if [91,93]
     (ASM_CASES_TAC ``word_bit 24 (w:word32)``
      >- pac_pending_tac >>
      ASM_CASES_TAC ``((4 >< 0) (w:word32) : word5) = 31w``
      >- pac_pending_tac >> pac_branch_tac) >>
   branch_case_if [105,106,107,108,109,110,111,112] shadowed_hint_tac >>
+  branch_case_if [712,714] unreachable_pac_hint_tac >>
   branch_case_if [63,65,66,70,95,97,98,99,100,101,102,103] assumption_or_pending >>
-  branch_case_if [123,124,195,197,198,483,701,702,712,714,768,1004] assumption_or_pending >>
+  branch_case_if [123,124,195,197,198,483,701,702,768,1004] assumption_or_pending >>
   branch_case_if [1028,1029,1030,1033] assumption_or_pending >>
   branch_case_if [96] (branch_effect_tac reject_brk) >>
   branch_case_if [478] (branch_effect_tac reject_hlt_outcomes) >>

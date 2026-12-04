@@ -98,7 +98,9 @@ It proves that fallthrough, the TME and D128 forms, exception and debug
 returns, DCPS1–3, HVC, SMC, SVC, BRK and HLT cannot complete successfully
 under the EL0 step wrapper. The exception-entry proof tracks the target
 EL. The HLT proof tracks debug halt status, including when halting is
-enabled. Feature-off hints such as GCSB can complete at EL0.
+enabled. GCSB, DGH and PSB reach `EndOfInstruction` when their respective
+GCS, DGH and SPE features are disabled. The wrapper completes those
+steps at EL0.
 
 The pending predicate covers 33 unmodeled decoder clauses with EL0 success:
 
@@ -113,7 +115,9 @@ The pending predicate covers 33 unmodeled decoder clauses with EL0 success:
 The generic HINT clause (SEE 104) handles NOP, PSB, SEV, SEVL, TSB, WFE,
 WFI and YIELD directly. Its earlier guard makes their dedicated clauses
 (SEE 105–112) unreachable on the initial dispatch. The pending HINT mask
-excludes NOP and includes all seven other encodings.
+includes those seven unmodeled instructions. It excludes NOP, the named
+hints that precede guard 104, and the encodings that retry to PACIA,
+PACIB or XPACLRI.
 
 The MRS, MSR (register) and SYS masks cover their generated decoder clauses,
 including privileged and unallocated subencodings. The MSR (immediate)

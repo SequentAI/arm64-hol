@@ -346,8 +346,9 @@ Proof
     fs[arm64_asl_full_def,armv9_typesTheory.FeatureImpl_ref_def] >>
   `(a.regstate.ProcState_reg "PSTATE").ProcState_nRW = 0w` by
     fs[arm64_asl_full_def,arm64_asl_config_def,armv9_typesTheory.PSTATE_ref_def] >>
+  simp[tme_disabled] >>
   rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]) >>
-  rpt conj_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  conj_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
   aslEvalLib.EXEC_LHS_STEP_TAC >> simp[]
 QED
 

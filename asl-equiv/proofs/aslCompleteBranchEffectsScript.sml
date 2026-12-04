@@ -73,7 +73,7 @@ val outcome_simps = [branch_outcomes_bind, branch_outcomes_primitives,
   sail2_monadic_combinatorsTheory.and_boolM_def, sail2_monadic_combinatorsTheory.or_boolM_def,
   LET_THM, pairTheory.UNCURRY]
 
-Triviality read_secure_below_el3:
+Theorem read_secure_below_el3:
   branch_outcomes (IsSecureBelowEL3 ()) a (λv z. z = a) (λe z. F)
 Proof
   simp(outcome_simps @

@@ -102,9 +102,7 @@ QED
 Triviality debug_halted_read:
   branch_outcomes (Halted ()) a (λv z. z = a) (λe z. F)
 Proof
-  simp_tac bool_ss (debug_simps @ [armv9_p1Theory.Halted_def]) >>
-  irule debug_pure_strengthen >> simp[debug_edscr_read] >>
-  gen_tac >> IF_CASES_TAC >> simp[debug_edscr_read]
+  simp[halted_status, branch_outcomes_def]
 QED
 
 Triviality debug_scr_read:
@@ -590,16 +588,23 @@ val halt_simps = [branch_outcomes_bind, branch_outcomes_primitives,
   sail2_monadic_combinatorsTheory.and_boolM_def,
   sail2_monadic_combinatorsTheory.or_boolM_def, LET_THM, oneTheory.one_case_def]
 
+Triviality tme_guard_outcomes:
+  FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ⇒
+  (branch_outcomes (and_boolM (HaveTME ()) m) a normal thrown ⇔ normal F a)
+Proof
+  strip_tac >>
+  `HaveTME () a = {(Value F, a)}` by
+    fs[armv9_typesTheory.FeatureImpl_ref_def, tme_disabled] >>
+  simp_tac bool_ss halt_simps >>
+  asm_simp_tac (srw_ss()) [branch_outcomes_def]
+QED
+
 Triviality halt_tme_cont:
   FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ∧
   branch_outcomes (k F) a normal thrown ⇒
   branch_outcomes (bindS (and_boolM (HaveTME ()) m) k) a normal thrown
 Proof
-  simp halt_simps >> strip_tac >>
-  simp[armv9_typesTheory.FeatureImpl_ref_def, branch_outcomes_def, tme_disabled,
-       sail2_state_monadTheory.returnS_def] >>
-  fs[armv9_typesTheory.FeatureImpl_ref_def, branch_outcomes_def, tme_disabled,
-     sail2_state_monadTheory.returnS_def]
+  strip_tac >> simp[branch_outcomes_bind, tme_guard_outcomes]
 QED
 
 Triviality halt_a64_outcomes:
@@ -643,7 +648,7 @@ Proof
     undefined_overrideTheory.undefined_bool0_def])
 QED
 
-Triviality halt_bind_assoc:
+Triviality branch_bind_assoc:
   branch_outcomes (bindS (bindS m f) k) a normal thrown ⇔
   branch_outcomes (bindS m (λv. bindS (f v) k)) a normal thrown
 Proof
@@ -769,15 +774,15 @@ Proof
   (* Save the restart address and debug PSR in the AArch64 registers. *)
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss [halt_a64_outcomes] >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
   halt_write_tac >> halt_read_tac >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
   halt_write_tac >> halt_read_tac >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
   halt_write_tac >>
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss [debug_rme_outcomes] >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
   halt_frame_tac
     (pure_once_rewrite_tac[branch_outcomes_bind] >> irule debug_pure_strengthen >>
      (reverse conj_tac >- asm_simp_tac bool_ss [debug_current_security_read]) >>
@@ -786,14 +791,14 @@ Proof
      >- (simp (EDSCR_write_def :: halt_simps @ halt_regs) >> fs halt_regs) >>
      halt_read_tac >> simp (EDSCR_write_def :: halt_simps @ halt_regs) >> fs halt_regs) >>
   halt_read_tac >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >> halt_write_tac >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >> halt_write_tac >>
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss [halt_a64_outcomes] >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
   halt_frame_tac halt_pstate_tac >>
   pure_once_rewrite_tac[branch_outcomes_bind] >> simp_tac bool_ss [branch_outcomes_primitives] >>
   halt_write_tac >> halt_read_tac >>
-  pure_once_rewrite_tac[halt_bind_assoc] >> BETA_TAC >> halt_write_tac >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >> halt_write_tac >>
   irule halt_update_end >>
   first_x_assum (drule_then mp_tac) >> simp[]
 QED
@@ -804,7 +809,8 @@ Triviality pure_read_cont:
   (∀v. branch_outcomes (k v) a normal thrown) ⇒
   branch_outcomes (bindS m k) a normal thrown
 Proof
-  simp[branch_outcomes_bind, branch_outcomes_def] >> metis_tac[]
+  strip_tac >> irule branch_read_cont >> simp[] >>
+  irule debug_pure_strengthen >> simp[]
 QED
 
 val catch_simps = [branch_outcomes_bind, branch_outcomes_primitives,
@@ -918,15 +924,6 @@ val entry_prims = [branch_outcomes_primitives, branch_outcomes_assert]
 val entry_simps = entry_base @ entry_bool @ entry_prims @
   [branch_outcomes_bind, branch_outcomes_if]
 
-Triviality entry_seq:
-  branch_outcomes m a mid reject ∧
-  (∀v z. mid v z ⇒ branch_outcomes (k v) z normal thrown) ∧
-  (∀e z. reject e z ⇒ thrown e z) ⇒
-  branch_outcomes (bindS m k) a normal thrown
-Proof
-  simp[branch_outcomes_bind, branch_outcomes_def] >> metis_tac[]
-QED
-
 Triviality entry_read:
   branch_outcomes m a (λv z. z = a) reject ∧
   (∀v. branch_outcomes (k v) a normal thrown) ∧
@@ -941,13 +938,6 @@ Triviality entry_at_return:
   (branch_outcomes m a normal thrown ⇔ normal v a)
 Proof
   simp[branch_outcomes_def]
-QED
-
-Triviality entry_bind_assoc:
-  branch_outcomes (bindS (bindS m k) l) a normal thrown ⇔
-  branch_outcomes (bindS m (λv. bindS (k v) l)) a normal thrown
-Proof
-  simp[branch_outcomes_bind, branch_outcomes_def] >> metis_tac[]
 QED
 
 Triviality entry_full_fields:
@@ -967,18 +957,7 @@ Triviality entry_halted:
   get_EDSCR_Type_STATUS (EDSCR_ref.read_from a.regstate) = 2w ⇒
   branch_outcomes (Halted ()) a (λb z. b = F ∧ z = a) (λe z. F)
 Proof
-  strip_tac >>
-  `branch_outcomes (EDSCR_read ()) a
-    (λd z. z = a ∧ get_EDSCR_Type_STATUS d = 2w) (λe z. F)` by
-      (mp_tac edscr_read_status >> simp[branch_outcomes_def] >> metis_tac[]) >>
-  simp_tac bool_ss (entry_base @ entry_bool @ [Halted_def, entry_bind_assoc]) >>
-  irule entry_seq >>
-  qexistsl [`λd z. z = a ∧ get_EDSCR_Type_STATUS d = 2w`, `λe z. F`] >>
-  simp[] >> rpt strip_tac >>
-  simp[bind_return_fail] >>
-  simp_tac bool_ss [entry_bind_assoc] >> irule entry_seq >>
-  qexistsl [`λd z. z = a ∧ get_EDSCR_Type_STATUS d = 2w`, `λe z. F`] >>
-  simp[bind_return_fail, branch_outcomes_primitives]
+  simp[halted_status, branch_outcomes_def]
 QED
 
 Triviality entry_catch:
@@ -1043,7 +1022,6 @@ QED
 Triviality entry_bits:
   access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_AA64EL0) ∧
   ¬access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_IESB) ∧
-  ¬access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_TME) ∧
   ¬access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_BRBE) ∧
   ¬access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_GCS) ∧
   ¬access_list_dec (features_of asl_profile_v94) (num_of_Feature FEAT_NV2) ∧
@@ -1056,7 +1034,7 @@ Proof
   simp[asl_features_v94_eq] >> EVAL_TAC
 QED
 
-val entry_features = [HaveIESB_def, HaveTME_def, HaveBRBExt_def, HaveGCS_def,
+val entry_features = [HaveIESB_def, HaveBRBExt_def, HaveGCS_def,
   HaveAArch64_def, IsFeatureImplemented_def, entry_bits]
 
 Triviality entry_using_a64:
@@ -1071,7 +1049,7 @@ Triviality entry_tme_guard:
   FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ⇒
   branch_outcomes (and_boolM (HaveTME ()) m) a (λb z. b = F ∧ z = a) (λe z. F)
 Proof
-  strip_tac >> simp (entry_simps @ entry_features)
+  simp[tme_guard_outcomes]
 QED
 
 Triviality entry_iesb_guard:
@@ -1081,19 +1059,11 @@ Proof
   strip_tac >> simp (entry_simps @ entry_features)
 QED
 
-Triviality entry_secure_below:
-  branch_outcomes (IsSecureBelowEL3 ()) a (λv z. z = a) (λe z. F)
-Proof
-  simp (entry_simps @ [IsSecureBelowEL3_def, HaveEL_def, SCR_GEN_read_def,
-    HaveAArch64_def, IsFeatureImplemented_def, undefined_overrideTheory.undefined_bitvector0_def]) >>
-  simp entry_simps
-QED
-
 Triviality entry_any_width:
   branch_outcomes (ELUsingAArch32 el) a (λv z. z = a) (λe z. F)
 Proof
   simp_tac bool_ss (ELUsingAArch32_def :: entry_base) >>
-  irule pure_read_cont >> reverse conj_tac >- simp[entry_secure_below] >>
+  irule pure_read_cont >> reverse conj_tac >- simp[read_secure_below_el3] >>
   gen_tac >>
   simp (entry_simps @ [ELStateUsingAArch32_def, ELStateUsingAArch32K_def,
     HaveEL_def, HaveAArch64_def, HaveSecureEL2Ext_def, HaveVirtHostExt_def,
@@ -1196,7 +1166,7 @@ val entry_feature_step =
   entry_step >> entry_step >>
   simp_tac bool_ss [entry_bits, bind_return_fail, branch_outcomes_primitives]
 
-val entry_read_feature = pure_once_rewrite_tac[entry_bind_assoc] >> entry_step >>
+val entry_read_feature = pure_once_rewrite_tac[branch_bind_assoc] >> entry_step >>
   asm_simp_tac bool_ss [entry_bits, bind_return_fail]
 
 Triviality entry_host_read:
@@ -1257,14 +1227,14 @@ Proof
   strip_tac >> drule entry_full_fields >> strip_tac >>
   simp_tac bool_ss (AArch64_TakeException_def :: entry_base) >>
   irule pure_read_cont >> reverse conj_tac >- simp[entry_width_guard] >>
-  gen_tac >> BETA_TAC >> pure_once_rewrite_tac[entry_bind_assoc] >>
+  gen_tac >> BETA_TAC >> pure_once_rewrite_tac[branch_bind_assoc] >>
   pure_once_rewrite_tac[branch_outcomes_bind] >> simp_tac bool_ss entry_prims >>
   strip_tac >> irule entry_test_cont >> qexists_tac `F` >>
   conj_tac >- (irule entry_halted >> simp[]) >>
   simp_tac bool_ss [] >>
   ntac 2 entry_step >> entry_test entry_iesb_guard >>
   entry_test entry_tme_guard >> entry_test entry_using_a64 >>
-  pure_once_rewrite_tac[entry_bind_assoc] >>
+  pure_once_rewrite_tac[branch_bind_assoc] >>
   simp_tac bool_ss (bind_return_fail :: entry_bool @ entry_base) >>
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss [entry_zero_sve] >>
@@ -1280,29 +1250,29 @@ Proof
       reverse conj_tac >- (irule entry_getpsr_effect >> simp[]) >> simp[]) >>
   gen_tac >> BETA_TAC >>
   simp_tac bool_ss (bind_return_fail :: entry_bool @ entry_base) >>
-  ntac 2 (pure_once_rewrite_tac[entry_bind_assoc]) >>
+  ntac 2 (pure_once_rewrite_tac[branch_bind_assoc]) >>
   entry_step >>
   `EL0 ≠ EL1` by simp[EL0_def, EL1_def, wordsTheory.dimword_2] >>
   asm_simp_tac bool_ss [bind_return_fail] >>
-  pure_once_rewrite_tac[entry_bind_assoc] >>
+  pure_once_rewrite_tac[branch_bind_assoc] >>
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss (HaveBTIExt_def :: entry_features @ entry_base) >>
   entry_step >> entry_step >>
   simp_tac bool_ss [bind_return_fail] >>
-  ntac 2 (pure_once_rewrite_tac[entry_bind_assoc]) >>
+  ntac 2 (pure_once_rewrite_tac[branch_bind_assoc]) >>
   entry_step >> entry_step >>
   simp_tac bool_ss [entry_bits, bind_return_fail] >>
-  pure_once_rewrite_tac[entry_bind_assoc] >> entry_test entry_using_a64 >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> entry_test entry_using_a64 >>
   irule pure_read_cont >> reverse conj_tac
   >- simp (entry_simps @ [ConstrainUnpredictableBool_def, UNKNOWN_boolean_def,
                          undefined_overrideTheory.undefined_bool0_def]) >>
   gen_tac >> BETA_TAC >>
-  ntac 2 (pure_once_rewrite_tac[entry_bind_assoc]) >>
+  ntac 2 (pure_once_rewrite_tac[branch_bind_assoc]) >>
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss (HaveNV2Ext_def :: entry_features @ entry_base) >>
   entry_step >> entry_step >>
   asm_simp_tac bool_ss (entry_bits :: bind_return_fail :: entry_prims) >>
-  pure_once_rewrite_tac[entry_bind_assoc] >>
+  pure_once_rewrite_tac[branch_bind_assoc] >>
   irule entry_frame_cont >>
   qexists_tac `λz. FeatureImpl_ref.read_from z.regstate = features_of asl_profile_v94` >>
   reverse conj_tac
@@ -1310,29 +1280,29 @@ Proof
       drule_all entry_report_preserves >> simp[branch_outcomes_def] >> metis_tac[]) >>
   BETA_TAC >> rpt strip_tac >>
   entry_step >> entry_step >>
-  asm_simp_tac bool_ss [entry_bits, bind_return_fail, entry_bind_assoc] >>
+  asm_simp_tac bool_ss [entry_bits, bind_return_fail, branch_bind_assoc] >>
   entry_step >> entry_step >>
-  asm_simp_tac bool_ss [entry_bits, bind_return_fail, entry_bind_assoc] >>
+  asm_simp_tac bool_ss [entry_bits, bind_return_fail, branch_bind_assoc] >>
   entry_step >>
-  pure_once_rewrite_tac[entry_bind_assoc] >> entry_step >> entry_step >>
-  pure_once_rewrite_tac[entry_bind_assoc] >> entry_frame_stage entry_frame_write >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> entry_step >> entry_step >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> entry_frame_stage entry_frame_write >>
   simp_tac bool_ss entry_prims >>
-  ntac 2 (pure_once_rewrite_tac[entry_bind_assoc]) >>
+  ntac 2 (pure_once_rewrite_tac[branch_bind_assoc]) >>
   entry_frame_stage entry_frame_write >>
   entry_frame_stage (irule entry_spsr_write >> simp[]) >>
   entry_frame_stage (irule entry_elr_write >> simp[]) >>
-  entry_step >> pure_once_rewrite_tac[entry_bind_assoc] >>
+  entry_step >> pure_once_rewrite_tac[branch_bind_assoc] >>
   entry_frame_stage entry_frame_write >>
-  pure_once_rewrite_tac[entry_bind_assoc] >> entry_feature_step >>
-  pure_once_rewrite_tac[entry_bind_assoc] >> entry_test entry_width_value >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> entry_feature_step >>
+  pure_once_rewrite_tac[branch_bind_assoc] >> entry_test entry_width_value >>
   simp_tac bool_ss entry_prims >>
   entry_frame_stage
     (entry_step >> irule pure_read_cont >> reverse conj_tac >- simp[entry_sctlr_read] >>
      gen_tac >> BETA_TAC >> entry_frame_write) >>
   entry_step >>
-  ntac 4 (pure_once_rewrite_tac[entry_bind_assoc] >>
+  ntac 4 (pure_once_rewrite_tac[branch_bind_assoc] >>
           entry_frame_stage entry_frame_write >> entry_step) >>
-  ntac 2 (pure_once_rewrite_tac[entry_bind_assoc]) >>
+  ntac 2 (pure_once_rewrite_tac[branch_bind_assoc]) >>
   simp_tac bool_ss [bind_return_fail] >>
   entry_frame_stage entry_frame_write >>
   ho_match_mp_tac (Q.ISPEC
@@ -1347,9 +1317,9 @@ Proof
       rpt strip_tac >> irule vector_observe_read >> simp[entry_host_read] >>
       irule entry_sctlr_read >> fs[EL0_def, EL2_def, wordsTheory.dimword_2]) >>
   rpt strip_tac >>
-  ntac 2 (entry_read_feature >> pure_once_rewrite_tac[entry_bind_assoc] >>
+  ntac 2 (entry_read_feature >> pure_once_rewrite_tac[branch_bind_assoc] >>
           entry_frame_stage (simp entry_simps >> fs entry_regs)) >>
-  entry_read_feature >> pure_once_rewrite_tac[entry_bind_assoc] >>
+  entry_read_feature >> pure_once_rewrite_tac[branch_bind_assoc] >>
   entry_frame_stage
     (entry_step >> irule pure_read_cont >> reverse conj_tac >- simp[entry_sctlr_read] >>
      gen_tac >> BETA_TAC >> entry_frame_write) >>

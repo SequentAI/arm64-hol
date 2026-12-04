@@ -167,11 +167,19 @@ Proof
 QED
 
 val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
+
+fun witness_start_with extra =
+  strip_tac >> extra >>
   rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
     armv9_typesTheory.BranchTaken_ref_def]) >>
   PURE_REWRITE_TAC [asl_execute_def]
+
+val witness_start_tac = witness_start_with ALL_TAC
+
+val witness_start_with_features_tac = witness_start_with
+  (`a.regstate.vector_259_bool_reg "FeatureImpl" = features_of asl_profile_v94` by
+    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
+   rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]))
 
 Triviality witness_xa_flag:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ⇒
@@ -235,26 +243,20 @@ Proof
   rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
     armv9_typesTheory.BranchTaken_ref_def]) >>
   gvs[] >> PURE_REWRITE_TAC [asl_execute_def] >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
-  aslEvalLib.exec_step_tac (rand o lhs) >> aslEvalLib.exec_step_tac (rand o lhs) >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
+  witness_exec_tac >> witness_exec_tac >>
   simp[]
 QED
 
 
 val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality witness_axflag:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
@@ -393,15 +395,6 @@ val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
 val _ = computeLib.add_thms
   [bitstringTheory.bitify_def, numposrepTheory.l2n_def] (!aslEvalLib.exec_compset)
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  `a.regstate.vector_259_bool_reg "FeatureImpl" = features_of asl_profile_v94` by
-    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]) >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality witness_sb:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
@@ -411,7 +404,7 @@ Triviality witness_sb:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50330ffw ⇒
   IMAGE FST (asl_execute 0xd50330ffw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -430,7 +423,7 @@ Triviality witness_btic:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503245fw ⇒
   IMAGE FST (asl_execute 0xd503245fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -449,7 +442,7 @@ Triviality witness_chkfeat:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503251fw ⇒
   IMAGE FST (asl_execute 0xd503251fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -468,7 +461,7 @@ Triviality witness_clrbhb:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50322dfw ⇒
   IMAGE FST (asl_execute 0xd50322dfw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -487,7 +480,7 @@ Triviality witness_csdb:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503229fw ⇒
   IMAGE FST (asl_execute 0xd503229fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -506,7 +499,7 @@ Triviality witness_dgh:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50320dfw ⇒
   IMAGE FST (asl_execute 0xd50320dfw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -529,7 +522,7 @@ Triviality witness_esb:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503221fw ⇒
   IMAGE FST (asl_execute 0xd503221fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   `(a.regstate.ProcState_reg "PSTATE").ProcState_EL = 0w` by
     fs[arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.PSTATE_ref_def] >>
   Cases_on `(ARB:bool)` >>
@@ -578,12 +571,6 @@ QED
 
 val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality witness_gcsb:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
@@ -689,12 +676,6 @@ QED
 
 val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality witness_wfi:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
@@ -767,15 +748,6 @@ QED
 
 val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  `a.regstate.vector_259_bool_reg "FeatureImpl" = features_of asl_profile_v94` by
-    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]) >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 val select_table_entry =
   let
@@ -827,7 +799,7 @@ Triviality witness_mrs:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd53b4200w ⇒
   IMAGE FST (asl_execute 0xd53b4200w a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -869,7 +841,7 @@ Triviality witness_msr_reg:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd51b4200w ⇒
   IMAGE FST (asl_execute 0xd51b4200w a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -933,7 +905,7 @@ Triviality witness_msr_imm:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503415fw ⇒
   IMAGE FST (asl_execute 0xd503415fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -998,7 +970,7 @@ Triviality witness_sys_cfp:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50b7380w ⇒
   IMAGE FST (asl_execute 0xd50b7380w a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1053,15 +1025,6 @@ val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
 val _ = computeLib.add_thms
   [bitstringTheory.bitify_def, numposrepTheory.l2n_def] (!aslEvalLib.exec_compset)
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  `a.regstate.vector_259_bool_reg "FeatureImpl" = features_of asl_profile_v94` by
-    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]) >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality evaluated_bit_zero:
   (l2n 2 (bitify [] [F]) MOD 2 = 1 ⇔ F) ∧
@@ -1083,7 +1046,7 @@ Triviality witness_autia:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503219fw ⇒
   IMAGE FST (asl_execute 0xd503219fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1117,7 +1080,7 @@ Triviality witness_autib:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50321dfw ⇒
   IMAGE FST (asl_execute 0xd50321dfw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1151,7 +1114,7 @@ Triviality witness_pacia:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503211fw ⇒
   IMAGE FST (asl_execute 0xd503211fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1185,7 +1148,7 @@ Triviality witness_pacib:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd503215fw ⇒
   IMAGE FST (asl_execute 0xd503215fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1249,7 +1212,7 @@ Triviality witness_xpac:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd50320ffw ⇒
   IMAGE FST (asl_execute 0xd50320ffw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1321,15 +1284,6 @@ val _ = aslEvalLib.exec_compset := computeLib.copy aslEvalLib.exec_cmp
 
 val _ = computeLib.add_thms
   [bitstringTheory.bitify_def, numposrepTheory.l2n_def] (!aslEvalLib.exec_compset)
-val witness_exec_tac = aslEvalLib.exec_step_tac (rand o lhs)
-val witness_start_tac =
-  strip_tac >>
-  `a.regstate.vector_259_bool_reg "FeatureImpl" = features_of asl_profile_v94` by
-    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  rule_assum_tac (PURE_REWRITE_RULE [asl_features_v94_eq]) >>
-  rule_assum_tac (SIMP_RULE (srw_ss()) [armv9_typesTheory.SEE_ref_def,
-    armv9_typesTheory.BranchTaken_ref_def]) >>
-  PURE_REWRITE_TAC [asl_execute_def]
 
 Triviality witness_bc_cond:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
@@ -1344,7 +1298,7 @@ Triviality witness_bc_cond:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0x54000010w ⇒
   IMAGE FST (asl_execute 0x54000010w a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1380,7 +1334,7 @@ Triviality witness_bra:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd61f081fw ⇒
   IMAGE FST (asl_execute 0xd61f081fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1446,7 +1400,7 @@ Triviality witness_blra:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd63f081fw ⇒
   IMAGE FST (asl_execute 0xd63f081fw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
@@ -1512,7 +1466,7 @@ Triviality witness_reta:
   a.regstate.bitvector_32_reg "__ThisInstr" = 0xd65f0bffw ⇒
   IMAGE FST (asl_execute 0xd65f0bffw a) = {Value ()}
 Proof
-  witness_start_tac >>
+  witness_start_with_features_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
   witness_exec_tac >> witness_exec_tac >> witness_exec_tac >>
