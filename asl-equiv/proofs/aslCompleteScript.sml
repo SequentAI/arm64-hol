@@ -772,3 +772,389 @@ Proof
   asm_simp_tac bool_ss [asl_dispatch_dataproc_reg] >>
   metis_tac[dataproc_reg_success_decodes]
 QED
+
+Triviality asl_dispatch_branch_exc_sys:
+  ((28 >< 26) w : word3) = 5w ⇒
+  DecodeA64 pc w = DecodeA64_BranchExcSys pc w
+Proof
+  strip_tac >>
+  `((28 >< 25) w : word4) ≠ 0w ∧ ((28 >< 25) w : word4) ≠ 1w ∧
+   ((28 >< 25) w : word4) ≠ 2w ∧ ((28 >< 25) w : word4) ≠ 3w ∧
+   ((28 >< 26) w : word3) ≠ 4w` by
+    (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  simp[armv9_p32Theory.DecodeA64_def,
+       sail2_operators_mwordsTheory.subrange_vec_dec_def,
+       sail2_valuesTheory.nat_of_int_def, integerTheory.INT_ABS_NUM]
+QED
+
+val branch_simps = List.concat (map full_simulations [asl_sim_scalar_cases_both, asl_sim_nop_both])
+
+Triviality test_branch_bit:
+  word_bit 5 ((if word_bit 31 w then 32w else 0w) ||
+    w2w (w2w ((w:word32) >>> 19) : word5) : word6) = word_bit 31 w
+Proof
+  Cases_on `word_bit 31 w` >> asm_rewrite_tac [] >> blastLib.BBLAST_TAC
+QED
+
+fun classify_branch (asms, g) =
+  if can (find_term (can (match_term
+      ``option$option_CASE (if c then x else y : arm64_instr option) z k``))) g
+  then classify_at_most 2 (asms, g)
+  else ALL_TAC (asms, g)
+
+Triviality complete_modeled_branch:
+  ((31 >< 26) w : word6) = 5w ∨ ((31 >< 26) w : word6) = 37w ∨
+  ((31 >< 24) w : word8) = 0x54w ∧ ((4 >< 4) w : word1) = 0w ∨
+  ((30 >< 24) w : word7) = 0x34w ∨ ((30 >< 24) w : word7) = 0x35w ∨
+  ((30 >< 24) w : word7) = 0x36w ∨ ((30 >< 24) w : word7) = 0x37w ∨
+  ((31 >< 10) w : 22 word) = 0x3587C0w ∧ ((4 >< 0) w : word5) = 0w ∨
+  ((31 >< 10) w : 22 word) = 0x358FC0w ∧ ((4 >< 0) w : word5) = 0w ∨
+  ((31 >< 10) w : 22 word) = 0x3597C0w ∧ ((4 >< 0) w : word5) = 0w ∨
+  w = 0xD503201Fw ⇒ asl_complete_word w
+Proof
+  Cases_on `w = 0xD503201Fw`
+  >- (strip_tac >> irule asl_complete_word_of_sim >> qexists_tac `Nop` >>
+      simp branch_simps >> EVAL_TAC) >>
+  strip_tac >> gvs[] >> irule asl_complete_word_of_sim >>
+  rewrite_tac [decode_def, classification] >>
+  classify_branch >> classify_branch >> classify_branch >> classify_branch >>
+  simp_tac bool_ss (optionTheory.option_case_def :: decoded_sim_if :: branch_simps) >>
+  simp_tac bool_ss (test_branch_bit :: encoding_simps) >>
+  simp (flag_field_def :: branch_simps @ flag_bits) >>
+  qpat_x_assum `w ≠ 0xd503201fw` kall_tac >>
+  rpt (pop_assum mp_tac) >>
+  blastLib.BBLAST_TAC
+QED
+
+Triviality try_catch_outcome:
+  (r, t) ∈ try_catchS m handler a ⇔
+  ((r, t) ∈ m a ∧ (∀e. r ≠ Ex (Throw e))) ∨
+  ∃e z. (Ex (Throw e), z) ∈ m a ∧ (r, t) ∈ handler e z
+Proof
+  simp[sail2_state_monadTheory.try_catchS_def, pred_setTheory.IN_BIGUNION_IMAGE] >>
+  eq_tac >> rpt strip_tac
+  >- (PairCases_on `x` >> Cases_on `x0` >>
+      gvs[sail2_state_monadTheory.returnS_def] >>
+      Cases_on `e` >> gvs[] >> metis_tac[])
+  >- (qexists_tac `(r,t)` >> Cases_on `r` >>
+      gvs[sail2_state_monadTheory.returnS_def] >> Cases_on `e` >> gvs[]) >>
+  qexists_tac `(Ex (Throw e),z)` >> simp[]
+QED
+
+Triviality in_bind_value:
+  (Value v, t) ∈ bindS m k a ⇔ ∃u z. (Value u, z) ∈ m a ∧ (Value v, t) ∈ k u z
+Proof
+  simp[sail2_state_monadTheory.bindS_def, pred_setTheory.IN_BIGUNION_IMAGE] >>
+  eq_tac >> rpt strip_tac
+  >- (PairCases_on `x` >> Cases_on `x0` >> gvs[] >> metis_tac[]) >>
+  qexists_tac `(Value u,z)` >> simp[]
+QED
+
+Triviality halted_preserves_state:
+  (r, t) ∈ Halted () a ⇒ t = a
+Proof
+  simp[armv9_p1Theory.Halted_def, armv9_p1Theory.EDSCR_read_def,
+       sail2_monadic_combinatorsTheory.or_boolM_def, sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY] >>
+  COND_CASES_TAC >>
+  simp [sail2_state_monadTheory.returnS_def, sail2_state_monadTheory.bindS_def,
+        pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
+Triviality exception_catch_value:
+  (Value (), t) ∈
+    (if IsExceptionTaken e then
+       bindS (read_regS PSTATE_ref) (λp.
+       bindS (Halted ()) (λhalted.
+       bindS (read_regS BranchTaken_ref) (λtaken.
+         if p.ProcState_EL = EL0 ∧ ¬halted ∧ ¬taken then returnS ()
+         else throwS e)))
+     else throwS e) a ⇒
+   IsExceptionTaken e ∧ (PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ∧
+   (Value F, a) ∈ Halted () a ∧ ¬BranchTaken_ref.read_from a.regstate
+Proof
+  Cases_on `IsExceptionTaken e` >>
+  simp [in_bind_value, sail2_state_monadTheory.throwS_def, sail2_state_monadTheory.read_regS_def,
+        sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def] >>
+  strip_tac >> drule halted_preserves_state >>
+  strip_tac >> gvs[] >>
+  Cases_on `(PSTATE_ref.read_from a.regstate).ProcState_EL = EL0 ∧ ¬halted ∧
+             ¬BranchTaken_ref.read_from a.regstate` >>
+  gvs[sail2_state_monadTheory.throwS_def]
+QED
+
+Triviality decode_execute_progress:
+  arm64_asl_config asl ∧ (Value (), t) ∈ asl_execute w asl ⇒
+  ∃r z. (r, z) ∈ DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl ∧
+    (r = Value () ∨
+     ∃e. r = Ex (Throw e) ∧
+       (IsSEE e ∨ IsExceptionTaken e ∧
+        (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
+        (Value F, z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate))
+Proof
+  strip_tac >>
+  qpat_x_assum `(_,_) ∈ asl_execute _ _` mp_tac >>
+  rewrite_tac [asl_execute_def, armv9_p32Theory.DecodeExecute_def,
+               armv9_p32Theory.TryDecodeExecute_def, sail2_concurrency_interfaceTheory.try_catch_def] >>
+  simp [try_catch_outcome] >>
+  DEP_REWRITE_TAC [asl_execute_decode_config] >>
+  asm_rewrite_tac [] >>
+  rpt strip_tac
+  >- (map_every qexists_tac [`Value ()`, `t`] >> simp[])
+  >- (Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def] >>
+      map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[] >> metis_tac[]) >>
+  Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def]
+  >- (map_every qexists_tac [`Ex (Throw e)`, `z'`] >> simp[] >> metis_tac[]) >>
+  drule_then strip_assume_tac exception_catch_value >>
+  map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[] >> metis_tac[]
+QED
+
+Triviality reject_debug_return:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_dcps1_aarch64_instrs_system_exceptions_debug_exception ll imm a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_dcps2_aarch64_instrs_system_exceptions_debug_exception ll imm a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_dcps3_aarch64_instrs_system_exceptions_debug_exception ll imm a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_drps_aarch64_instrs_branch_unconditional_dret () a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >> Cases_on `ll = 0w` >> rpt conj_tac >>
+  aslEvalLib.EXEC_AT_TAC ``IMAGE FST results`` [] >>
+  simp[sail2_state_monadTheory.throwS_def, COND_RATOR, COND_RAND]
+QED
+
+Triviality reject_exception_return:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_eret_aarch64_instrs_branch_unconditional_eret op4 rn m pac a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_ereta_aarch64_instrs_branch_unconditional_eret op4 rn m pac a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >> rpt conj_tac >>
+  aslEvalLib.EXEC_AT_TAC ``IMAGE FST results`` [] >>
+  simp[sail2_state_monadTheory.throwS_def, COND_RATOR, COND_RAND]
+QED
+
+Triviality reject_hypervisor_monitor_call:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_hvc_aarch64_instrs_system_exceptions_runtime_hvc imm a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_smc_aarch64_instrs_system_exceptions_runtime_smc imm a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >> rpt conj_tac >>
+  aslEvalLib.EXEC_AT_TAC ``IMAGE FST results`` [] >>
+  simp[sail2_state_monadTheory.throwS_def, COND_RATOR, COND_RAND]
+QED
+
+Triviality tme_unavailable:
+  arm64_asl_full a ⇒ HaveTME () a = {(Value F, a)}
+Proof
+  strip_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
+  simp[asl_features_v94_eq] >> EVAL_TAC
+QED
+
+val branch_monad_simps = [sail2_concurrency_interfaceTheory.bind_def,
+  sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.throwS_def,
+  sail2_state_monadTheory.returnS_def, pred_setTheory.BIGUNION_INSERT,
+  pred_setTheory.BIGUNION_EMPTY]
+
+Triviality reject_tme:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_tcancel_aarch64_instrs_system_tme_tcancel imm a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_tcommit_aarch64_instrs_system_tme_tcommit () a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_ttest_aarch64_instrs_system_tme_ttest rt a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >>
+  imp_res_tac tme_unavailable >>
+  simp (branch_monad_simps @
+    [armv9_p31Theory.decode_tcancel_aarch64_instrs_system_tme_tcancel_def,
+     armv9_p31Theory.decode_tcommit_aarch64_instrs_system_tme_tcommit_def,
+     armv9_p31Theory.decode_ttest_aarch64_instrs_system_tme_ttest_def])
+QED
+
+Triviality d128_unavailable:
+  arm64_asl_full a ⇒ HaveSysReg128 () a = {(Value F, a)} ∧
+                      HaveSysInstr128 () a = {(Value F, a)}
+Proof
+  strip_tac >> conj_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
+  simp[asl_features_v94_eq] >> EVAL_TAC
+QED
+
+Triviality reject_d128:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_mrrs_aarch64_instrs_system_register_system_128 rt op2 crm crn op1 op0 l a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_msrr_aarch64_instrs_system_register_system_128 rt op2 crm crn op1 op0 l a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_sysp_aarch64_instrs_system_sysops_128 rt op2 crm crn op1 l a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >> imp_res_tac d128_unavailable >>
+  simp (branch_monad_simps @
+    [armv9_p30Theory.decode_mrrs_aarch64_instrs_system_register_system_128_def,
+     armv9_p30Theory.decode_msrr_aarch64_instrs_system_register_system_128_def,
+     armv9_p31Theory.decode_sysp_aarch64_instrs_system_sysops_128_def])
+QED
+
+val read_simps = [sail2_concurrency_interfaceTheory.bind_def,
+  sail2_concurrency_interfaceTheory.liftR_def,
+  sail2_concurrency_interfaceTheory.try_catch_def,
+  sail2_state_monadTheory.try_catchS_def,
+  sail2_state_monadTheory.liftRS_def,
+  sail2_state_monadTheory.bindS_def,
+  sail2_state_monadTheory.returnS_def,
+  sail2_state_monadTheory.assert_expS_def,
+  pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+
+val current_vl_simps =
+  [sail2_monadic_combinatorsTheory.and_boolM_def,
+   sail2_monadic_combinatorsTheory.or_boolM_def,
+   sail2_state_monadTheory.read_regS_def,
+   sail2_state_monadTheory.readS_def,
+   armv9_p1Theory.EL0_def, armv9_p1Theory.EL1_def,
+   armv9_p1Theory.EL2_def, armv9_p1Theory.EL3_def,
+   undefined_overrideTheory.undefined_int0_def]
+
+Triviality full_is_not_host:
+  arm64_asl_full a ⇒ IsInHost () a = {(Value F, a)}
+Proof
+  strip_tac >>
+  `((34 >< 34) (a.regstate.bitvector_64_reg "HCR_EL2") : word1) = 0w` by
+    (fs[arm64_asl_full_def, armv9_typesTheory.HCR_EL2_ref_def] >>
+     qpat_x_assum `¬word_bit 34 _` mp_tac >> blastLib.BBLAST_TAC) >>
+  `((((34 >< 34) (a.regstate.bitvector_64_reg "HCR_EL2")) : word1) @@
+     (((27 >< 27) (a.regstate.bitvector_64_reg "HCR_EL2")) : word1)) ≠ (3w : word2)` by
+    (asm_rewrite_tac [] >> blastLib.BBLAST_TAC) >>
+  `(a.regstate.ProcState_reg "PSTATE").ProcState_EL = 0w` by
+    fs[arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.PSTATE_ref_def] >>
+  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  simp[]
+QED
+
+Triviality full_el2_enabled:
+  arm64_asl_full a ⇒ EL2Enabled () a = {(Value T, a)}
+Proof
+  strip_tac >>
+  `((0 >< 0) (a.regstate.bitvector_64_reg "SCR_EL3") : word1) = 1w` by
+    (fs[arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.SCR_EL3_ref_def] >>
+     qpat_x_assum `word_bit 0 _` mp_tac >> blastLib.BBLAST_TAC) >>
+  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  aslEvalLib.EXEC_LHS_STEP_TAC >>
+  simp[]
+QED
+
+Triviality vector_length_loop_stops:
+  whileM (128:int) (λn. returnS (n < 128)) body = returnS 128 ∧
+  whileM (128:int) (λn. returnS (n > 128)) body = returnS 128
+Proof
+  conj_tac >> irule whileM_stopped >> simp[]
+QED
+
+Triviality sme_length_128:
+  arm64_asl_full a ∧ 128 ≤ n ⇒
+  ImplementedSMEVectorLength n a = {(Value 128, a)}
+Proof
+  strip_tac >>
+  `¬(n < 128)` by simp[integerTheory.INT_NOT_LT] >>
+  `int_min n 128 = 128` by simp[integerTheory.INT_MIN] >>
+  `MaxImplementedSVL () a = {(Value 128, a)}` by
+    (fs[arm64_asl_full_def, arm64_asl_config_def] >>
+     simp[armv9_p2Theory.MaxImplementedSVL_def,
+          sail2_state_monadTheory.read_regS_def,
+          sail2_state_monadTheory.readS_def,
+          sail2_state_monadTheory.returnS_def]) >>
+  `align_int 128 128 = 128` by EVAL_TAC >>
+  simp (read_simps @ [armv9_p2Theory.ImplementedSMEVectorLength_def,
+                      vector_length_loop_stops, armv9_p1Theory.id_def, LET_THM])
+QED
+
+Triviality sve_length_128:
+  ImplementedSVEVectorLength 128 a = {(Value 128, a)}
+Proof
+  `align_int 128 128 = 128` by EVAL_TAC >>
+  simp (read_simps @
+    [armv9_p2Theory.ImplementedSVEVectorLength_def,
+     armv9_p2Theory.MaxImplementedVL_def, armv9_p1Theory.MAX_VL_def,
+     IsPow2_2048, vector_length_loop_stops,
+     integerTheory.INT_MIN, armv9_p1Theory.id_def,
+     sail2_monadic_combinatorsTheory.and_boolM_def, LET_THM])
+QED
+
+Triviality full_streaming_vector_length:
+  arm64_asl_full a ⇒ CurrentSVL_read () a = {(Value 128, a)}
+Proof
+  strip_tac >>
+  imp_res_tac full_is_not_host >>
+  imp_res_tac full_el2_enabled >>
+  `(PSTATE_ref.read_from a.regstate).ProcState_EL = 0w` by
+    fs[arm64_asl_full_def, arm64_asl_config_def] >>
+  `HaveEL EL3` by EVAL_TAC >>
+  simp (read_simps @ current_vl_simps @
+    [armv9_p2Theory.CurrentSVL_read_def]) >>
+  qmatch_goalsub_abbrev_tac `ImplementedSMEVectorLength n a` >>
+  `128 ≤ n` by
+    (simp[Abbr`n`, lemTheory.w2ui_def, integerTheory.INT_MIN_NUM] >>
+     intLib.ARITH_TAC) >>
+  drule_all_then (fn th => PURE_REWRITE_TAC [th]) sme_length_128 >>
+  simp read_simps
+QED
+
+Triviality full_nonstreaming_vector_length:
+  arm64_asl_full a ⇒ CurrentNSVL_read () a = {(Value 128, a)}
+Proof
+  strip_tac >>
+  imp_res_tac full_is_not_host >>
+  imp_res_tac full_el2_enabled >>
+  `(PSTATE_ref.read_from a.regstate).ProcState_EL = 0w` by
+    fs[arm64_asl_full_def, arm64_asl_config_def] >>
+  `get_ZCR_EL3_Type_LEN (ZCR_EL3_ref.read_from a.regstate) = 0w` by
+    fs[arm64_asl_full_def, arm64_asl_config_def, armv9_p2Theory.get_ZCR_EL3_Type_LEN_def,
+       sail2_operators_mwordsTheory.subrange_vec_dec_def, sail2_valuesTheory.nat_of_int_def] >>
+  `HaveEL EL3` by EVAL_TAC >>
+  simp (read_simps @ current_vl_simps @
+    [armv9_p2Theory.CurrentNSVL_read_def, lemTheory.w2ui_def, integerTheory.INT_MIN_NUM,
+     sve_length_128])
+QED
+
+Triviality sme_unavailable:
+  arm64_asl_full a ⇒ HaveSME () a = {(Value F, a)}
+Proof
+  strip_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
+  simp[asl_features_v94_eq] >> EVAL_TAC
+QED
+
+Triviality full_vector_length:
+  arm64_asl_full a ⇒ CurrentVL_read () a = {(Value 128, a)}
+Proof
+  strip_tac >>
+  simp (read_simps @ current_vl_simps @
+    [armv9_p2Theory.CurrentVL_read_def, full_streaming_vector_length,
+     full_nonstreaming_vector_length, sme_unavailable])
+QED
+
+Triviality reject_tstart:
+  arm64_asl_full a ⇒
+  IMAGE FST (decode_tstart_aarch64_instrs_system_tme_tstart rt a) =
+    {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >>
+  imp_res_tac tme_unavailable >>
+  simp (read_simps @
+    [armv9_p31Theory.decode_tstart_aarch64_instrs_system_tme_tstart_def,
+     full_vector_length, sail2_state_monadTheory.throwS_def])
+QED
+
+Triviality reject_pac_branch_modifier:
+  arm64_asl_full a ∧ rm ≠ 31w ⇒
+  IMAGE FST (decode_bra_aarch64_instrs_branch_unconditional_register
+              rm rn key 1w 0w 0w a) = {Ex (Throw (Error_Undefined ()))} ∧
+  IMAGE FST (decode_blra_aarch64_instrs_branch_unconditional_register
+              rm rn key 1w 1w 0w a) = {Ex (Throw (Error_Undefined ()))}
+Proof
+  strip_tac >>
+  `w2n rm ≠ 31` by metis_tac[SIMP_RULE (srw_ss()) []
+    (Q.INST [`w` |-> `rm`, `k` |-> `31`] (SPEC_ALL word5_eq_n2w))] >>
+  conj_tac >>
+  aslEvalLib.exec_step_tac (rand o lhs) >>
+  aslEvalLib.exec_step_tac (rand o lhs) >>
+  aslEvalLib.exec_step_tac (rand o lhs) >>
+  simp[lemTheory.w2ui_def]
+QED
