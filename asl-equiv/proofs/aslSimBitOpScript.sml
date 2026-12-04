@@ -54,7 +54,8 @@ Theorem asl_sim_count_both[local]:
   (op = Clz ∨ op = Cls) ⇒ asl_sim_both (BitOp sf op d n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
   ([`DecodeA64 _ _`],
@@ -75,7 +76,8 @@ Theorem asl_sim_reverse_bytes_both[local]:
   (op = Rev ∨ op = Rev16 ∨ op = Rev32) ⇒ asl_sim_both (BitOp sf op d n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
   ([`DecodeA64 _ _`],
@@ -124,7 +126,8 @@ Theorem asl_sim_rbit_both[local]:
   asl_sim_both (BitOp sf Rbit d n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
   ([`DecodeA64 _ _`],

@@ -8,7 +8,7 @@ builds it: the model takes about 7 hours to build from scratch. Build and
 check it by naming its theories:
 
 ```bash
-holbuild build aslSimTheory aslNonVacuityTheory aslDecodeNonVacuityTheory armv9_p32Theory
+holbuild build aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
   aslMemLemmasTheory aslStepTheory \
   aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
@@ -19,7 +19,9 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
   aslSimSimd{Across,Data,Extract,Imm,Lanes,Permute,Table}Theory \
-  aslSimTheory aslSimCsscTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+  aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
+  aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
+  aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -28,7 +30,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   `ARB`), and `ConstrainUnpredictable` making the choices of Arm's
   Armv9.3-A specification. It is split into the theories `armv9_p1` to
   `armv9_p32`; each opens only the earlier parts it uses, so independent
-  parts build in parallel. `armv9_p32` holds `ExecuteA64` and has the whole
+  parts build in parallel. `armv9_p32` holds `DecodeExecute` and has the whole
   model as ancestors: it is the theory to open.
 - `lib/` holds the Lem and Sail support libraries the model needs.
 - `gen/generate.sh` regenerates `model/`; its header says how.

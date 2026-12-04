@@ -34,7 +34,7 @@ Theorem asl_sim_st1x4_d_b_offset_pilot[local]:
   asl_sim (MemMulti F F F m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -229,7 +229,7 @@ Theorem asl_sim_st1x4_d_b_offset_full[local]:
   asl_sim_full (MemMulti F F F m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -430,7 +430,7 @@ Theorem asl_sim_st1x4_d_b_post_pilot[local]:
   asl_sim (MemMulti F F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -625,7 +625,7 @@ Theorem asl_sim_st1x4_d_b_post_full[local]:
   asl_sim_full (MemMulti F F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -826,7 +826,7 @@ Theorem asl_sim_st1x4_d_h_offset_pilot[local]:
   asl_sim (MemMulti F F F m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -957,7 +957,7 @@ Theorem asl_sim_st1x4_d_h_offset_full[local]:
   asl_sim_full (MemMulti F F F m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1094,7 +1094,7 @@ Theorem asl_sim_st1x4_d_h_post_pilot[local]:
   asl_sim (MemMulti F F T m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1225,7 +1225,7 @@ Theorem asl_sim_st1x4_d_h_post_full[local]:
   asl_sim_full (MemMulti F F T m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1362,7 +1362,7 @@ Theorem asl_sim_st1x4_d_s_offset_pilot[local]:
   asl_sim (MemMulti F F F m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1461,7 +1461,7 @@ Theorem asl_sim_st1x4_d_s_offset_full[local]:
   asl_sim_full (MemMulti F F F m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1566,7 +1566,7 @@ Theorem asl_sim_st1x4_d_s_post_pilot[local]:
   asl_sim (MemMulti F F T m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1665,7 +1665,7 @@ Theorem asl_sim_st1x4_d_s_post_full[local]:
   asl_sim_full (MemMulti F F T m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1770,7 +1770,7 @@ Theorem asl_sim_st1x4_d_d_offset_pilot[local]:
   asl_sim (MemMulti F F F m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1853,7 +1853,7 @@ Theorem asl_sim_st1x4_d_d_offset_full[local]:
   asl_sim_full (MemMulti F F F m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -1942,7 +1942,7 @@ Theorem asl_sim_st1x4_d_d_post_pilot[local]:
   asl_sim (MemMulti F F T m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -2025,7 +2025,7 @@ Theorem asl_sim_st1x4_d_d_post_full[local]:
   asl_sim_full (MemMulti F F T m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -2114,7 +2114,7 @@ Theorem asl_sim_st1x4_q_b_offset_pilot[local]:
   asl_sim (MemMulti T F F m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -2437,7 +2437,7 @@ Theorem asl_sim_st1x4_q_b_offset_full[local]:
   asl_sim_full (MemMulti T F F m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -2766,7 +2766,7 @@ Theorem asl_sim_st1x4_q_b_post_pilot_0[local]:
   n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -3089,7 +3089,7 @@ Theorem asl_sim_st1x4_q_b_post_pilot_1[local]:
   n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -3412,7 +3412,7 @@ Theorem asl_sim_st1x4_q_b_post_pilot_2[local]:
   n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -3735,7 +3735,7 @@ Theorem asl_sim_st1x4_q_b_post_pilot_3[local]:
   n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -4058,7 +4058,7 @@ Theorem asl_sim_st1x4_q_b_post_full_0[local]:
   n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -4381,7 +4381,7 @@ Theorem asl_sim_st1x4_q_b_post_full_1[local]:
   n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -4704,7 +4704,7 @@ Theorem asl_sim_st1x4_q_b_post_full_2[local]:
   n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -5027,7 +5027,7 @@ Theorem asl_sim_st1x4_q_b_post_full_3[local]:
   n = 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T F T m 2w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   ALL_TAC >>~-
   ([`ExecuteA64 _`],
@@ -5357,7 +5357,7 @@ Theorem asl_sim_st1x4_q_h_offset_pilot[local]:
   asl_sim (MemMulti T F F m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -5552,7 +5552,7 @@ Theorem asl_sim_st1x4_q_h_offset_full[local]:
   asl_sim_full (MemMulti T F F m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -5753,7 +5753,7 @@ Theorem asl_sim_st1x4_q_h_post_pilot[local]:
   asl_sim (MemMulti T F T m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -5948,7 +5948,7 @@ Theorem asl_sim_st1x4_q_h_post_full[local]:
   asl_sim_full (MemMulti T F T m 2w 1w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6149,7 +6149,7 @@ Theorem asl_sim_st1x4_q_s_offset_pilot[local]:
   asl_sim (MemMulti T F F m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6280,7 +6280,7 @@ Theorem asl_sim_st1x4_q_s_offset_full[local]:
   asl_sim_full (MemMulti T F F m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6417,7 +6417,7 @@ Theorem asl_sim_st1x4_q_s_post_pilot[local]:
   asl_sim (MemMulti T F T m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6548,7 +6548,7 @@ Theorem asl_sim_st1x4_q_s_post_full[local]:
   asl_sim_full (MemMulti T F T m 2w 2w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6685,7 +6685,7 @@ Theorem asl_sim_st1x4_q_d_offset_pilot[local]:
   asl_sim (MemMulti T F F m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6784,7 +6784,7 @@ Theorem asl_sim_st1x4_q_d_offset_full[local]:
   asl_sim_full (MemMulti T F F m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6889,7 +6889,7 @@ Theorem asl_sim_st1x4_q_d_post_pilot[local]:
   asl_sim (MemMulti T F T m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -6988,7 +6988,7 @@ Theorem asl_sim_st1x4_q_d_post_full[local]:
   asl_sim_full (MemMulti T F T m 2w 3w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],

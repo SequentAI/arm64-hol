@@ -7,7 +7,8 @@ Theorem asl_sim_compare_cases_both:
   asl_sim_both (CondCompare sf sub imm n y cond fbits)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `imm` >>
   Cases_on `condition_holds cond s.nzcv` >>

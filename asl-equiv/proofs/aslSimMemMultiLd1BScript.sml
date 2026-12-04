@@ -70,7 +70,7 @@ Theorem asl_sim_ld1_d_b_offset_pilot_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -305,7 +305,7 @@ Theorem asl_sim_ld1_d_b_offset_pilot_1[local]:
   (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -540,7 +540,7 @@ Theorem asl_sim_ld1_d_b_offset_pilot_2[local]:
   ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -775,7 +775,7 @@ Theorem asl_sim_ld1_d_b_offset_pilot_3[local]:
   (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1010,7 +1010,7 @@ Theorem asl_sim_ld1_d_b_offset_full_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1285,7 +1285,7 @@ Theorem asl_sim_ld1_d_b_offset_full_1[local]:
   (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1560,7 +1560,7 @@ Theorem asl_sim_ld1_d_b_offset_full_2[local]:
   ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -1835,7 +1835,7 @@ Theorem asl_sim_ld1_d_b_offset_full_3[local]:
   (ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemMulti F T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2117,7 +2117,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2352,7 +2352,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_1[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2587,7 +2587,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_2[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -2822,7 +2822,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_3[local]:
   (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3057,7 +3057,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_4[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3292,7 +3292,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_5[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3527,7 +3527,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_6[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3762,7 +3762,7 @@ Theorem asl_sim_ld1_d_b_post_pilot_7[local]:
   (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -3997,7 +3997,7 @@ Theorem asl_sim_ld1_d_b_post_full_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4272,7 +4272,7 @@ Theorem asl_sim_ld1_d_b_post_full_1[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4547,7 +4547,7 @@ Theorem asl_sim_ld1_d_b_post_full_2[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -4822,7 +4822,7 @@ Theorem asl_sim_ld1_d_b_post_full_3[local]:
   (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5097,7 +5097,7 @@ Theorem asl_sim_ld1_d_b_post_full_4[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5372,7 +5372,7 @@ Theorem asl_sim_ld1_d_b_post_full_5[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5647,7 +5647,7 @@ Theorem asl_sim_ld1_d_b_post_full_6[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -5922,7 +5922,7 @@ Theorem asl_sim_ld1_d_b_post_full_7[local]:
   (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti F T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6204,7 +6204,7 @@ Theorem asl_sim_ld1_q_b_offset_pilot_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6527,7 +6527,7 @@ Theorem asl_sim_ld1_q_b_offset_pilot_1[local]:
   (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -6850,7 +6850,7 @@ Theorem asl_sim_ld1_q_b_offset_pilot_2[local]:
   ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -7173,7 +7173,7 @@ Theorem asl_sim_ld1_q_b_offset_pilot_3[local]:
   (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -7496,7 +7496,7 @@ Theorem asl_sim_ld1_q_b_offset_full_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -7899,7 +7899,7 @@ Theorem asl_sim_ld1_q_b_offset_full_1[local]:
   (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -8302,7 +8302,7 @@ Theorem asl_sim_ld1_q_b_offset_full_2[local]:
   ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -8705,7 +8705,7 @@ Theorem asl_sim_ld1_q_b_offset_full_3[local]:
   (ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemMulti T T F m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -9115,7 +9115,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -9438,7 +9438,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_1[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -9761,7 +9761,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_2[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -10084,7 +10084,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_3[local]:
   (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -10407,7 +10407,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_4[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -10730,7 +10730,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_5[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -11053,7 +11053,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_6[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -11376,7 +11376,7 @@ Theorem asl_sim_ld1_q_b_post_pilot_7[local]:
   (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -11699,7 +11699,7 @@ Theorem asl_sim_ld1_q_b_post_full_0[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -12102,7 +12102,7 @@ Theorem asl_sim_ld1_q_b_post_full_1[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -12505,7 +12505,7 @@ Theorem asl_sim_ld1_q_b_post_full_2[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -12908,7 +12908,7 @@ Theorem asl_sim_ld1_q_b_post_full_3[local]:
   (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -13311,7 +13311,7 @@ Theorem asl_sim_ld1_q_b_post_full_4[local]:
   ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -13714,7 +13714,7 @@ Theorem asl_sim_ld1_q_b_post_full_5[local]:
   (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -14117,7 +14117,7 @@ Theorem asl_sim_ld1_q_b_post_full_6[local]:
   ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -14520,7 +14520,7 @@ Theorem asl_sim_ld1_q_b_post_full_7[local]:
   (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemMulti T T T m 7w 0w t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
-  drule_all asl_next_fetch_full >> disch_then SUBST1_TAC >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>

@@ -18,15 +18,16 @@ SIMD_STORE_CLOSE = """   (* The bytes the specification stores, as arm64-hol wri
    rpt (irule update_cong >> rpt conj_tac) >> blastLib.BBLAST_TAC)"""
 
 def sim_proof_start(sim: str) -> str:
+    apply = "drule_then (drule_then (drule_then ho_match_mp_tac))"
     if sim == "asl_sim_both":
         defs = "asl_sim_both_def, asl_sim_def, asl_sim_full_def"
-        fetch = "FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full]"
+        fetch = f"FIRST [{apply} asl_next_fetch,\n         {apply} asl_next_fetch_full]"
     else:
         defs = f"{sim}_def"
-        fetch = "drule_all asl_next_fetch_full" if sim == "asl_sim_full" else "drule_all asl_next_fetch"
+        fetch = f"{apply} asl_next_fetch_full" if sim == "asl_sim_full" else f"{apply} asl_next_fetch"
     return f"""Proof
   rewrite_tac[{defs}] >> rpt strip_tac >>
-  {fetch} >> disch_then SUBST1_TAC >>
+  {fetch} >>
   imp_res_tac state_rel_gpr >>"""
 
 def profile_theorems(name: str, goal: str, prove: Callable[[str], str]) -> str:

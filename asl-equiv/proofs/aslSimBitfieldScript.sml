@@ -40,7 +40,8 @@ Theorem asl_sim_bitfield_both:
   asl_sim_both (Bitfield sf opc d n immr imms)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> wordsLib.Cases_on_word_value `opc` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-

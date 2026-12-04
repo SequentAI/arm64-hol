@@ -51,8 +51,8 @@ val HIDE_VREG_RESULT_TAC : tactic = fn (asms, g) =>
 
 val START_CRYPTO_TAC =
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >>
-  disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac crypto_vreg_read >>
   imp_res_tac crypto_vreg_read32 >>
   TRY (`((34 >< 34) (asl.regstate.bitvector_64_reg "HCR_EL2") : word1) @@

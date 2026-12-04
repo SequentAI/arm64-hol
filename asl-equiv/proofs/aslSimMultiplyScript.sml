@@ -47,7 +47,8 @@ Theorem asl_sim_mul_add_both[local]:
   asl_sim_both (MulAdd sf sub d n m a)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `sf` >> Cases_on `sub` >> Cases_on `d = 31w` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >> Cases_on `a = 31w` >>~-
@@ -73,7 +74,8 @@ Theorem asl_sim_mul_long_both[local]:
   asl_sim_both (MulLong unsigned sub d n m a)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_fetch, drule_all asl_next_fetch_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `unsigned` >> Cases_on `sub` >> Cases_on `d = 31w` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >> Cases_on `a = 31w` >>~-
@@ -113,7 +115,8 @@ Theorem asl_sim_mul_high_both[local]:
   asl_sim_both (MulHigh signed d n m)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_all asl_next_decode, drule_all asl_next_decode_full] >> disch_then SUBST1_TAC >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
   Cases_on `signed` >> Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`DecodeA64 _ _`],

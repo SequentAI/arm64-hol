@@ -129,6 +129,18 @@ Definition arm64_asl_full_def:
     ¬word_bit 34 (HCR_EL2_ref.read_from asl.regstate).HCR_EL2_Type_bits
 End
 
+Definition asl_execute_def:
+  asl_execute instr =
+    try_catchS (DecodeExecute A64 instr) (λexn.
+      if IsExceptionTaken exn then
+        bindS (read_regS PSTATE_ref) (λp.
+        bindS (Halted ()) (λhalted.
+        bindS (read_regS BranchTaken_ref) (λtaken.
+          if p.ProcState_EL = EL0 ∧ ¬halted ∧ ¬taken then returnS ()
+          else throwS exn)))
+      else throwS exn)
+End
+
 (* One step of the specification: fetch the instruction at PC, execute it,
    and advance PC unless it branched. *)
 Definition arm64_asl_next_def:
@@ -138,7 +150,7 @@ Definition arm64_asl_next_def:
     (bindS (PC_read ()) (λpc.
      bindS (CreateAccDescIFetch ()) (λacc.
      bindS (AArch64_MemSingle_read pc 4 acc T) (λinstr : word32.
-     seqS (ExecuteA64 instr)
+     seqS (asl_execute instr)
      (bindS (read_regS BranchTaken_ref) (λtaken.
       if taken then returnS () else write_regS PC_ref (pc + 4w))))))))
 End
