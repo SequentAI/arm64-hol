@@ -1331,13 +1331,6 @@ val witness_start_tac =
     armv9_typesTheory.BranchTaken_ref_def]) >>
   PURE_REWRITE_TAC [asl_execute_def]
 
-Triviality evaluated_bit_zero:
-  (l2n 2 (bitify [] [F]) MOD 2 = 1 ⇔ F) ∧
-  (l2n 2 (bitify [] [T]) MOD 2 = 1 ⇔ T)
-Proof
-  simp[bitstringTheory.bitify_def, numposrepTheory.l2n_def]
-QED
-
 Triviality witness_bc_cond:
   arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
   ¬BranchTaken_ref.read_from a.regstate ∧ ¬a.regstate.bool_reg "InGuardedPage" ∧

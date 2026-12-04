@@ -8,7 +8,7 @@ Definition branch_outcomes_def:
     (∀e z. (Ex (Throw e),z) ∈ m a ⇒ thrown e z)
 End
 
-Triviality in_branch_bind:
+Theorem in_branch_bind:
   (r,t) ∈ bindS m k a ⇔
   (∃v z. (Value v,z) ∈ m a ∧ (r,t) ∈ k v z) ∨
   (∃e. (Ex e,t) ∈ m a ∧ r = Ex e)
@@ -304,9 +304,7 @@ Theorem reject_tstart:
 Proof
   strip_tac >>
   `HaveTME () a = {(Value F, a)}` by
-    (aslEvalLib.EXEC_LHS_STEP_TAC >>
-     fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-     simp[asl_features_v94_eq] >> EVAL_TAC) >>
+    fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def, tme_disabled] >>
   simp (read_simps @
     [armv9_p31Theory.decode_tstart_aarch64_instrs_system_tme_tstart_def,
      full_vector_length, sail2_state_monadTheory.throwS_def])

@@ -94,20 +94,26 @@ original Sail export selected lane 0 for `DUP B0, V1.B[1]`
 (bits 28:26 equal to 5) outside `asl_branch_exc_sys_pending`. The proof
 splits all 69 decoder clauses. It uses full-profile simulation for
 B, BL, B.cond, CBZ, CBNZ, TBZ, TBNZ, BR, BLR, RET and NOP.
-It proves that fallthrough, disabled-feature instructions, exception
-returns, SVC, BRK and HLT cannot complete successfully under the EL0
-step wrapper. The exception-entry proof tracks the target EL. The HLT
-proof tracks debug halt status, including when halting is enabled.
+It proves that fallthrough, the TME and D128 forms, exception and debug
+returns, DCPS1–3, HVC, SMC, SVC, BRK and HLT cannot complete successfully
+under the EL0 step wrapper. The exception-entry proof tracks the target
+EL. The HLT proof tracks debug halt status, including when halting is
+enabled. Feature-off hints such as GCSB can complete at EL0.
 
-The pending predicate covers these unmodeled clauses with EL0 success:
+The pending predicate covers 33 unmodeled decoder clauses with EL0 success:
 
 - Conditional branch and pointer authentication: BC.cond, BRA, BLRA,
   RETA, AUTIA, AUTIB, PACIA, PACIB and XPACLRI.
 - Flag operations: AXFLAG, CFINV and XAFLAG.
-- Hints and waits: BTI, CHKFEAT, CLRBHB, CSDB, DGH, ESB, GCSB, the HINT
-  fallback beyond NOP, PSB, SEV, SEVL, TSB, WFE, WFI, YIELD, WFET and WFIT.
+- Hints and waits: BTI, CHKFEAT, CLRBHB, CSDB, DGH, ESB, GCSB, HINT
+  beyond NOP, WFET and WFIT.
 - Barriers and exclusive state: CLREX, DMB, DSB, DSB nXS, ISB and SB.
 - System instructions: MRS, MSR (register), MSR (immediate), SYS and SYSL.
+
+The generic HINT clause (SEE 104) handles NOP, PSB, SEV, SEVL, TSB, WFE,
+WFI and YIELD directly. Its earlier guard makes their dedicated clauses
+(SEE 105–112) unreachable on the initial dispatch. The pending HINT mask
+excludes NOP and includes all seven other encodings.
 
 The MRS, MSR (register) and SYS masks cover their generated decoder clauses,
 including privileged and unallocated subencodings. The MSR (immediate)
@@ -122,8 +128,9 @@ BRA and BLRA require either a register modifier or the encoded zero
 modifier with Rm equal to 31.
 
 `asl_branch_exc_sys_witnesses` proves successful fetch and step from an
-aligned, related full-profile state for each of the 40 pending decoder
-clauses, with separate witnesses for the two SYSL encodings.
+aligned, related full-profile state for 41 words. They cover all 33
+pending clauses, including eight words handled by the generic HINT
+clause and separate witnesses for the two SYSL subencodings.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of

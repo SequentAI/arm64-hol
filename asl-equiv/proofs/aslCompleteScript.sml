@@ -856,23 +856,13 @@ QED
 Triviality in_bind_value:
   (Value v, t) ∈ bindS m k a ⇔ ∃u z. (Value u, z) ∈ m a ∧ (Value v, t) ∈ k u z
 Proof
-  simp[sail2_state_monadTheory.bindS_def, pred_setTheory.IN_BIGUNION_IMAGE] >>
-  eq_tac >> rpt strip_tac
-  >- (PairCases_on `x` >> Cases_on `x0` >> gvs[] >> metis_tac[]) >>
-  qexists_tac `(Value u,z)` >> simp[]
+  simp[in_branch_bind]
 QED
 
 Triviality halted_preserves_state:
   (r, t) ∈ Halted () a ⇒ t = a
 Proof
-  simp[armv9_p1Theory.Halted_def, armv9_p1Theory.EDSCR_read_def,
-       sail2_monadic_combinatorsTheory.or_boolM_def, sail2_concurrency_interfaceTheory.bind_def,
-       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
-       sail2_state_monadTheory.readS_def, sail2_state_monadTheory.returnS_def,
-       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY] >>
-  COND_CASES_TAC >>
-  simp [sail2_state_monadTheory.returnS_def, sail2_state_monadTheory.bindS_def,
-        pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+  simp[halted_status]
 QED
 
 Triviality exception_catch_value:
@@ -1079,13 +1069,6 @@ Definition asl_branch_exc_sys_pending_def:
     w = 0xD503221Fw ∨ (* esb *)
     w = 0xD503227Fw ∨ (* gcsb *)
     (((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : 5 word) = 0b11111w ∧ w ≠ 0xD503201Fw) ∨ (* hint *)
-    w = 0xD503223Fw ∨ (* psb *)
-    w = 0xD503209Fw ∨ (* sev *)
-    w = 0xD50320BFw ∨ (* sevl *)
-    w = 0xD503225Fw ∨ (* tsb *)
-    w = 0xD503205Fw ∨ (* wfe *)
-    w = 0xD503207Fw ∨ (* wfi *)
-    w = 0xD503203Fw ∨ (* yield *)
     w = 0xD500401Fw ∨ (* cfinv *)
     (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0x5Fw) ∨ (* clrex *)
     (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0xBFw) ∨ (* dmb *)
@@ -1122,7 +1105,7 @@ fun branch_case_if numbers tac (asms,g) =
   if List.exists (equal (total dispatch_number g) o SOME) numbers then tac (asms,g)
   else ALL_TAC (asms,g)
 
-val modeled_branch_cases = [67,68,69,90,92,94,105,117,118,1009,1010]
+val modeled_branch_cases = [67,68,69,90,92,94,117,118,1009,1010]
 val disabled_branch_cases = [192,193,194,196,203,204,479,699,700,846,1006,1011,1012,1015,1016]
 
 Triviality undefined_image_rejects_progress:
@@ -1156,6 +1139,13 @@ fun assumption_or_pending (asms,g) =
   let val def = SPEC_ALL asl_branch_exc_sys_pending_def
       val proof = branch_encoding_proof (rhs (concl def)) asms
   in branch_contradiction (EQ_MP (SYM def) proof) (asms,g) end
+
+val shadowed_hint_tac =
+  qpat_assum `(w:word32) = _` (fn encoding =>
+    qpat_assum `¬(((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : word5) = 31w)`
+      (fn skipped =>
+        let val impossible = PURE_REWRITE_RULE [encoding] skipped
+        in CONTR_TAC (EQ_MP (EVAL (concl impossible)) impossible) end))
 
 fun modeled_branch_tac (asms,g) =
   let val th = SPEC_ALL complete_modeled_branch
@@ -1342,8 +1332,9 @@ Proof
      >- pac_pending_tac >>
      ASM_CASES_TAC ``((4 >< 0) (w:word32) : word5) = 31w``
      >- pac_pending_tac >> pac_branch_tac) >>
-  branch_case_if [63,65,66,70,95,97,98,99,100,101,102,103,106,107,108,109] assumption_or_pending >>
-  branch_case_if [110,111,112,123,124,195,197,198,483,701,702,712,714,768,1004] assumption_or_pending >>
+  branch_case_if [105,106,107,108,109,110,111,112] shadowed_hint_tac >>
+  branch_case_if [63,65,66,70,95,97,98,99,100,101,102,103] assumption_or_pending >>
+  branch_case_if [123,124,195,197,198,483,701,702,712,714,768,1004] assumption_or_pending >>
   branch_case_if [1028,1029,1030,1033] assumption_or_pending >>
   branch_case_if [96] (branch_effect_tac reject_brk) >>
   branch_case_if [478] (branch_effect_tac reject_hlt_outcomes) >>
