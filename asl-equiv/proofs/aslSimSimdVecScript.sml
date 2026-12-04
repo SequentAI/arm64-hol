@@ -180,8 +180,8 @@ Proof
   simp[arm64AslTheory.update_lambda]
 QED
 
-Theorem simd_v_read_width:
-  state_rel s asl ∧ (dimindex(:α) = 16 ∨ dimindex(:α) = 32 ∨
+Theorem simd_v_read_int_width:
+  state_rel s asl ∧ (dimindex(:α) = 8 ∨ dimindex(:α) = 16 ∨ dimindex(:α) = 32 ∨
     dimindex(:α) = 64 ∨ dimindex(:α) = 128) ⇒
   (V_read (&w2n (n:word5)) (&dimindex(:α)) :
     (regstate, α word, exception) monadS)
@@ -210,6 +210,22 @@ Proof
   rpt strip_tac >>
   asm_simp_tac (bool_ss ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ numSimps.ARITH_ss)
     [wordsTheory.word_extract_def, wordsTheory.word_bits_def, wordsTheory.w2w, combinTheory.o_DEF]
+QED
+
+Theorem simd_v_read_width:
+  state_rel s asl ∧ (dimindex(:α) = 16 ∨ dimindex(:α) = 32 ∨
+    dimindex(:α) = 64 ∨ dimindex(:α) = 128) ⇒
+  (V_read (&w2n (n:word5)) (&dimindex(:α)) :
+    (regstate, α word, exception) monadS)
+    (asl with regstate := asl.regstate with
+      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
+  {(Value (w2w (s.vregs n):α word),
+    asl with regstate := asl.regstate with
+      <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+        int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)}
+Proof
+  strip_tac >> irule simd_v_read_int_width >> simp[]
 QED
 
 Theorem simd_v_read:
@@ -271,6 +287,19 @@ Proof
      wordsTheory.EXTRACT_ALL_BITS, wordsTheory.w2w_id, LET_THM]
 QED
 
+Theorem simd_vpart_write_scalar:
+  (dimindex(:α) = 8 ∨ dimindex(:α) = 16 ∨ dimindex(:α) = 32) ⇒
+  Vpart_set (&w2n (d:word5)) 0 (&dimindex(:α)) (v:α word) =
+  V_set (&w2n d) (&dimindex(:α)) v
+Proof
+  strip_assume_tac (SIMP_RULE (srw_ss()) [] crypto_reg_bound) >>
+  strip_tac >>
+  asm_simp_tac (srw_ss() ++ intReduce.INT_REDUCE_ss)
+    [armv9_p4Theory.Vpart_set_def, armv9_p1Theory.id_def,
+     sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+     integerTheory.int_ge, bind_return_fail]
+QED
+
 Theorem simd_fpsr_frame:
   state_rel s (asl with regstate := (FPSR_ref.write_to v asl.regstate)) ⇔ state_rel s asl
 Proof
@@ -282,4 +311,48 @@ Theorem simd_fpsr_profiles:
   (arm64_asl_full (asl with regstate := FPSR_ref.write_to v asl.regstate) ⇔ arm64_asl_full asl)
 Proof
   simp (armv9_typesTheory.FPSR_ref_def :: aslEvalLib.rel_simps)
+QED
+
+Definition simd_update_qc_def:
+  simd_update_qc b (asl:regstate sequential_state) =
+  if b then
+    asl with regstate := FPSR_ref.write_to
+      ((FPSR_ref.read_from asl.regstate) with FPSR_Type_bits :=
+         update_subrange_vec_dec (FPSR_ref.read_from asl.regstate).FPSR_Type_bits 27 27 (1w:word1))
+      asl.regstate
+  else asl
+End
+
+Theorem simd_update_qc_eval:
+  (if b then bindS (read_regS FPSR_ref)
+       (λx. bindS (read_regS FPSR_ref)
+         (λy. write_regS FPSR_ref
+           (x with FPSR_Type_bits := update_subrange_vec_dec y.FPSR_Type_bits 27 27 (1w:word1))))
+   else returnS ()) asl =
+  {(Value (), simd_update_qc b asl)}
+Proof
+  Cases_on `b` >>
+  simp[simd_update_qc_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
+       sail2_state_monadTheory.updateS_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def]
+QED
+
+Theorem simd_update_qc_frame:
+  (state_rel s (simd_update_qc b asl) ⇔ state_rel s asl) ∧
+  (arm64_asl_ok (simd_update_qc b asl) ⇔ arm64_asl_ok asl) ∧
+  (arm64_asl_full (simd_update_qc b asl) ⇔ arm64_asl_full asl)
+Proof
+  Cases_on `b` >> simp[simd_update_qc_def, simd_fpsr_frame, simd_fpsr_profiles]
+QED
+
+Theorem simd_update_qc_setup:
+  simd_update_qc b (asl with regstate := asl.regstate with
+    <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+      int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
+  (simd_update_qc b asl) with regstate := (simd_update_qc b asl).regstate with
+    <|bool_reg := (simd_update_qc b asl).regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+      int_reg := (simd_update_qc b asl).regstate.int_reg⦇"SEE" ↦ see⦈|>
+Proof
+  Cases_on `b` >> simp[simd_update_qc_def, armv9_typesTheory.FPSR_ref_def]
 QED

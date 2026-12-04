@@ -75,7 +75,8 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
 
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
 immediates, permutes, table lookups, extracts, across-lane reductions,
-copies, and three-register operations on lanes of different widths. `asl_simd_data_sim_both` covers every valid encoding of these
+copies, three-register operations on lanes of different widths, and
+shifts by an immediate. `asl_simd_data_sim_both` covers every valid encoding of these
 constructors, including both choices of `ConstrainUnpredictableBool` at
 vector writes. `aslSim` lifts the result to `step` and `step_cv` under
 both `arm64_asl_ok` and `arm64_asl_full`. Its
@@ -94,6 +95,12 @@ difference and multiply with their accumulate forms, scalar and vector
 saturating doubling multiply, and byte and 64-bit PMULL and PMULL2.
 The saturation proof accounts for ASL's sticky FPSR.QC updates, which
 preserve the state relation and both profiles.
+
+`asl_sim_simd_shift_imm` covers all 13 valid AdvSIMD shift-by-immediate
+opcode codes, including scalar and vector shifts, rounded accumulation,
+insertion, saturation, narrowing and widening. Narrowing into the high
+half preserves the low half of the destination. Saturating shifts share
+the sticky FPSR.QC update proof.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of
