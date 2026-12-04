@@ -3,6 +3,7 @@ Theory aslComplete
 Ancestors
   aslStep aslLemmas aslSimAlu aslSimBitOp aslSimBitfield aslSimCompare aslSimCrc
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
+  aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslEvalLib dep_rewrite intLib wordsLib
 
@@ -165,6 +166,23 @@ QED
 
 (* Each dispatch clause tests the word, then reads SEE and records the
    selected clause's number before entering its own decoder. *)
+Triviality asl_decode_clause_at_see:
+  bindS
+    (and_boolM (returnS matches)
+       (bindS (read_regS SEE_ref) (λn. returnS (n < see))))
+    (λselected. if selected then bindS (write_regS SEE_ref see) body else rest) a =
+  if matches ∧ SEE_ref.read_from a.regstate < see then body () (a with regstate := SEE_ref.write_to see a.regstate)
+  else rest a
+Proof
+  Cases_on `matches` >> Cases_on `SEE_ref.read_from a.regstate < see` >>
+  simp[sail2_monadic_combinatorsTheory.and_boolM_def,
+       sail2_concurrency_interfaceTheory.bind_def,
+       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
+       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
+       sail2_state_monadTheory.updateS_def, sail2_state_monadTheory.returnS_def,
+       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+QED
+
 Triviality asl_decode_clause:
   SEE_ref.read_from a.regstate = -1 ∧ -1 < see ⇒
   bindS
@@ -174,13 +192,7 @@ Triviality asl_decode_clause:
   if matches then body () (a with regstate := SEE_ref.write_to see a.regstate)
   else rest a
 Proof
-  Cases_on `matches` >>
-  simp[sail2_monadic_combinatorsTheory.and_boolM_def,
-       sail2_concurrency_interfaceTheory.bind_def,
-       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,
-       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
-       sail2_state_monadTheory.updateS_def, sail2_state_monadTheory.returnS_def,
-       pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
+  simp[asl_decode_clause_at_see]
 QED
 
 Triviality asl_complete_word_of_successful_decode:
@@ -886,13 +898,14 @@ Proof
 QED
 
 Triviality decode_execute_progress:
-  arm64_asl_config asl ∧ (Value (), t) ∈ asl_execute w asl ⇒
-  ∃r z. (r, z) ∈ DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl ∧
+  arm64_asl_config asl ∧ (Value (),t) ∈ asl_execute w asl ⇒
+  ∃r z. (r,z) ∈ DecodeA64 (w2ui (PC_ref.read_from asl.regstate)) w asl ∧
     (r = Value () ∨
      ∃e. r = Ex (Throw e) ∧
-       (IsSEE e ∨ IsExceptionTaken e ∧
-        (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
-        (Value F, z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate))
+       ((IsSEE e ∧
+         ∃retry post. (retry,post) ∈ ExecuteA64 w z ∧ asl_decode_progress retry) ∨
+        (IsExceptionTaken e ∧ (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
+         (Value F,z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate)))
 Proof
   strip_tac >>
   qpat_x_assum `(_,_) ∈ asl_execute _ _` mp_tac >>
@@ -904,11 +917,16 @@ Proof
   rpt strip_tac
   >- (map_every qexists_tac [`Value ()`, `t`] >> simp[])
   >- (Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def] >>
-      map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[] >> metis_tac[]) >>
+      map_every qexists_tac [`Ex (Throw e)`, `z`] >>
+      simp[] >> disj1_tac >> map_every qexists_tac [`Value ()`,`t`] >>
+      simp[asl_decode_progress_def]) >>
   Cases_on `IsSEE e` >> gvs[sail2_state_monadTheory.throwS_def]
-  >- (map_every qexists_tac [`Ex (Throw e)`, `z'`] >> simp[] >> metis_tac[]) >>
+  >- (map_every qexists_tac [`Ex (Throw e)`, `z'`] >> simp[] >>
+      drule_then strip_assume_tac exception_catch_value >>
+      disj1_tac >> map_every qexists_tac [`Ex (Throw exn)`,`z`] >>
+      simp[asl_decode_progress_def]) >>
   drule_then strip_assume_tac exception_catch_value >>
-  map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[] >> metis_tac[]
+  map_every qexists_tac [`Ex (Throw e)`, `z`] >> simp[]
 QED
 
 Triviality reject_debug_return:
@@ -992,156 +1010,6 @@ Proof
      armv9_p31Theory.decode_sysp_aarch64_instrs_system_sysops_128_def])
 QED
 
-val read_simps = [sail2_concurrency_interfaceTheory.bind_def,
-  sail2_concurrency_interfaceTheory.liftR_def,
-  sail2_concurrency_interfaceTheory.try_catch_def,
-  sail2_state_monadTheory.try_catchS_def,
-  sail2_state_monadTheory.liftRS_def,
-  sail2_state_monadTheory.bindS_def,
-  sail2_state_monadTheory.returnS_def,
-  sail2_state_monadTheory.assert_expS_def,
-  pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY]
-
-val current_vl_simps =
-  [sail2_monadic_combinatorsTheory.and_boolM_def,
-   sail2_monadic_combinatorsTheory.or_boolM_def,
-   sail2_state_monadTheory.read_regS_def,
-   sail2_state_monadTheory.readS_def,
-   armv9_p1Theory.EL0_def, armv9_p1Theory.EL1_def,
-   armv9_p1Theory.EL2_def, armv9_p1Theory.EL3_def,
-   undefined_overrideTheory.undefined_int0_def]
-
-Triviality full_is_not_host:
-  arm64_asl_full a ⇒ IsInHost () a = {(Value F, a)}
-Proof
-  strip_tac >>
-  `((34 >< 34) (a.regstate.bitvector_64_reg "HCR_EL2") : word1) = 0w` by
-    (fs[arm64_asl_full_def, armv9_typesTheory.HCR_EL2_ref_def] >>
-     qpat_x_assum `¬word_bit 34 _` mp_tac >> blastLib.BBLAST_TAC) >>
-  `((((34 >< 34) (a.regstate.bitvector_64_reg "HCR_EL2")) : word1) @@
-     (((27 >< 27) (a.regstate.bitvector_64_reg "HCR_EL2")) : word1)) ≠ (3w : word2)` by
-    (asm_rewrite_tac [] >> blastLib.BBLAST_TAC) >>
-  `(a.regstate.ProcState_reg "PSTATE").ProcState_EL = 0w` by
-    fs[arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.PSTATE_ref_def] >>
-  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  simp[]
-QED
-
-Triviality full_el2_enabled:
-  arm64_asl_full a ⇒ EL2Enabled () a = {(Value T, a)}
-Proof
-  strip_tac >>
-  `((0 >< 0) (a.regstate.bitvector_64_reg "SCR_EL3") : word1) = 1w` by
-    (fs[arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.SCR_EL3_ref_def] >>
-     qpat_x_assum `word_bit 0 _` mp_tac >> blastLib.BBLAST_TAC) >>
-  aslEvalLib.EXEC_LHS_STEP_TAC >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  aslEvalLib.EXEC_LHS_STEP_TAC >>
-  simp[]
-QED
-
-Triviality vector_length_loop_stops:
-  whileM (128:int) (λn. returnS (n < 128)) body = returnS 128 ∧
-  whileM (128:int) (λn. returnS (n > 128)) body = returnS 128
-Proof
-  conj_tac >> irule whileM_stopped >> simp[]
-QED
-
-Triviality sme_length_128:
-  arm64_asl_full a ∧ 128 ≤ n ⇒
-  ImplementedSMEVectorLength n a = {(Value 128, a)}
-Proof
-  strip_tac >>
-  `¬(n < 128)` by simp[integerTheory.INT_NOT_LT] >>
-  `int_min n 128 = 128` by simp[integerTheory.INT_MIN] >>
-  `MaxImplementedSVL () a = {(Value 128, a)}` by
-    (fs[arm64_asl_full_def, arm64_asl_config_def] >>
-     simp[armv9_p2Theory.MaxImplementedSVL_def,
-          sail2_state_monadTheory.read_regS_def,
-          sail2_state_monadTheory.readS_def,
-          sail2_state_monadTheory.returnS_def]) >>
-  `align_int 128 128 = 128` by EVAL_TAC >>
-  simp (read_simps @ [armv9_p2Theory.ImplementedSMEVectorLength_def,
-                      vector_length_loop_stops, armv9_p1Theory.id_def, LET_THM])
-QED
-
-Triviality sve_length_128:
-  ImplementedSVEVectorLength 128 a = {(Value 128, a)}
-Proof
-  `align_int 128 128 = 128` by EVAL_TAC >>
-  simp (read_simps @
-    [armv9_p2Theory.ImplementedSVEVectorLength_def,
-     armv9_p2Theory.MaxImplementedVL_def, armv9_p1Theory.MAX_VL_def,
-     IsPow2_2048, vector_length_loop_stops,
-     integerTheory.INT_MIN, armv9_p1Theory.id_def,
-     sail2_monadic_combinatorsTheory.and_boolM_def, LET_THM])
-QED
-
-Triviality full_streaming_vector_length:
-  arm64_asl_full a ⇒ CurrentSVL_read () a = {(Value 128, a)}
-Proof
-  strip_tac >>
-  imp_res_tac full_is_not_host >>
-  imp_res_tac full_el2_enabled >>
-  `(PSTATE_ref.read_from a.regstate).ProcState_EL = 0w` by
-    fs[arm64_asl_full_def, arm64_asl_config_def] >>
-  `HaveEL EL3` by EVAL_TAC >>
-  simp (read_simps @ current_vl_simps @
-    [armv9_p2Theory.CurrentSVL_read_def]) >>
-  qmatch_goalsub_abbrev_tac `ImplementedSMEVectorLength n a` >>
-  `128 ≤ n` by
-    (simp[Abbr`n`, lemTheory.w2ui_def, integerTheory.INT_MIN_NUM] >>
-     intLib.ARITH_TAC) >>
-  drule_all_then (fn th => PURE_REWRITE_TAC [th]) sme_length_128 >>
-  simp read_simps
-QED
-
-Triviality full_nonstreaming_vector_length:
-  arm64_asl_full a ⇒ CurrentNSVL_read () a = {(Value 128, a)}
-Proof
-  strip_tac >>
-  imp_res_tac full_is_not_host >>
-  imp_res_tac full_el2_enabled >>
-  `(PSTATE_ref.read_from a.regstate).ProcState_EL = 0w` by
-    fs[arm64_asl_full_def, arm64_asl_config_def] >>
-  `get_ZCR_EL3_Type_LEN (ZCR_EL3_ref.read_from a.regstate) = 0w` by
-    fs[arm64_asl_full_def, arm64_asl_config_def, armv9_p2Theory.get_ZCR_EL3_Type_LEN_def,
-       sail2_operators_mwordsTheory.subrange_vec_dec_def, sail2_valuesTheory.nat_of_int_def] >>
-  `HaveEL EL3` by EVAL_TAC >>
-  simp (read_simps @ current_vl_simps @
-    [armv9_p2Theory.CurrentNSVL_read_def, lemTheory.w2ui_def, integerTheory.INT_MIN_NUM,
-     sve_length_128])
-QED
-
-Triviality sme_unavailable:
-  arm64_asl_full a ⇒ HaveSME () a = {(Value F, a)}
-Proof
-  strip_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
-  fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def] >>
-  simp[asl_features_v94_eq] >> EVAL_TAC
-QED
-
-Triviality full_vector_length:
-  arm64_asl_full a ⇒ CurrentVL_read () a = {(Value 128, a)}
-Proof
-  strip_tac >>
-  simp (read_simps @ current_vl_simps @
-    [armv9_p2Theory.CurrentVL_read_def, full_streaming_vector_length,
-     full_nonstreaming_vector_length, sme_unavailable])
-QED
-
-Triviality reject_tstart:
-  arm64_asl_full a ⇒
-  IMAGE FST (decode_tstart_aarch64_instrs_system_tme_tstart rt a) =
-    {Ex (Throw (Error_Undefined ()))}
-Proof
-  strip_tac >>
-  imp_res_tac tme_unavailable >>
-  simp (read_simps @
-    [armv9_p31Theory.decode_tstart_aarch64_instrs_system_tme_tstart_def,
-     full_vector_length, sail2_state_monadTheory.throwS_def])
-QED
-
 Triviality reject_pac_branch_modifier:
   arm64_asl_full a ∧ rm ≠ 31w ⇒
   IMAGE FST (decode_bra_aarch64_instrs_branch_unconditional_register
@@ -1157,4 +1025,349 @@ Proof
   aslEvalLib.exec_step_tac (rand o lhs) >>
   aslEvalLib.exec_step_tac (rand o lhs) >>
   simp[lemTheory.w2ui_def]
+QED
+
+val retry_dispatch_simps = asl_decode_clause_at_see :: tl dispatch_simps
+
+(* Resolve only the active decoder guard at each step. *)
+fun resolve_see_tests (asms,g) =
+  let
+    val outcome = lhs g
+    val facts = word_facts asms
+    fun loop 0 t = REFL t
+      | loop n t =
+          if not (is_cond t) then REFL t
+          else
+            let
+              val (guard, _, _) = boolSyntax.dest_cond t
+              val truth = word_truth facts guard
+              val step = (RATOR_CONV (RATOR_CONV (RAND_CONV (K truth))) THENC
+                          PURE_ONCE_REWRITE_CONV [COND_CLAUSES]) t
+            in TRANS step (loop (n - 1) (rhs (concl step))) end
+  in PURE_ONCE_REWRITE_TAC [loop 8 outcome] (asms,g) end
+
+Triviality retry_msr_immediate_no_value:
+  ((31 >< 19) w : 13 word) = 0b1101010100000w ∧
+  ((15 >< 12) w : word4) = 4w ∧ ((4 >< 0) w : word5) = 31w ∧
+  w ≠ 0xd500403fw ∧ SEE_ref.read_from a.regstate = 703 ⇒
+  DecodeA64_BranchExcSys pc w a = {(Ex (Throw (Error_Undefined ())),a)}
+Proof
+  strip_tac >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss)
+    (armv9_p31Theory.DecodeA64_BranchExcSys_def :: retry_dispatch_simps) >>
+  resolve_see_tests >> resolve_see_tests >> resolve_see_tests >>
+  resolve_see_tests >> resolve_see_tests >> resolve_see_tests >>
+  resolve_see_tests >> resolve_see_tests >> simp[]
+QED
+
+Definition asl_branch_exc_sys_pending_def:
+  asl_branch_exc_sys_pending (w:word32) ⇔
+    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b110w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* autia *)
+    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b111w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* autib *)
+    w = 0xD500405Fw ∨ (* axflag *)
+    (((31 >< 24) w : 8 word) = 0x54w ∧ ((4 >< 4) w : 1 word) = 0b1w) ∨ (* bc_cond *)
+    (((31 >< 25) w : 7 word) = 0b1101011w ∧ ((23 >< 11) w : 13 word) = 0b0011111100001w ∧
+       (word_bit 24 w ∨ ((4 >< 0) w : word5) = 31w)) ∨ (* blra *)
+    (((31 >< 25) w : 7 word) = 0b1101011w ∧ ((23 >< 11) w : 13 word) = 0b0001111100001w ∧
+       (word_bit 24 w ∨ ((4 >< 0) w : word5) = 31w)) ∨ (* bra *)
+    (((31 >< 11) w : 21 word) = 0b110101100101111100001w ∧ ((9 >< 0) w : 10 word) = 0b1111111111w) ∨ (* reta *)
+    (((31 >< 8) w : 24 word) = 0xD50324w ∧ ((5 >< 0) w : 6 word) = 0b011111w) ∨ (* bti *)
+    w = 0xD503251Fw ∨ (* chkfeat *)
+    w = 0xD50322DFw ∨ (* clrbhb *)
+    w = 0xD503229Fw ∨ (* csdb *)
+    w = 0xD50320DFw ∨ (* dgh *)
+    w = 0xD503221Fw ∨ (* esb *)
+    w = 0xD503227Fw ∨ (* gcsb *)
+    (((31 >< 12) w : 20 word) = 0xD5032w ∧ ((4 >< 0) w : 5 word) = 0b11111w ∧ w ≠ 0xD503201Fw) ∨ (* hint *)
+    w = 0xD503223Fw ∨ (* psb *)
+    w = 0xD503209Fw ∨ (* sev *)
+    w = 0xD50320BFw ∨ (* sevl *)
+    w = 0xD503225Fw ∨ (* tsb *)
+    w = 0xD503205Fw ∨ (* wfe *)
+    w = 0xD503207Fw ∨ (* wfi *)
+    w = 0xD503203Fw ∨ (* yield *)
+    w = 0xD500401Fw ∨ (* cfinv *)
+    (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0x5Fw) ∨ (* clrex *)
+    (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0xBFw) ∨ (* dmb *)
+    (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0x9Fw) ∨ (* dsb *)
+    (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((9 >< 0) w : 10 word) = 0b1000111111w) ∨ (* dsb *)
+    (((31 >< 12) w : 20 word) = 0xD5033w ∧ ((7 >< 0) w : 8 word) = 0xDFw) ∨ (* isb *)
+    ((31 >< 20) w : 12 word) = 0xD53w ∨ (* mrs *)
+    ((31 >< 20) w : 12 word) = 0xD51w ∨ (* msr_reg *)
+    (((31 >< 19) w : 13 word) = 0x1AA0w ∧ ((15 >< 12) w : word4) = 4w ∧
+     ((4 >< 0) w : word5) = 31w ∧ ((18 >< 16) w : word3) = 3w ∧
+     ((7 >< 5) w : word3) ∈ {1w; 2w; 6w; 7w}) ∨ (* msr_imm *)
+    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b100w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* pacia *)
+    (((31 >< 10) w : 22 word) = 0b1101010100000011001000w ∧ ((8 >< 6) w : 3 word) = 0b101w ∧ ((4 >< 0) w : 5 word) = 0b11111w) ∨ (* pacib *)
+    w = 0xD50330FFw ∨ (* sb *)
+    ((31 >< 19) w : 13 word) = 0b1101010100001w ∨ (* sys *)
+    ((31 >< 5) w : 27 word) = 0b110101010000001100010000000w ∨ (* wfet *)
+    ((31 >< 5) w : 27 word) = 0b110101010000001100010000001w ∨ (* wfit *)
+    w = 0xD500403Fw ∨ (* xaflag *)
+    w = 0xD50320FFw ∨ (* xpac *)
+    ((31 >< 5) w : 27 word) ∈ {0x6A95BB9w; 0x6A95BBBw} (* sysl *)
+End
+
+val branch_progress_simps = [armv9_p1Theory.IsSEE_def, armv9_p1Theory.IsExceptionTaken_def,
+                              sail2_state_monadTheory.throwS_def]
+
+val branch_dispatch_simps = armv9_p31Theory.DecodeA64_BranchExcSys_def :: dispatch_simps
+
+fun dispatch_number g =
+  let val write = find_term
+        (can (match_term ``SEE_ref.write_to see rs``)) g
+  in intSyntax.int_of_term (rand (rator write)) |> Arbint.toInt end
+
+fun branch_case_if numbers tac (asms,g) =
+  if List.exists (equal (total dispatch_number g) o SOME) numbers then tac (asms,g)
+  else ALL_TAC (asms,g)
+
+val modeled_branch_cases = [67,68,69,90,92,94,105,117,118,1009,1010]
+val disabled_branch_cases = [192,193,194,196,203,204,479,699,700,846,1006,1011,1012,1015,1016]
+
+Triviality undefined_image_rejects_progress:
+  IMAGE FST results = {Ex (Throw (Error_Undefined ()))} ∧
+  asl_decode_progress res ⇒ (res, z) ∉ results
+Proof
+  rpt strip_tac >>
+  `res ∈ IMAGE FST results` by
+    (simp[pred_setTheory.IN_IMAGE] >> qexists_tac `(res,z)` >> simp[]) >>
+  qpat_x_assum `IMAGE FST results = _`
+    (fn th => qpat_x_assum `res ∈ IMAGE FST results` (mp_tac o PURE_REWRITE_RULE [th])) >>
+  simp (asl_decode_progress_def :: branch_progress_simps) >>
+  strip_tac >> gvs (asl_decode_progress_def :: branch_progress_simps)
+QED
+
+fun branch_encoding_proof formula asms =
+  let
+    val known = List.filter (fn tm => aconv tm ``w ≠ 0xd503201fw`` orelse
+        aconv tm ``0xd503201fw ≠ w`` orelse
+        (length (free_vars tm) = 1 andalso tmem ``w:word32`` (free_vars tm) andalso
+         not (is_neg tm))) asms
+    val simplified = SIMP_CONV bool_ss (List.concat (map (CONJUNCTS o ASSUME) known)) formula
+  in if aconv (rhs (concl simplified)) T then EQT_ELIM simplified
+     else word_implies known formula
+  end
+
+fun branch_contradiction th (asms,g) =
+  CONTR_TAC (MP (NOT_ELIM (ASSUME (mk_neg (concl th)))) th) (asms,g)
+
+fun assumption_or_pending (asms,g) =
+  let val def = SPEC_ALL asl_branch_exc_sys_pending_def
+      val proof = branch_encoding_proof (rhs (concl def)) asms
+  in branch_contradiction (EQ_MP (SYM def) proof) (asms,g) end
+
+fun modeled_branch_tac (asms,g) =
+  let val th = SPEC_ALL complete_modeled_branch
+      val proof = branch_encoding_proof (fst (dest_imp (concl th))) asms
+  in branch_contradiction (MP th proof) (asms,g) end
+
+fun branch_undefined_tac (asms,g) =
+  let val outcome = snd (pred_setSyntax.dest_in (dest_neg g))
+      val prepared = rand outcome
+      val preservation = PART_MATCH (rand o snd o dest_imp) full_write_see prepared
+  in (drule_then assume_tac preservation >>
+      simp_tac bool_ss [LET_THM] >>
+      irule undefined_image_rejects_progress >>
+      simp [reject_debug_return, reject_exception_return, reject_hypervisor_monitor_call,
+            reject_tme, reject_d128, reject_tstart]) (asms,g)
+  end
+
+val branch_modifier_slices = map slice_word [(0,5),(21,2),(11,1),(24,1)]
+
+Triviality pac_pending_selected:
+  ((31 >< 25) w : word7) = 0b1101011w ∧
+  (((23 >< 11) w : 13 word) = 0b0011111100001w ∨
+   ((23 >< 11) w : 13 word) = 0b0001111100001w) ∧
+  (word_bit 24 w ∨ ((4 >< 0) w : word5) = 31w) ⇒
+  asl_branch_exc_sys_pending w
+Proof
+  rw[asl_branch_exc_sys_pending_def] >> asm_rewrite_tac[]
+QED
+
+fun pac_pending_tac (asms,g) =
+  let val no_pending = List.find (can (match_term ``¬asl_branch_exc_sys_pending w``)) asms |> valOf
+      val known = List.filter (fn tm =>
+        tmem ``w:word32`` (free_vars tm) andalso not (is_neg tm)) asms
+      val def = SPEC_ALL pac_pending_selected
+      val premise = fst (dest_imp (concl def))
+      val th = SIMP_CONV bool_ss (List.concat (map (CONJUNCTS o ASSUME) known)) premise
+  in
+    if aconv (rhs (concl th)) T then
+      CONTR_TAC (MP (NOT_ELIM (ASSUME no_pending)) (MP def (EQT_ELIM th))) (asms,g)
+    else FAIL_TAC "PAC encoding premise" (asms,g)
+  end
+
+fun pac_branch_tac (asms,g) =
+  let
+    val is_link = dispatch_number g = 91
+    val encoding = if is_link then
+      ``((23 >< 11) w : 13 word) = 0b0011111100001w``
+      else ``((23 >< 11) w : 13 word) = 0b0001111100001w``
+    val link = if is_link then ``1w:word2`` else ``0w:word2``
+  in
+    (`(w2w (w >>> 24) : word1) = 0w ∧
+      (w2w (w >>> 11) : word1) = 1w ∧
+      (w2w (w >>> 21) : word2) = ^link ∧ (w2w w : word5) ≠ 31w` by
+       (qpat_assum `¬word_bit 24 w` mp_tac >>
+        qpat_assum `((4 >< 0) w : word5) ≠ 31w` mp_tac >>
+        qpat_assum `_ ∧ ^encoding` (mp_tac o CONJUNCT2) >>
+        blastLib.BBLAST_TAC) >>
+     simp_tac bool_ss (wordsTheory.SHIFT_ZERO :: LET_THM :: branch_modifier_slices) >>
+     branch_undefined_tac >>
+     simp [reject_pac_branch_modifier]) (asms,g)
+  end
+
+Definition branch_decode_progress_def:
+  branch_decode_progress w res z ⇔
+    res = Value () ∨
+    ∃e. res = Ex (Throw e) ∧
+      ((IsSEE e ∧ ∃retry post. (retry,post) ∈ ExecuteA64 w z ∧ asl_decode_progress retry) ∨
+       (IsExceptionTaken e ∧ (PSTATE_ref.read_from z.regstate).ProcState_EL = EL0 ∧
+        (Value F,z) ∈ Halted () z ∧ ¬BranchTaken_ref.read_from z.regstate))
+End
+
+Triviality reject_branch_outcome:
+  branch_decode_progress w res z ⇒
+  branch_outcomes m a (λu z. F) branch_exception_rejected ⇒ (res,z) ∉ m a
+Proof
+  simp[branch_outcomes_def, branch_exception_rejected_def,
+       branch_decode_progress_def, halted_status] >>
+  metis_tac[]
+QED
+
+fun branch_prepare_full (asms,g) =
+  let
+    val outcome = snd (pred_setSyntax.dest_in (dest_neg g))
+    val prepared = rand outcome
+    val preservation = PART_MATCH (rand o snd o dest_imp) full_write_see prepared
+  in (drule_then assume_tac preservation >> simp_tac bool_ss [LET_THM]) (asms,g) end
+
+fun branch_effect_tac th =
+  branch_prepare_full >>
+  drule_then irule reject_branch_outcome >> irule th >> fs[]
+
+Triviality system_result_fields:
+  ((31 >< 19) (w:word32) : 13 word) = 0x1AA5w ⇒
+  (w2w (w >>> 21) : word1) = 1w ∧
+  (((w2w (w >>> 16) : word3) = 3w ∧ (w2w (w >>> 12) : word4) = 7w ∧
+    (w2w (w >>> 8) : word4) = 7w ∧
+    ((w2w (w >>> 5) : word3) = 1w ∨ (w2w (w >>> 5) : word3) = 3w)) ⇔
+    ((31 >< 5) w : 27 word) = 0x6A95BB9w ∨ ((31 >< 5) w : 27 word) = 0x6A95BBBw)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Triviality system_result_reject_fields:
+  ((31 >< 19) w : 13 word) = 0x1AA5w ∧ ¬asl_branch_exc_sys_pending w ⇒
+  (w2w (w >>> 21) : word1) = 1w ∧
+  ¬((w2w (w >>> 16) : word3) = 3w ∧ (w2w (w >>> 12) : word4) = 7w ∧
+    (w2w (w >>> 8) : word4) = 7w ∧
+    ((w2w (w >>> 5) : word3) = 1w ∨ (w2w (w >>> 5) : word3) = 3w))
+Proof
+  strip_tac >> drule_then strip_assume_tac system_result_fields >>
+  gvs[asl_branch_exc_sys_pending_def]
+QED
+
+Triviality msr_imm_reject_fields:
+  ((31 >< 19) w : 13 word) = 0x1AA0w ∧ ((15 >< 12) w : word4) = 4w ∧
+  ((4 >< 0) w : word5) = 31w ∧ ¬asl_branch_exc_sys_pending w ⇒
+  ¬((w2w (w >>> 16) : word3) = 3w ∧
+    ((w2w (w >>> 5) : word3) = 1w ∨ (w2w (w >>> 5) : word3) = 2w ∨
+     (w2w (w >>> 5) : word3) = 6w ∨ (w2w (w >>> 5) : word3) = 7w))
+Proof
+  strip_tac >>
+  `((18 >< 16) w : word3) = w2w (w >>> 16) ∧
+   ((7 >< 5) w : word3) = w2w (w >>> 5)` by blastLib.BBLAST_TAC >>
+  gvs[asl_branch_exc_sys_pending_def]
+QED
+
+Triviality reject_selected_msr_retry:
+  ((28 >< 26) w : word3) = 5w ∧
+  ((31 >< 19) w : 13 word) = 0x1AA0w ∧ ((15 >< 12) w : word4) = 4w ∧
+  ((4 >< 0) w : word5) = 31w ∧ ¬asl_branch_exc_sys_pending w ∧
+  arm64_asl_full a ∧ SEE_ref.read_from a.regstate = 703 ∧
+  (op2 = 0w ∨ op2 = 1w ∨ op2 = 2w) ∧ branch_decode_progress w res z ⇒
+  (res,z) ∉ decode_msr_imm_aarch64_instrs_system_register_cpsr op2 crm 0w a
+Proof
+  DISCH_THEN (MAP_EVERY ASSUME_TAC o CONJUNCTS) >>
+  `w ≠ 0xd500403fw` by fs[asl_branch_exc_sys_pending_def] >>
+  `arm64_asl_config a` by fs[arm64_asl_full_def] >>
+  `ExecuteA64 w a = {(Ex (Throw (Error_Undefined ())),a)}` by
+    (simp[asl_execute_decode_config, asl_dispatch_branch_exc_sys] >>
+     irule retry_msr_immediate_no_value >> simp[]) >>
+  drule_then (fn th => PURE_REWRITE_TAC [th]) msr_immediate_see >>
+  strip_tac >>
+  gvs (branch_decode_progress_def :: asl_decode_progress_def :: branch_progress_simps)
+QED
+
+val branch_system_fields = LET_THM :: map slice_word [(0,5),(5,3),(8,4),(12,4),(16,3),(21,1)]
+
+val branch_system_result_tac =
+  drule_all_then strip_assume_tac system_result_reject_fields >>
+  simp_tac bool_ss branch_system_fields >>
+  asm_rewrite_tac [] >> branch_effect_tac reject_sysl
+
+val branch_msr_immediate_tac =
+  qpat_assum `((31 >< 19) w : 13 word) = 0x1AA0w ∧ _`
+    (MAP_EVERY ASSUME_TAC o CONJUNCTS) >>
+  drule_all_then assume_tac msr_imm_reject_fields >>
+  simp_tac bool_ss branch_system_fields >>
+  Cases_on `(w2w (w >>> 16) : word3) = 0w ∧
+      ((w2w (w >>> 5) : word3) = 0w ∨ (w2w (w >>> 5) : word3) = 1w ∨
+       (w2w (w >>> 5) : word3) = 2w)`
+  >- (gvs[] >> branch_prepare_full >>
+      irule reject_selected_msr_retry >>
+      simp[armv9_typesTheory.SEE_ref_def, combinTheory.APPLY_UPDATE_THM] >>
+      qexists_tac `w` >> simp[]) >>
+  branch_effect_tac reject_msr_immediate_fields
+
+Triviality branch_exc_sys_dispatch:
+  ∀w pc asl res z.
+    ((28 >< 26) w : word3) = 5w ∧
+    ¬asl_branch_exc_sys_pending w ∧ ¬asl_complete_word w ∧ arm64_asl_full asl ∧
+    SEE_ref.read_from asl.regstate = -1 ∧ branch_decode_progress w res z ⇒
+    (res,z) ∈ DecodeA64_BranchExcSys pc w asl ⇒ F
+Proof
+  rpt gen_tac >> strip_tac >>
+  `asl_decode_progress res` by metis_tac[branch_decode_progress_def, asl_decode_progress_def] >>
+  asm_simp_tac (srw_ss() ++ intSimps.INT_REDUCE_ss) branch_dispatch_simps >>
+  rpt dispatch_once >>
+  simp_tac (srw_ss()) branch_progress_simps >>
+  branch_case_if modeled_branch_cases modeled_branch_tac >>
+  branch_case_if [104] (ASM_CASES_TAC ``(w:word32) = 0xd503201fw`` >- modeled_branch_tac >>
+    fs[asl_branch_exc_sys_pending_def]) >>
+  branch_case_if [91,93]
+    (ASM_CASES_TAC ``word_bit 24 (w:word32)``
+     >- pac_pending_tac >>
+     ASM_CASES_TAC ``((4 >< 0) (w:word32) : word5) = 31w``
+     >- pac_pending_tac >> pac_branch_tac) >>
+  branch_case_if [63,65,66,70,95,97,98,99,100,101,102,103,106,107,108,109] assumption_or_pending >>
+  branch_case_if [110,111,112,123,124,195,197,198,483,701,702,712,714,768,1004] assumption_or_pending >>
+  branch_case_if [1028,1029,1030,1033] assumption_or_pending >>
+  branch_case_if [96] (branch_effect_tac reject_brk) >>
+  branch_case_if [478] (branch_effect_tac reject_hlt_outcomes) >>
+  branch_case_if [999] (branch_effect_tac reject_svc) >>
+  branch_case_if [1005] branch_system_result_tac >>
+  branch_case_if [703] branch_msr_immediate_tac >>
+  branch_case_if disabled_branch_cases branch_undefined_tac >>
+  gvs (asl_decode_progress_def :: branch_progress_simps) >>
+  Cases_on `e` >> gvs[]
+QED
+
+Theorem asl_complete_branch_exc_sys:
+  ∀w. ((28 >< 26) w : word3) = 5w ∧ ¬asl_branch_exc_sys_pending w ⇒
+      asl_complete_word w
+Proof
+  rpt strip_tac >>
+  CCONTR_TAC >>
+  `∀asl t. arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ⇒
+    (Value (),t) ∉ asl_execute w asl` suffices_by
+    metis_tac[asl_complete_word_of_no_value] >>
+  rpt gen_tac >> strip_tac >> CCONTR_TAC >> fs[] >>
+  `arm64_asl_config asl` by fs[arm64_asl_full_def] >>
+  drule_all_then strip_assume_tac decode_execute_progress >>
+  imp_res_tac asl_dispatch_branch_exc_sys >>
+  fs[] >>
+  metis_tac[branch_exc_sys_dispatch, branch_decode_progress_def]
 QED
