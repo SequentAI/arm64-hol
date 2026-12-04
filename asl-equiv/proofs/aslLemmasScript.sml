@@ -1060,7 +1060,7 @@ Proof
   REWRITE_TAC[ADD1, GSYM integerTheory.INT_ADD] >> intLib.ARITH_TAC
 QED
 
-Theorem index_list_up[local]:
+Theorem index_list_up:
   ∀k. index_list (&k) (&(k + n) - 1) 1 = GENLIST (λj. &(k + j)) n
 Proof
   Induct_on `n` >> gen_tac >-
@@ -1075,7 +1075,7 @@ Proof
   simp[combinTheory.o_DEF, ADD1, AC ADD_ASSOC ADD_COMM, GENLIST_FUN_EQ] >> decide_tac
 QED
 
-Theorem foreach_foldl[local]:
+Theorem foreach_foldl:
   ∀acc. foreach xs acc f = FOLDL (λa x. f x a) acc xs
 Proof
   Induct_on `xs` >> simp[Once sail2_valuesTheory.foreach_def]

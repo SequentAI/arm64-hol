@@ -1,5 +1,5 @@
 Theory aslSimSimdAcross
-Ancestors aslLemmas aslSimCryptoLemmas aslSimSimdLanes arm64Crypto arm64Simd arm64Isa arm64Asl
+Ancestors aslLemmas aslSimCryptoLemmas aslSimSimdLanes aslSimSimdArith arm64Crypto arm64Simd arm64Isa arm64Asl
 Libs aslSimCryptoLib aslMemLib wordsLib
 
 open aslSimCryptoLib
@@ -13,33 +13,6 @@ Proof
     [integerTheory.int_sub, GSYM integer_wordTheory.word_i2w_add,
      integer_wordTheory.i2w_pos] >>
   EVAL_TAC
-QED
-
-Theorem elem_int_word[local]:
-  dimindex(:α) ≤ 64 ⇒
-  elem_int u (dimindex(:α)) (w2w (x:α word)) = (if u then &w2n x else w2i x)
-Proof
-  strip_tac >>
-  `word_bit (dimindex(:α) - 1) (w2w x : word64) = word_msb x` by
-    (asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ numSimps.ARITH_ss)
-       [wordsTheory.word_msb, wordsTheory.word_bit_def, wordsTheory.w2w,
-        DECIDE ``0 < (d:num) ∧ d ≤ 64 ⇒ d - 1 < 64 ∧ d - 1 < d``, wordsTheory.DIMINDEX_GT_0]) >>
-  Cases_on `u` >>
-  asm_simp_tac (srw_ss()) [elem_int_def, wordsTheory.w2n_w2w, wordsTheory.dimword_def,
-                           integer_wordTheory.w2i_eq_w2n] >>
-  Cases_on `x` >>
-  simp[wordsTheory.word_msb_n2w_numeric] >>
-  Cases_on `n < INT_MIN(:α)` >> fs[]
-QED
-
-Theorem asl_int_word[local]:
-  asl_Int (x:α word) u = returnS (if u then &w2n x else w2i x)
-Proof
-  Cases_on `u` >>
-  simp[armv9_p1Theory.asl_Int_def, lemTheory.w2ui_def,
-       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
-       wordsTheory.word_len_def, wordsTheory.DIMINDEX_GT_0, integerTheory.INT_GT,
-       bind_return_fail]
 QED
 
 Theorem lane_sum_suc[local]:

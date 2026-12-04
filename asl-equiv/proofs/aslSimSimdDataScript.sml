@@ -1,6 +1,6 @@
 Theory aslSimSimdData
 Ancestors arm64Isa arm64Asl aslSimSimdAcross aslSimSimdCopy aslSimSimdExtract aslSimSimdImm
-          aslSimSimdPermute aslSimSimdTable
+          aslSimSimdPermute aslSimSimdTable aslSimSimdThreeDifferent
 
 Definition asl_simd_data_instr_def:
   asl_simd_data_instr i ⇔
@@ -11,6 +11,7 @@ Definition asl_simd_data_instr_def:
     | SimdExtract _ _ _ _ _ => T
     | SimdAcross _ _ _ _ _ _ _ => T
     | SimdCopy _ _ _ _ _ _ _ => T
+    | SimdThreeDifferent _ _ _ _ _ _ _ _ => T
     | _ => F
 End
 
@@ -19,5 +20,5 @@ Theorem asl_simd_data_sim_both:
 Proof
   Cases_on `i` >>
   simp[asl_simd_data_instr_def, asl_sim_simd_across, asl_sim_simd_copy, asl_sim_simd_extract, asl_sim_simd_imm,
-       asl_sim_simd_permute, asl_sim_simd_table]
+       asl_sim_simd_permute, asl_sim_simd_table, asl_sim_simd_three_different]
 QED
