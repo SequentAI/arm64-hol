@@ -463,7 +463,7 @@ val _ = Define `
      ((shiftr
         ((and_vec xs
             ((slice_mask ((int_of_num (words$word_len xs))) j ((((i - j)) + (( 1 : int):ii)))  :  'n words$word))
-           :  'n words$word)) i
+           :  'n words$word)) j
        :  'n words$word)) in
    ((lem$w2ui xs)) % ((pow2 ((((i - j)) + (( 1 : int):ii)))))))`;
 
