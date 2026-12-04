@@ -119,3 +119,17 @@ Proof
   strip_tac >>
   asm_simp_tac bool_ss [put_lane_def]
 QED
+
+Theorem simd_concat_low_half:
+  (((v:word64) @@ (w2w d:word64)):word128) =
+  (d && simd_lane_mask 64) || ((w2w v:word128) << 64)
+Proof
+  simp[simd_lane_mask_def] >>
+  blastLib.BBLAST_TAC
+QED
+
+Theorem simd_insert_whole_word:
+  bit_field_insert (dimindex(:α) - 1) 0 (v:α word) (r:α word) = v
+Proof
+  simp[GSYM simd_insert_low, simd_insert_all]
+QED

@@ -37,6 +37,36 @@ Proof
   qunabbrev_tac `y` >> intLib.ARITH_TAC
 QED
 
+Theorem simd_unsigned_sat_q:
+  (UnsignedSatQ x (&dimindex(:α)) : (regstate, α word # bool, exception) monadS) =
+  returnS (i2w (saturate_int T (dimindex(:α)) x), saturate_int T (dimindex(:α)) x ≠ x)
+Proof
+  `&dimindex(:α) - 1 = &(dimindex(:α) - 1) : int` by
+    (mp_tac (INST_TYPE [alpha |-> alpha] fcpTheory.DIMINDEX_GT_0) >> intLib.ARITH_TAC) >>
+  simp[armv9_p3Theory.UnsignedSatQ_def, sail2_concurrency_interfaceTheory.bind_def,
+       undefined_overrideTheory.undefined_int0_def, undefined_overrideTheory.undefined_bool0_def,
+       bind_return_fail, LET_THM, saturate_int_def, integerTheory.int_gt] >>
+  simp[simd_pow2, REWRITE_RULE [ASSUME ``&dimindex(:α) - 1 = &(dimindex(:α) - 1):int``]
+    integer_subrange_word] >>
+  Cases_on `&(2 ** dimindex(:α)) - 1 < (x:int)`
+  >- (`(x:int) ≠ &(2 ** dimindex(:α)) - 1` by intLib.ARITH_TAC >> simp[]) >>
+  Cases_on `(x:int) < 0` >> simp[] >>
+  `(x:int) ≠ 0` by intLib.ARITH_TAC >> simp[]
+QED
+
+Theorem simd_sat_q:
+  (SatQ x (&dimindex(:α)) u : (regstate, α word # bool, exception) monadS) =
+  returnS (i2w (saturate_int u (dimindex(:α)) x), saturate_int u (dimindex(:α)) x ≠ x)
+Proof
+  `(0:int) ≤ &dimindex(:α) - 1` by
+    (mp_tac (INST_TYPE [alpha |-> alpha] fcpTheory.DIMINDEX_GT_0) >> intLib.ARITH_TAC) >>
+  Cases_on `u` >>
+  simp[armv9_p3Theory.SatQ_def, armv9_p1Theory.id_def,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
+       undefined_overrideTheory.undefined_bitvector0_def, undefined_overrideTheory.undefined_bool0_def,
+       bind_return_fail, LET_THM, pairTheory.ELIM_UNCURRY, simd_unsigned_sat_q, simd_signed_sat_q]
+QED
+
 Theorem simd_w2i_saturate:
   w2i (i2w (saturate_int F (dimindex(:α)) x) : α word) =
   saturate_int F (dimindex(:α)) x
@@ -121,5 +151,12 @@ Proof
   simp[armv9_p2Theory.RShr_def, rshr_def, int_shr_def, simd_shr_int,
        sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
        bind_return_fail, integerTheory.int_gt, integerTheory.INT_LT,
+       simd_shl_int]
+QED
+
+Theorem simd_shl_int_general:
+  shl_int_general v (&n) = v * &(2 ** n)
+Proof
+  simp[armv9_p1Theory.shl_int_general_def, integerTheory.int_ge, integerTheory.INT_LE,
        simd_shl_int]
 QED

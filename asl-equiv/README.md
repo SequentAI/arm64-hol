@@ -18,7 +18,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,Table,ThreeDifferent,Vec}Theory \
+  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,Vec}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
@@ -76,9 +76,10 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
 
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
 immediates, permutes, table lookups, extracts, across-lane reductions,
-copies, and three-register operations on lanes of different widths. `asl_simd_data_sim_both` covers every valid encoding of these
-constructors, including both choices of `ConstrainUnpredictableBool` at
-vector writes. `aslSim` lifts the result to `step` and `step_cv` under
+copies, three-register operations on lanes of different widths, and
+shifts by an immediate. `asl_simd_data_sim_both` covers every valid encoding
+of these constructors, including both choices of `ConstrainUnpredictableBool`
+at vector writes. `aslSim` lifts the result to `step` and `step_cv` under
 both `arm64_asl_ok` and `arm64_asl_full`. Its
 `asl_complete_word_simd_data` applies to words whose `armv9_4` decode
 selects one of these constructors.
@@ -95,6 +96,12 @@ difference and multiply with their accumulate forms, scalar and vector
 saturating doubling multiply, and byte and 64-bit PMULL and PMULL2.
 The saturation proof accounts for ASL's sticky FPSR.QC updates, which
 preserve the state relation and both profiles.
+
+`asl_sim_simd_shift_imm` covers all 13 valid AdvSIMD shift-by-immediate
+opcode codes, including scalar and vector shifts, rounded accumulation,
+insertion, saturation, narrowing and widening. Narrowing into the high
+half preserves the low half of the destination. Saturating shifts share
+the sticky FPSR.QC update proof.
 
 ## Branches, exceptions and system instructions
 

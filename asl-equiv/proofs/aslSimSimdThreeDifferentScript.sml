@@ -1,22 +1,9 @@
 Theory aslSimSimdThreeDifferent
 Ancestors aslLemmas aslMemLemmas aslSimCryptoLemmas aslSimSimdArith aslSimSimdLanes
           aslSimSimdPoly aslSimSimdVec arm64Asl arm64Crypto arm64Isa arm64Simd
-Libs aslSimCryptoLib aslMemLib wordsLib
+Libs aslSimCryptoLib aslSimSimdLib aslMemLib wordsLib
 
-open aslSimCryptoLib
-
-val numeric_ss = bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss ++ intReduce.INT_REDUCE_ss
-val value_ss = numeric_ss ++ wordsLib.WORD_GROUND_ss ++ numSimps.SUC_FILTER_ss
-val word_type = fcpSyntax.mk_int_numeric_type
-
-fun at_width th w =
-  INST_TYPE [alpha |-> word_type w] th |> SIMP_RULE numeric_ss []
-
-fun at_widths th (w, total) =
-  INST_TYPE [alpha |-> word_type w, beta |-> word_type total] th
-  |> SIMP_RULE numeric_ss []
-
-val lane_widths = [8, 16, 32, 64]
+open aslSimCryptoLib aslSimSimdLib
 
 val elem_rules = List.concat (map (fn total =>
   map (fn w => at_widths simd_elem_read (w, total)) (List.filter (fn w => w <= total) lane_widths) @
@@ -41,27 +28,7 @@ val DECODE_TAC = CONV_TAC (DEPTH_CONV (fn t =>
   if can (match_term ``DecodeA64 pc opcode st``) t
   then computeLib.WEAK_CBV_CONV decode_cmp t else raise UNCHANGED))
 
-val bind_simps =
-  [sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
-   pred_setTheory.IMAGE_INSERT, pred_setTheory.IMAGE_EMPTY,
-   pairTheory.pair_case_def, sail2_state_monadTheory.state_result_case_def,
-   pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY,
-   pred_setTheory.UNION_EMPTY]
-
 val word_reads = map (at_width simd_v_read_width) [16,32,64,128]
-
-fun relate_state asms =
-  let
-    val rel = ASSUME (List.find (can (match_term ``state_rel s asl``)) asms |> valOf)
-    val profile = ASSUME (List.find (fn a =>
-        can (match_term ``arm64_asl_ok asl``) a orelse
-        can (match_term ``arm64_asl_full asl``) a) asms |> valOf)
-    val prof = if can (match_term ``arm64_asl_ok asl``) (concl profile)
-               then DISJ1 profile ``arm64_asl_full (asl:regstate sequential_state)``
-               else DISJ2 ``arm64_asl_ok (asl:regstate sequential_state)`` profile
-  in
-    (rel, prof)
-  end
 
 val part_rules = List.concat (map (fn th =>
   map (fn b => INST [``high:bool`` |-> b] th |> SIMP_RULE numeric_ss []) [``T``,``F``])
@@ -123,50 +90,6 @@ val LOOP_TAC =
       wordsTheory.WORD_EXTRACT_ZERO2,
       arithmeticTheory.ZERO_LESS_EQ, arithmeticTheory.SUB_0])
 
-Definition simd_update_qc_def:
-  simd_update_qc b (asl:regstate sequential_state) =
-  if b then
-    asl with regstate := FPSR_ref.write_to
-      ((FPSR_ref.read_from asl.regstate) with FPSR_Type_bits :=
-         update_subrange_vec_dec (FPSR_ref.read_from asl.regstate).FPSR_Type_bits 27 27 (1w:word1))
-      asl.regstate
-  else asl
-End
-
-Theorem simd_update_qc_eval[local]:
-  (if b then bindS (read_regS FPSR_ref)
-       (λx. bindS (read_regS FPSR_ref)
-         (λy. write_regS FPSR_ref
-           (x with FPSR_Type_bits := update_subrange_vec_dec y.FPSR_Type_bits 27 27 (1w:word1))))
-   else returnS ()) asl =
-  {(Value (), simd_update_qc b asl)}
-Proof
-  Cases_on `b` >>
-  simp[simd_update_qc_def, sail2_state_monadTheory.read_regS_def,
-       sail2_state_monadTheory.write_regS_def, sail2_state_monadTheory.readS_def,
-       sail2_state_monadTheory.updateS_def,
-       sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def]
-QED
-
-Theorem simd_update_qc_frame[local]:
-  (state_rel s (simd_update_qc b asl) ⇔ state_rel s asl) ∧
-  (arm64_asl_ok (simd_update_qc b asl) ⇔ arm64_asl_ok asl) ∧
-  (arm64_asl_full (simd_update_qc b asl) ⇔ arm64_asl_full asl)
-Proof
-  Cases_on `b` >> simp[simd_update_qc_def, simd_fpsr_frame, simd_fpsr_profiles]
-QED
-
-Theorem simd_update_qc_setup[local]:
-  simd_update_qc b (asl with regstate := asl.regstate with
-    <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-      int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>) =
-  (simd_update_qc b asl) with regstate := (simd_update_qc b asl).regstate with
-    <|bool_reg := (simd_update_qc b asl).regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-      int_reg := (simd_update_qc b asl).regstate.int_reg⦇"SEE" ↦ see⦈|>
-Proof
-  Cases_on `b` >> simp[simd_update_qc_def, armv9_typesTheory.FPSR_ref_def]
-QED
-
 Theorem simd_pmull_enabled[local]:
   arm64_asl_ok asl ∨ arm64_asl_full asl ⇒
   HaveBit128PMULLExt ()
@@ -199,44 +122,6 @@ fun READ_TAC (g as (asms, _)) =
        simd_update_qc_eval, simd_update_qc_setup, pairTheory.FST, pairTheory.SND]) g
   end
 
-fun WRITE_TAC (g as (asms, target)) =
-  let
-    val (rel, prof) = relate_state asms
-    val pattern = ``V_set (&w2n (d:word5)) size (v:α word)
-      (asl with regstate := asl.regstate with
-        <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
-          int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)``
-    val write = find_term (can (match_term pattern)) target
-    val (terms, types) = match_term pattern write
-    val rule = INST terms (INST_TYPE types simd_v_write)
-    val width_ok = EQT_ELIM (SIMP_CONV numeric_ss [] (rand (rand (lhand (concl rule)))))
-    fun frame proof template =
-      EQ_MP (SYM (REWRITE_CONV [simd_update_qc_frame] template
-                   handle UNCHANGED => REFL template)) proof
-    val (rel_term, (prof_term, _)) = (I ## dest_conj) (dest_conj (lhand (concl rule)))
-    val effect = MP rule (CONJ (frame rel rel_term) (CONJ (frame prof prof_term) width_ok))
-      |> SIMP_RULE numeric_ss (sail2_state_monadTheory.seqS_def :: simd_update_qc_frame :: bind_simps)
-  in
-    STRIP_ASSUME_TAC effect g
-  end
-
-val START_TAC =
-  START_CRYPTO_TAC >>
-  qpat_x_assum `fetch _ _ = _` (PURE_REWRITE_TAC o single) >>
-  PURE_REWRITE_TAC [sail2_state_monadTheory.seqS_def] >>
-  PURE_ONCE_REWRITE_TAC [sail2_state_monadTheory.bindS_def]
-
-val CHECK_VALUE_TAC =
-  qexists_tac `next` >>
-  asm_simp_tac numeric_ss [] >>
-  qmatch_goalsub_abbrev_tac `functional_storage.put_vec d expected _` >>
-  qpat_x_assum `state_rel (advance _) next` mp_tac >>
-  qmatch_goalsub_abbrev_tac `functional_storage.put_vec d actual _` >>
-  `expected = actual` suffices_by simp[] >>
-  qunabbrev_tac `expected` >>
-  qunabbrev_tac `actual` >>
-  POP_ASSUM_LIST (K ALL_TAC)
-
 val lane_loops = map (fn k =>
   let
     val count = funpow k numSyntax.mk_suc numSyntax.zero_tm
@@ -244,47 +129,6 @@ val lane_loops = map (fn k =>
     REWRITE_CONV [three_diff_lanes_def] ``three_diff_lanes ^count u code esize n m d``
     |> SIMP_RULE numeric_ss [LET_THM]
   end) [1,2,4,8]
-
-val lane_inserts = map (at_width simd_put_lane_widen) lane_widths
-val lane_ints = map (fn w =>
-  at_width elem_int_word w |> SIMP_RULE numeric_ss [wordsTheory.w2w_id]) lane_widths
-
-val lane_extracts = List.concat (map (fn w =>
-  List.tabulate (128 div w, fn k =>
-    INST [``k:num`` |-> numSyntax.term_of_int k]
-      (INST_TYPE [alpha |-> word_type w, beta |-> ``:128``] simd_elem_extract)
-    |> SIMP_RULE numeric_ss [wordsTheory.w2w_id] |> GSYM)) lane_widths)
-
-val high_extracts = List.concat (map (fn w =>
-  List.concat (List.tabulate (64 div w, fn k =>
-    let
-      val lo = numSyntax.term_of_int (k * w)
-      val hi = numSyntax.term_of_int ((k + 1) * w - 1)
-      val high_lo = numSyntax.term_of_int (64 + k * w)
-      val high_hi = numSyntax.term_of_int (64 + (k + 1) * w - 1)
-      val ty = word_type w
-      val field = wordsSyntax.mk_word_extract (high_hi, high_lo, ``v:word128``, ty)
-    in
-      [blastLib.BBLAST_PROVE
-         (mk_eq (wordsSyntax.mk_word_extract (hi, lo, ``(v:word128) >>> 64``, ty), field)),
-       blastLib.BBLAST_PROVE
-         (mk_eq (wordsSyntax.mk_word_extract (hi, lo, ``((127 >< 64) (v:word128)):word64``, ty),
-                 field))]
-    end))) lane_widths)
-
-Theorem concat_low_half[local]:
-  (((v:word64) @@ (w2w d:word64)):word128) =
-  (d && simd_lane_mask 64) || ((w2w v:word128) << 64)
-Proof
-  simp[simd_lane_mask_def] >>
-  blastLib.BBLAST_TAC
-QED
-
-Theorem insert_whole_word[local]:
-  bit_field_insert (dimindex(:α) - 1) 0 (v:α word) (r:α word) = v
-Proof
-  simp[GSYM simd_insert_low, simd_insert_all]
-QED
 
 val pmull_lanes =
   REWRITE_CONV [pmull_bytes_def] ``pmull_bytes ^(funpow 8 numSyntax.mk_suc numSyntax.zero_tm) n m``
@@ -300,8 +144,8 @@ val VALUE_TAC =
   simp_tac value_ss (map (fn w =>
     INST_TYPE [beta |-> word_type w, gamma |-> ``:128``] simd_extract_low
     |> SIMP_RULE numeric_ss []) [16,32,64,128] @ lane_extracts @ lane_inserts @ lane_ints @
-    high_extracts @ aslMemLib.insert_chains @ map (at_width insert_whole_word) [32,64,128] @
-    [concat_low_half, wordsTheory.LSL_BITWISE, wordsTheory.LSL_ADD,
+    high_extracts @ aslMemLib.insert_chains @ map (at_width simd_insert_whole_word) [32,64,128] @
+    [simd_concat_low_half, wordsTheory.LSL_BITWISE, wordsTheory.LSL_ADD,
       integer_wordTheory.w2w_i2w, wordsTheory.w2n_w2w, wordsTheory.WORD_OR_CLAUSES,
       wordsTheory.SHIFT_ZERO, wordsTheory.w2w_id, wordsTheory.WORD_ALL_BITS,
       AC wordsTheory.WORD_OR_COMM wordsTheory.WORD_OR_ASSOC]) >>
