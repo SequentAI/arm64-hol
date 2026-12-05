@@ -647,13 +647,6 @@ val halt_pstate_write = simp (branch_outcomes_primitives :: halt_regs) >> fs hal
 val halt_pstate_stage_tac = irule halt_pstate_stage >>
   (reverse conj_tac >- halt_pstate_write) >> rpt strip_tac >> BETA_TAC
 
-val halt_pstate_tac =
-  pure_once_rewrite_tac[branch_outcomes_bind] >>
-  simp_tac bool_ss [branch_outcomes_primitives, UNKNOWN_bits_def,
-    undefined_overrideTheory.undefined_bitvector0_def, undefined_overrideTheory.internal_pick1_def] >>
-  pure_once_rewrite_tac[branch_outcomes_bind] >> simp_tac bool_ss [branch_outcomes_primitives] >>
-  ntac 7 halt_pstate_stage_tac >> halt_pstate_write
-
 Triviality halt_end_outcomes:
   branch_outcomes (EndOfInstruction ()) a (λu z. F)
     (λe z. ¬IsSEE e ∧ (IsExceptionTaken e ⇒
@@ -728,7 +721,16 @@ Proof
   pure_once_rewrite_tac[branch_outcomes_bind] >>
   asm_simp_tac bool_ss [halt_a64_outcomes] >>
   pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >>
-  halt_frame_tac halt_pstate_tac >>
+  irule halt_frame_cont >> reverse conj_tac
+  >- (pure_once_rewrite_tac[branch_outcomes_bind] >>
+      simp_tac bool_ss [branch_outcomes_primitives, UNKNOWN_bits_def,
+        undefined_overrideTheory.undefined_bitvector0_def, undefined_overrideTheory.internal_pick1_def] >>
+      pure_once_rewrite_tac[branch_outcomes_bind] >>
+      simp_tac bool_ss [branch_outcomes_primitives] >>
+      halt_pstate_stage_tac >> halt_pstate_stage_tac >> halt_pstate_stage_tac >>
+      halt_pstate_stage_tac >> halt_pstate_stage_tac >> halt_pstate_stage_tac >>
+      halt_pstate_stage_tac >> halt_pstate_write) >>
+  rpt strip_tac >> BETA_TAC >>
   pure_once_rewrite_tac[branch_outcomes_bind] >> simp_tac bool_ss [branch_outcomes_primitives] >>
   halt_write_tac >> halt_read_tac >>
   pure_once_rewrite_tac[branch_bind_assoc] >> BETA_TAC >> halt_write_tac >>
