@@ -34,6 +34,34 @@ Proof
        armv9_typesTheory.BranchTaken_ref_def, EVAL ``word_bit 34 (0w:word64)``])
 QED
 
+Theorem fpsimd_execute_witness_step:
+  Value () ∈ IMAGE FST (asl_execute w (fpsimd_witness w value)) ⇒
+  ∃s a t.
+    state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
+    access_ok functional_storage Execute 4 s s.pc ∧
+    fetch functional_storage s = w ∧
+    (Value (),t) ∈ arm64_asl_next a
+Proof
+  strip_tac >>
+  `∃result. (Value (),result) ∈ asl_execute w (fpsimd_witness w value)` by
+    (qpat_x_assum `_ ∈ IMAGE FST _` mp_tac >>
+     simp[pred_setTheory.IN_IMAGE, pairTheory.EXISTS_PROD]) >>
+  `(fpsimd_witness_state w value).pc && 3w = 0w ∧
+    access_ok functional_storage Execute 4 (fpsimd_witness_state w value)
+      (fpsimd_witness_state w value).pc` by EVAL_TAC >>
+  `fetch functional_storage (fpsimd_witness_state w value) = w` by
+    (EVAL_TAC >> blastLib.BBLAST_TAC) >>
+  `∃t. (Value (),t) ∈ arm64_asl_next (fpsimd_witness w value)` by
+    (irule (Q.INST [`s` |-> `fpsimd_witness_state w value`] asl_execute_witness_step) >>
+     simp_tac bool_ss [fpsimd_witness_config] >>
+     qexistsl_tac [`value`, `w`, `result`] >>
+     asm_simp_tac bool_ss [fpsimd_witness_config] >>
+     rpt conj_tac >> EVAL_TAC >> blastLib.BBLAST_TAC) >>
+  qexistsl_tac [`fpsimd_witness_state w value`, `fpsimd_witness w value`, `t`] >>
+  asm_simp_tac bool_ss [fpsimd_witness_config] >>
+  rpt conj_tac >> EVAL_TAC >> blastLib.BBLAST_TAC
+QED
+
 Theorem fpsimd_witness_step:
   ((27 >< 25) w : word3) = 7w ∧
   Value () ∈ IMAGE FST
@@ -46,28 +74,11 @@ Theorem fpsimd_witness_step:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   strip_tac >>
-  `∃result. (Value (),result) ∈
-    DecodeA64_DataProcFPSIMD (w2ui (PC_ref.read_from (fpsimd_witness w value).regstate))
-      w (fpsimd_witness w value)` by
-    (qpat_x_assum `_ ∈ IMAGE FST _` mp_tac >>
-     simp[pred_setTheory.IN_IMAGE, pairTheory.EXISTS_PROD]) >>
-  `(fpsimd_witness_state w value).pc && 3w = 0w ∧
-    access_ok functional_storage Execute 4 (fpsimd_witness_state w value)
-      (fpsimd_witness_state w value).pc` by EVAL_TAC >>
-  `fetch functional_storage (fpsimd_witness_state w value) = w` by
-    (EVAL_TAC >> blastLib.BBLAST_TAC) >>
-  `(Value (),result) ∈ asl_execute w (fpsimd_witness w value)` by
-    (irule asl_execute_of_decode_value >>
-     metis_tac[asl_dispatch_fpsimd, fpsimd_witness_config, arm64_asl_full_def]) >>
-  `∃t. (Value (),t) ∈ arm64_asl_next (fpsimd_witness w value)` by
-    (irule (Q.INST [`s` |-> `fpsimd_witness_state w value`] asl_execute_witness_step) >>
-     simp_tac bool_ss [fpsimd_witness_config] >>
-     qexistsl_tac [`value`, `w`, `result`] >>
-     asm_simp_tac bool_ss [fpsimd_witness_config] >>
-     rpt conj_tac >> EVAL_TAC >> blastLib.BBLAST_TAC) >>
-  qexistsl_tac [`fpsimd_witness_state w value`, `fpsimd_witness w value`, `t`] >>
-  asm_simp_tac bool_ss [fpsimd_witness_config] >>
-  rpt conj_tac >> EVAL_TAC >> blastLib.BBLAST_TAC
+  irule fpsimd_execute_witness_step >>
+  qexists_tac `value` >>
+  fs[pred_setTheory.IN_IMAGE, pairTheory.EXISTS_PROD] >>
+  metis_tac[asl_execute_of_decode_value, asl_dispatch_fpsimd, fpsimd_witness_config,
+            arm64_asl_full_def]
 QED
 
 Theorem fpsimd_is_zero_word:

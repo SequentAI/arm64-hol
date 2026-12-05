@@ -107,6 +107,16 @@ val classification = SIMP_CONV (srw_ss())
   [classify_def, armv9_4_def, LET_THM, bit_op_base_def, cssc_unary_base_def]
   ``classify armv9_4 (w:word32)``
 
+val fpsimd_classification =
+  CONV_RULE (RAND_CONV (SIMP_CONV (srw_ss())
+    [classify_simd_def, armv9_4_def, LET_THM, simd_transfer_base_def,
+     aes_base_def])) classification
+
+fun mk_decoded_sim_if () = Q.prove (
+  `(∃j. (if ok then SOME i else NONE) = SOME j ∧ asl_sim_full j) ⇔
+   ok ∧ asl_sim_full i`,
+  Cases_on `ok` >> simp[])
+
 (* Expose Boolean tests to the bit prover without expanding each flag into
    a conditional word. *)
 val flag_bits_at = map (fn n =>

@@ -216,6 +216,20 @@ Proof
   simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY, asl_execute_decode_config]
 QED
 
+Theorem asl_execute_of_see_retry_value:
+  arm64_asl_config a ∧
+  (Ex (Throw e), z) ∈ DecodeA64 (w2ui (PC_ref.read_from a.regstate)) w a ∧
+  IsSEE e ∧ (Value (),t) ∈ ExecuteA64 w z ⇒
+  (Value (),t) ∈ asl_execute w a
+Proof
+  strip_tac >>
+  PURE_REWRITE_TAC [asl_execute_def, armv9_p32Theory.DecodeExecute_def,
+    armv9_p32Theory.TryDecodeExecute_def, sail2_concurrency_interfaceTheory.try_catch_def,
+    try_catch_outcome] >>
+  simp_tac (srw_ss()) [] >>
+  metis_tac[asl_execute_decode_config]
+QED
+
 Theorem undefined_not_progress:
   asl_decode_progress res ⇒ res ≠ Ex (Throw (Error_Undefined ()))
 Proof

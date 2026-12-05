@@ -4,11 +4,6 @@ Libs aslCompleteLib wordsLib
 
 open aslCompleteLib
 
-val fpsimd_classification =
-  CONV_RULE (RAND_CONV (SIMP_CONV (srw_ss())
-    [classify_simd_def, armv9_4_def, LET_THM, simd_transfer_base_def,
-     aes_base_def])) classification
-
 fun mask_fact tm =
   can (wordsSyntax.dest_word_and o lhs) (if is_neg tm then dest_neg tm else tm)
 
