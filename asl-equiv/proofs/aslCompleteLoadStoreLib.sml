@@ -27,9 +27,11 @@ val read_see = ``SEE_ref.read_from a.regstate = (-1:int)``
    Keep the surviving guards in their original decoder order. *)
 fun reduce_load_store_tac outcome subgroup (asms,g) =
   let
-    val known = case List.find (aconv subgroup) asms of
-          SOME th => th
-        | NONE => raise Fail ("Missing subgroup hypothesis: " ^ term_to_string subgroup)
+    fun require field =
+      case List.find (aconv field) asms of
+        SOME th => th
+      | NONE => raise Fail ("Missing subgroup hypothesis: " ^ term_to_string field)
+    val known = map require (strip_conj subgroup)
     val see = ASSUME (List.find (can (match_term read_see)) asms |> valOf)
     val guard_conv = RATOR_CONV o RATOR_CONV o RAND_CONV
     fun reduce 0 tm = REFL tm
@@ -50,7 +52,7 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
           val conditional = rhs (concl unfolded)
           val guard = #1 (boolSyntax.dest_cond conditional)
           val canonical = rewrite_guard guard
-          val proof = total (word_implies [known]) (mk_neg (rhs (concl canonical)))
+          val proof = total (word_implies known) (mk_neg (rhs (concl canonical)))
           val transformed =
             case proof of
               SOME negated =>
