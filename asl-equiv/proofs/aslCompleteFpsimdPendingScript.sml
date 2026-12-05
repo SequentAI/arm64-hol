@@ -1,0 +1,82 @@
+Theory aslCompleteFpsimdPending
+Ancestors arm64Isa
+
+Definition asl_fpsimd_three_same_fp_pending_def:
+  asl_fpsimd_three_same_fp_pending (w:word32) ⇔
+    w && 0xbfa0fc00w ∈
+      {0x0e20c400w; 0x0e20cc00w; 0x0e20d400w; 0x0e20dc00w;
+       0x0e20e400w; 0x0e20f400w; 0x0e20fc00w; 0x0ea0c400w;
+       0x0ea0cc00w; 0x0ea0d400w; 0x0ea0f400w; 0x0ea0fc00w;
+       0x2e20c400w; 0x2e20d400w; 0x2e20dc00w; 0x2e20e400w;
+       0x2e20ec00w; 0x2e20f400w; 0x2e20fc00w; 0x2ea0c400w;
+       0x2ea0d400w; 0x2ea0e400w; 0x2ea0ec00w; 0x2ea0f400w} ∧
+      (¬word_bit 22 w ∨ word_bit 30 w) ∨
+    w && 0xffa0fc00w ∈
+      {0x5e20dc00w; 0x5e20e400w; 0x5e20fc00w; 0x5ea0fc00w;
+       0x7e20e400w; 0x7e20ec00w; 0x7ea0d400w; 0x7ea0e400w;
+       0x7ea0ec00w}
+End
+
+Definition asl_fpsimd_two_misc_fp_pending_def:
+  asl_fpsimd_two_misc_fp_pending (w:word32) ⇔
+    w && 0xbfbffc00w ∈
+      {0x0e216800w; 0x0e217800w} ∨
+    w && 0xbfbffc00w = 0x2e216800w ∧ word_bit 22 w ∨
+    w && 0xbfbffc00w ∈
+      {0x0e218800w; 0x0e219800w; 0x0e21a800w; 0x0e21b800w;
+       0x0e21c800w; 0x0e21d800w; 0x0e21e800w; 0x0e21f800w;
+       0x0ea0c800w; 0x0ea0d800w; 0x0ea0e800w; 0x0ea0f800w;
+       0x0ea18800w; 0x0ea19800w; 0x0ea1a800w; 0x0ea1b800w;
+       0x0ea1d800w; 0x2e218800w; 0x2e219800w; 0x2e21a800w;
+       0x2e21b800w; 0x2e21c800w; 0x2e21d800w; 0x2e21e800w;
+       0x2e21f800w; 0x2ea0c800w; 0x2ea0d800w; 0x2ea0f800w;
+       0x2ea19800w; 0x2ea1a800w; 0x2ea1b800w; 0x2ea1d800w;
+       0x2ea1f800w} ∧
+      (¬word_bit 22 w ∨ word_bit 30 w) ∨
+    w && 0xffbffc00w ∈
+      {0x5e21a800w; 0x5e21b800w; 0x5e21c800w; 0x5e21d800w;
+       0x5ea0c800w; 0x5ea0d800w; 0x5ea0e800w; 0x5ea1a800w;
+       0x5ea1b800w; 0x5ea1d800w; 0x5ea1f800w; 0x7e21a800w;
+       0x7e21b800w; 0x7e21c800w; 0x7e21d800w; 0x7ea0c800w;
+       0x7ea0d800w; 0x7ea1a800w; 0x7ea1b800w; 0x7ea1d800w} ∨
+    w && 0xffbffc00w = 0x7e216800w ∧ word_bit 22 w
+End
+
+Definition asl_fpsimd_reduce_fp_pending_def:
+  asl_fpsimd_reduce_fp_pending (w:word32) ⇔
+    w && 0xbfbffc00w ∈
+      {0x2e30c800w; 0x2e30f800w; 0x2eb0c800w; 0x2eb0f800w} ∧
+      ¬word_bit 22 w ∧ word_bit 30 w ∨
+    w && 0xffbffc00w ∈
+      {0x7e30c800w; 0x7e30d800w; 0x7e30f800w; 0x7eb0c800w;
+       0x7eb0f800w}
+End
+
+Definition asl_fpsimd_fp16_pending_def:
+  asl_fpsimd_fp16_pending (w:word32) ⇔
+    w && 0xbffffc00w ∈
+      {0x0e30c800w; 0x0e30f800w; 0x0e798800w; 0x0e799800w;
+       0x0e79a800w; 0x0e79b800w; 0x0e79c800w; 0x0e79d800w;
+       0x0eb0c800w; 0x0eb0f800w; 0x0ef8c800w; 0x0ef8d800w;
+       0x0ef8e800w; 0x0ef8f800w; 0x0ef98800w; 0x0ef99800w;
+       0x0ef9a800w; 0x0ef9b800w; 0x0ef9d800w; 0x2e798800w;
+       0x2e799800w; 0x2e79a800w; 0x2e79b800w; 0x2e79c800w;
+       0x2e79d800w; 0x2ef8c800w; 0x2ef8d800w; 0x2ef8f800w;
+       0x2ef99800w; 0x2ef9a800w; 0x2ef9b800w; 0x2ef9d800w;
+       0x2ef9f800w} ∨
+    w && 0xffbffc00w ∈
+      {0x5e30c800w; 0x5e30d800w; 0x5e30f800w; 0x5eb0c800w;
+       0x5eb0f800w} ∧
+      ¬word_bit 22 w ∨
+    w && 0xfffffc00w ∈
+      {0x5e79a800w; 0x5e79b800w; 0x5e79c800w; 0x5e79d800w;
+       0x5ef8c800w; 0x5ef8d800w; 0x5ef8e800w; 0x5ef9a800w;
+       0x5ef9b800w; 0x5ef9d800w; 0x5ef9f800w; 0x7e79a800w;
+       0x7e79b800w; 0x7e79c800w; 0x7e79d800w; 0x7ef8c800w;
+       0x7ef8d800w; 0x7ef9a800w; 0x7ef9b800w; 0x7ef9d800w}
+End
+
+Definition asl_fpsimd_bf16_pending_def:
+  asl_fpsimd_bf16_pending (w:word32) ⇔
+    w && 0xbffffc00w = 0x0ea16800w
+End

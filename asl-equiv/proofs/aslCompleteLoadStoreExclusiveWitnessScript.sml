@@ -253,17 +253,17 @@ Proof
     fs[] >>
     ordinary_step >> ordinary_step >> ordinary_step >> ordinary_step >>
     fs[] >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
-    execute_step >> execute_step >> execute_step >> execute_step >>
     split_compare >> asm_rewrite_tac [] >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
+    execute_step >> execute_step >> execute_step >> execute_step >>
     execute_step >> execute_step >> execute_step >> execute_step >>
     execute_step >> execute_step >> execute_step >> execute_step >>
     execute_step >> execute_step >> execute_step >> execute_step >>

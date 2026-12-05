@@ -10,6 +10,18 @@ Ancestors
   aslCompleteLoadStoreMopsWitness aslCompleteLoadStoreMulti
   aslCompleteLoadStoreOrdered aslCompleteLoadStoreOrderedWitness
   aslCompleteLoadStorePair aslCompleteLoadStoreSingle aslCompleteLoadStoreUnallocated aslSimMem
+  aslCompleteFpsimdDecode aslCompleteFpsimdIsa aslCompleteFpsimdPending
+  aslCompleteFpsimdAcross aslCompleteFpsimdCrypto aslCompleteFpsimdFp16Misc
+  aslCompleteFpsimdThreeDifferent aslCompleteFpsimdThreeSame aslCompleteFpsimdTwoMisc
+  aslCompleteFpsimdAcrossNonVacuity aslCompleteFpsimdBf16NonVacuity
+  aslCompleteFpsimdFp16NonVacuity1 aslCompleteFpsimdFp16NonVacuity2
+  aslCompleteFpsimdFp16NonVacuity3 aslCompleteFpsimdFp16NonVacuity4
+  aslCompleteFpsimdThreeSameNonVacuity1 aslCompleteFpsimdThreeSameNonVacuity2
+  aslCompleteFpsimdThreeSameNonVacuity3 aslCompleteFpsimdTwoMiscNonVacuity1
+  aslCompleteFpsimdTwoMiscNonVacuity2 aslCompleteFpsimdTwoMiscNonVacuity3
+  aslCompleteFpsimdTwoMiscNonVacuity4
+  aslSimCryptoAes aslSimCryptoSha aslSimSimdAcross aslSimSimdThreeDifferent
+  aslSimSimdThreeSame aslSimSimdTwoMisc
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
 
@@ -1414,4 +1426,170 @@ Proof
     irule asl_complete_word_of_load_store_progress_rejection >>
     metis_tac[asl_load_store_mops_rejects]
   ]
+QED
+
+Triviality asl_complete_word_of_fpsimd_rejection:
+  ((27 >< 25) w : word3) = 7w ∧
+  (∀pc a res z. arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
+     asl_decode_progress res ⇒ (res,z) ∉ DecodeA64_DataProcFPSIMD pc w a) ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_no_value >>
+  rpt gen_tac >> strip_tac >> CCONTR_TAC >> fs[] >>
+  `arm64_asl_config asl` by fs[arm64_asl_full_def] >>
+  drule_all_then strip_assume_tac decode_execute_progress >>
+  imp_res_tac asl_dispatch_fpsimd >>
+  metis_tac[branch_decode_progress_def, asl_decode_progress_def]
+QED
+
+fun complete_fpsimd_rejection reject (asms,g) =
+  let
+    val known = List.filter (can (wordsSyntax.dest_word_and o lhs)) asms
+    val family = word_implies known ``((27 >< 25) (w:word32) : word3) = 7w``
+  in
+    (assume_tac family >> irule asl_complete_word_of_fpsimd_rejection >>
+     metis_tac[reject]) (asms,g)
+  end
+
+Theorem asl_complete_fpsimd_three_same:
+  w && 0x8f200400w = 0x0e200400w ∧ w && 0x50000000w ≠ 0x10000000w ∧
+  ¬asl_fpsimd_three_same_fp_pending w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `three_same_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 22)) (w2w (w >>> 11))`
+  >- metis_tac (decode_fpsimd_three_same :: asl_complete_word_of_sim ::
+                full_simulations asl_sim_simd_three_same) >>
+  complete_fpsimd_rejection asl_fpsimd_three_same_rejects
+QED
+
+Theorem asl_complete_fpsimd_fhm:
+  w && 0xbfe0fc00w ∈ {0x0e20ec00w; 0x2e20cc00w; 0x0ea0ec00w; 0x2ea0cc00w} ⇒
+  asl_complete_word w
+Proof
+  strip_tac >> irule asl_complete_fpsimd_three_same >>
+  pop_assum mp_tac >>
+  simp_tac bool_ss [asl_fpsimd_three_same_fp_pending_def,
+    pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >>
+  blastLib.BBLAST_TAC
+QED
+
+Theorem asl_complete_fpsimd_three_different:
+  w && 0x8f200c00w = 0x0e200000w ∧ w && 0x50000000w ≠ 0x10000000w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `three_different_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 22)) (w2w (w >>> 11))`
+  >- metis_tac (decode_fpsimd_three_different :: asl_complete_word_of_sim ::
+                full_simulations asl_sim_simd_three_different) >>
+  complete_fpsimd_rejection asl_fpsimd_three_different_rejects
+QED
+
+Theorem asl_complete_fpsimd_two_misc:
+  w && 0x8f3e0c00w = 0x0e200800w ∧ w && 0x50000000w ≠ 0x10000000w ∧
+  ¬asl_fpsimd_two_misc_fp_pending w ∧
+  ¬asl_fpsimd_bf16_pending w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `two_misc_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 22)) (w2w (w >>> 12))`
+  >- metis_tac (decode_fpsimd_two_misc :: asl_complete_word_of_sim ::
+                full_simulations asl_sim_simd_two_misc) >>
+  complete_fpsimd_rejection asl_fpsimd_two_misc_rejects
+QED
+
+Theorem asl_complete_fpsimd_across:
+  w && 0x8f3e0c00w = 0x0e300800w ∧ w && 0x50000000w ≠ 0x10000000w ∧
+  ¬asl_fpsimd_reduce_fp_pending w ∧
+  ¬asl_fpsimd_fp16_pending w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `across_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 22)) (w2w (w >>> 12))`
+  >- metis_tac (decode_fpsimd_across :: asl_complete_word_of_sim ::
+                full_simulations asl_sim_simd_across) >>
+  complete_fpsimd_rejection asl_fpsimd_across_rejects
+QED
+
+Theorem asl_complete_fpsimd_fp16_misc:
+  w && 0x8f3e0c00w = 0x0e380800w ∧ w && 0x50000000w ≠ 0x10000000w ∧
+  ¬asl_fpsimd_fp16_pending w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  complete_fpsimd_rejection asl_fpsimd_fp16_misc_rejects
+QED
+
+Theorem asl_complete_fpsimd_aes:
+  w && 0xfffffc00w = aes_base op ⇒ asl_complete_word w
+Proof
+  metis_tac (decode_fpsimd_aes :: asl_complete_word_of_sim :: full_simulations asl_sim_aes)
+QED
+
+Theorem asl_complete_fpsimd_sha_two:
+  w && 0xfffe0c00w = 0x5e280800w ∧ (w2w (w >>> 12) : word5) <+ 3w ⇒
+  asl_complete_word w
+Proof
+  metis_tac (decode_fpsimd_sha_two :: asl_complete_word_of_sim :: full_simulations asl_sim_sha_two)
+QED
+
+Theorem asl_complete_fpsimd_crypto:
+  w && 0x8f200c00w = 0x0e200800w ∧ w && 0x50000000w ≠ 0x10000000w ∧
+  w && 0x001e0000w ≠ 0w ∧ w && 0x001e0000w ≠ 0x00100000w ∧
+  w && 0x001e0000w ≠ 0x00180000w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `w && 0xfffffc00w ∈
+    {0x4e284800w; 0x4e285800w; 0x4e286800w; 0x4e287800w;
+     0x5e280800w; 0x5e281800w; 0x5e282800w}`
+  >- (pop_assum mp_tac >> simp_tac bool_ss [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >> strip_tac >|
+      [metis_tac[asl_complete_fpsimd_aes, aes_base_def],
+       metis_tac[asl_complete_fpsimd_aes, aes_base_def],
+       metis_tac[asl_complete_fpsimd_aes, aes_base_def],
+       metis_tac[asl_complete_fpsimd_aes, aes_base_def],
+       irule asl_complete_fpsimd_sha_two >> pop_assum mp_tac >> blastLib.BBLAST_TAC,
+       irule asl_complete_fpsimd_sha_two >> pop_assum mp_tac >> blastLib.BBLAST_TAC,
+       irule asl_complete_fpsimd_sha_two >> pop_assum mp_tac >> blastLib.BBLAST_TAC]) >>
+  complete_fpsimd_rejection asl_fpsimd_crypto_rejects
+QED
+
+Triviality fpsimd_b21_groups:
+  ((27 >< 25) (w:word32) : word3) = 7w ∧ ¬word_bit 31 w ∧ ¬word_bit 24 w ∧
+  word_bit 21 w ∧ ¬(word_bit 28 w ∧ ¬word_bit 30 w) ⇒
+  w && 0x50000000w ≠ 0x10000000w ∧
+  (w && 0x8f200400w = 0x0e200400w ∨
+   w && 0x8f200c00w = 0x0e200000w ∨
+   w && 0x8f3e0c00w = 0x0e200800w ∨
+   w && 0x8f3e0c00w = 0x0e300800w ∨
+   w && 0x8f3e0c00w = 0x0e380800w ∨
+   w && 0x8f200c00w = 0x0e200800w ∧
+     w && 0x001e0000w ≠ 0w ∧ w && 0x001e0000w ≠ 0x00100000w ∧
+     w && 0x001e0000w ≠ 0x00180000w)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+Definition asl_fpsimd_b21_pending_def:
+  asl_fpsimd_b21_pending w ⇔
+    asl_fpsimd_three_same_fp_pending w ∨ asl_fpsimd_two_misc_fp_pending w ∨
+    asl_fpsimd_reduce_fp_pending w ∨ asl_fpsimd_fp16_pending w ∨ asl_fpsimd_bf16_pending w
+End
+
+Theorem asl_complete_fpsimd_b21:
+  ∀w. ((27 >< 25) w : word3) = 7w ∧ ¬word_bit 31 w ∧ ¬word_bit 24 w ∧
+      word_bit 21 w ∧ ¬(word_bit 28 w ∧ ¬word_bit 30 w) ∧
+      ¬asl_fpsimd_b21_pending w ⇒
+      asl_complete_word w
+Proof
+  gen_tac >> strip_tac >>
+  qpat_x_assum `¬asl_fpsimd_b21_pending w` mp_tac >>
+  simp_tac bool_ss [asl_fpsimd_b21_pending_def, DE_MORGAN_THM] >>
+  strip_tac >>
+  drule_all_then strip_assume_tac fpsimd_b21_groups >|
+  [metis_tac[asl_complete_fpsimd_three_same],
+   metis_tac[asl_complete_fpsimd_three_different],
+   metis_tac[asl_complete_fpsimd_two_misc],
+   metis_tac[asl_complete_fpsimd_across],
+   metis_tac[asl_complete_fpsimd_fp16_misc],
+   metis_tac[asl_complete_fpsimd_crypto]]
 QED

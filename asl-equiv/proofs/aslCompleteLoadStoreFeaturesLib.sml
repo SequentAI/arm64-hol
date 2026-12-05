@@ -1,7 +1,7 @@
 structure aslCompleteLoadStoreFeaturesLib =
 struct
 
-open HolKernel boolLib bossLib aslCompleteLoadStoreFeaturesTheory
+open HolKernel boolLib bossLib aslCompleteCommonTheory
 
 val result_set = snd o pred_setSyntax.dest_in o dest_neg
 
