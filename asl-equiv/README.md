@@ -134,6 +134,8 @@ that `decode armv9_4` accepts. `asl_complete_outside_pending` also covers
 all words outside `asl_pending`, the bit mask formed from the DataProcReg,
 BranchExcSys, LoadStore and FPSIMD pending predicates. DataProcImm and
 the five unallocated groups contribute no pending words.
+`asl_pending_unmodeled` proves that every pending word is rejected by
+`decode armv9_4`.
 
 The mask includes families whose behavior remains outside the model.
 Some inherited branch and system masks also include subencodings that

@@ -1727,3 +1727,218 @@ Proof
      metis_tac[asl_pending_def, asl_complete_load_store],
      metis_tac[asl_pending_def, asl_complete_fpsimd]]
 QED
+
+val encoding_types = [``:bit_op``, ``:cssc_unary``, ``:mem_immediate``, ``:index_mode``,
+                      ``:aes_op``, ``:simd_transfer``]
+
+fun split_encoding_fields (asms,g) =
+  let val field = List.find (fn v => mem (type_of v) encoding_types) (free_vars g) |> valOf
+  in Cases_on `^field` (asms,g) end
+  handle Option => NO_TAC (asms,g)
+
+fun select_encoded_pending selector (asms,g) =
+  case total (find_term (can (match_term selector))) g of
+    SOME test => simp_tac bool_ss [QCONV blastLib.BBLAST_CONV test] (asms,g)
+  | NONE => ALL_TAC (asms,g)
+
+fun encoding_bits tm =
+  if wordsSyntax.is_word_literal tm then
+    (0wxffffffff, Word.fromInt (wordsSyntax.uint_of_word tm))
+  else if wordsSyntax.is_word_or tm then
+    let
+      val (l,r) = wordsSyntax.dest_word_or tm
+      val (ml,vl) = encoding_bits l
+      val (mr,vr) = encoding_bits r
+      val value = Word.orb (vl,vr)
+    in (Word.orb (value, Word.andb (ml,mr)),value) end
+  else if wordsSyntax.is_word_lsl tm then
+    let val (w,n) = wordsSyntax.dest_word_lsl tm
+        val shift = Word.fromInt (numSyntax.int_of_term n)
+        val (m,v) = encoding_bits w
+    in (Word.andb (0wxffffffff,Word.orb (Word.<< (m,shift), Word.- (Word.<< (0w1,shift),0w1))),
+        Word.andb (0wxffffffff,Word.<< (v,shift))) end
+  else if wordsSyntax.is_w2w tm then
+    let val width = Word.fromInt (fcpSyntax.dest_int_numeric_type (wordsSyntax.dim_of (rand tm)))
+        val high = Word.- (0wx100000000, Word.<< (0w1,width))
+    in (high,0w0) end
+  else if is_cond tm then
+    let val (_,y,n) = dest_cond tm
+        val (my,vy) = encoding_bits y
+        val (mn,vn) = encoding_bits n
+        val common = Word.andb (Word.andb (my,mn), Word.notb (Word.xorb (vy,vn)))
+    in (common,Word.andb (common,vy)) end
+  else (0w0,0w0)
+
+fun prove_masked_exclusion def =
+  let
+    val predicate = rator (lhs (concl (SPEC_ALL def)))
+    val excluded = mk_neg (mk_comb (predicate, ``w:word32``))
+    val expanded = SIMP_CONV bool_ss
+      [def, pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] excluded
+  in fn (asms,g) =>
+    let
+      val arg = rand (dest_neg g)
+      val (mask,bits) = encoding_bits arg
+      fun literal x = wordsSyntax.mk_n2w (numSyntax.term_of_int (Word.toInt x), ``:32``)
+      val fixed = ``(w:word32) && ^(literal mask) = ^(literal bits)``
+      val fact = word_implies [fixed] (rhs (concl expanded))
+      val proof = DISCH fixed (EQ_MP (SYM expanded) fact)
+      val inst = [``w:word32`` |-> arg]
+    in ACCEPT_TAC (MP (INST inst proof) (word_implies [] (subst inst fixed))) (asms,g) end
+  end
+
+fun numeral_word_comparison tm =
+  let
+    val equality = is_eq tm
+    val (left,right) = if equality then dest_eq tm else numSyntax.dest_less tm
+    val word = wordsSyntax.dest_w2n left
+    val literal = wordsSyntax.mk_n2w (right, wordsSyntax.dim_of word)
+    val value = EVAL (wordsSyntax.mk_w2n literal)
+    val rewrite = if equality then wordsTheory.w2n_11 else GSYM wordsTheory.WORD_LO
+  in
+    if numSyntax.is_numeral right andalso aconv (rhs (concl value)) right
+    then (RAND_CONV (K (SYM value)) THENC REWR_CONV (SPEC_ALL rewrite)) tm
+    else raise UNCHANGED
+  end handle HOL_ERR _ => raise UNCHANGED
+
+val word_numeral_guards = CONV_TAC (QCONV (DEPTH_CONV numeral_word_comparison))
+
+Triviality three_same_opcode_range:
+  three_same_ok scalar q u size opc ⇒ ¬(word_bit 4 opc ∧ word_bit 3 opc)
+Proof
+  simp_tac bool_ss [three_same_ok_def, LET_THM, listTheory.MEM] >>
+  word_numeral_guards >>
+  blastLib.BBLAST_TAC
+QED
+
+Triviality three_same_pending_opcode:
+  asl_fpsimd_three_same_fp_pending w ⇒ word_bit 15 w ∧ word_bit 14 w
+Proof
+  simp_tac bool_ss
+    [asl_fpsimd_three_same_fp_pending_def, pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >>
+  blastLib.BBLAST_TAC
+QED
+
+val reject_fp_opcode =
+  DISCH_THEN (mp_tac o MATCH_MP three_same_pending_opcode) >>
+  drule_then mp_tac three_same_opcode_range >>
+  blastLib.BBLAST_TAC
+
+Triviality scalar_pending_selector:
+  asl_fpsimd_scalar_pending w ⇒ word_bit 28 w ∧ ¬word_bit 30 w
+Proof
+  simp_tac bool_ss
+    [asl_fpsimd_scalar_pending_def, pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >>
+  blastLib.BBLAST_TAC
+QED
+
+Triviality scalar_encoding_requires_q:
+  (three_same_ok T F u size opc ⇔ F) ∧
+  (two_misc_ok T F u size opc ⇔ F) ∧
+  (across_ok T F u size opc ⇔ F) ∧
+  (three_different_ok T F u size opc ⇔ F) ∧
+  (by_element_ok T F u size elem_opc ⇔ F) ∧
+  (simd_shift_imm_ok T F u immh opc ⇔ F) ∧
+  (three_extension_ok T F u size opc ⇔ F) ∧
+  (simd_copy_ok T F u imm5 imm4 ⇔ F)
+Proof
+  simp[three_same_ok_def, two_misc_ok_def, across_ok_def, three_different_ok_def,
+       by_element_ok_def, simd_shift_imm_ok_def, three_extension_ok_def, simd_copy_ok_def,
+       LET_THM]
+QED
+
+val reject_scalar_selector =
+  DISCH_THEN (mp_tac o MATCH_MP scalar_pending_selector) >>
+  CONV_TAC (LAND_CONV (QCONV blastLib.BBLAST_CONV)) >>
+  strip_tac >>
+  fs[scalar_encoding_requires_q] >>
+  NO_TAC
+
+val encoded_word_blast =
+  CONV_TAC (blastLib.BBLAST_CONV_WITH_PROFILES
+    (blastLib.WORD_SIMP_CONV_WITH_CANCEL simpLib.empty_ssfrag) I)
+
+Triviality disj_as_reverse_imp:
+  p ∨ q ⇔ (¬q ⇒ p)
+Proof
+  Cases_on `q` >> simp[]
+QED
+
+fun expose_pending_conjunction (goal as (_,g)) =
+  let val (l,r) = dest_disj g in
+    if is_conj l then CONV_TAC (REWR_CONV (SPEC_ALL disj_as_reverse_imp)) goal
+    else if is_conj r then CONV_TAC (REWR_CONV (SPEC_ALL disj_as_imp)) goal
+    else NO_TAC goal
+  end
+
+fun reject_encoded_component def =
+  let
+    val predicate = rator (lhs (concl (SPEC_ALL def)))
+    val masked_exclusion = prove_masked_exclusion def
+    val selector_exclusion =
+      if same_const predicate ``asl_fpsimd_three_same_fp_pending`` then reject_fp_opcode
+      else if same_const predicate ``asl_fpsimd_scalar_pending`` then reject_scalar_selector
+      else NO_TAC
+    val unfold = simp_tac bool_ss
+      [def, pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY, DE_MORGAN_THM]
+  in
+    (predicate, selector_exclusion ORELSE masked_exclusion ORELSE
+      (unfold >> rpt (DISCH_TAC ORELSE CONJ_TAC ORELSE expose_pending_conjunction)))
+  end
+
+val encoded_pending_proofs = map reject_encoded_component
+  [asl_dataproc_reg_pending_def, asl_branch_exc_sys_pending_def,
+   asl_load_store_pair_pending_def, asl_load_store_single_pending_def,
+   asl_load_store_exclusive_pending_def, asl_load_store_atomic_pending_def,
+   asl_load_store_ordered_pending_def, asl_load_store_mops_pending_def,
+   asl_fpsimd_three_same_fp_pending_def, asl_fpsimd_two_misc_fp_pending_def,
+   asl_fpsimd_reduce_fp_pending_def, asl_fpsimd_fp16_pending_def, asl_fpsimd_bf16_pending_def,
+   asl_fpsimd_scalar_pending_def, asl_fpsimd_three_extra_pending_def,
+   asl_fpsimd_element_fp_pending_def, asl_fpsimd_immediate_fp_pending_def]
+
+fun reject_encoded_pending (asms,g) =
+  let val predicate = rator (dest_neg g)
+      val (_,proof) = List.find (same_const predicate o fst) encoded_pending_proofs |> valOf
+  in proof (asms,g) end
+
+val reject_pending_mask =
+  rpt (pop_assum mp_tac) >>
+  simp_tac bool_ss
+    [pair_ok_def, writeback_ok_def, writes_back_def, three_same_ok_def,
+     two_misc_ok_def, across_ok_def, by_element_ok_def, simd_shift_imm_ok_def,
+     three_different_ok_def, three_extension_ok_def, simd_copy_ok_def, LET_THM, listTheory.MEM] >>
+  word_numeral_guards >>
+  encoded_word_blast
+
+Triviality encoded_outside_pending:
+  encode i = SOME w ⇒ ¬asl_pending w
+Proof
+  Cases_on `i` >>
+  rpt split_encoding_fields >>
+  simp_tac bool_ss
+    ([encode_def, single_encoding_def, pair_mode_bits_def, optionTheory.SOME_11,
+      optionTheory.NOT_SOME_NONE, optionTheory.NOT_NONE_SOME, COND_EXPAND,
+      simd_transfer_base_def, bit_op_base_def, cssc_unary_base_def, aes_base_def,
+      arm64IsaTheory.index_mode_distinct, arm64IsaTheory.index_mode_case_def]) >>
+  rw[] >>
+  simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)
+    [asl_pending_def, reg_fields_def, insert_field_def, flag_field_def,
+                    mem_base_def, pair_encoding_def] >>
+  select_encoded_pending ``((27 >< 25) (w:word32) : word3) = 5w`` >>
+  select_encoded_pending ``((28 >< 26) (w:word32) : word3) = 5w`` >>
+  select_encoded_pending ``word_bit 27 (w:word32)`` >>
+  select_encoded_pending ``word_bit 25 (w:word32)`` >>
+  select_encoded_pending ``((27 >< 25) (w:word32) : word3) = 7w`` >>
+  simp_tac bool_ss
+    [asl_load_store_pending_def, asl_fpsimd_pending_def, asl_fpsimd_b21_pending_def,
+     asl_fpsimd_rest_pending_def, DE_MORGAN_THM] >>
+  rpt conj_tac >>
+  (ALL_TAC >- (reject_encoded_pending >> (ALL_TAC >- reject_pending_mask)))
+QED
+
+Theorem asl_pending_unmodeled:
+  ∀w. asl_pending w ⇒ decode armv9_4 w = NONE
+Proof
+  gen_tac >> Cases_on `decode armv9_4 w` >>
+  metis_tac[encode_of_decode, encoded_outside_pending]
+QED
