@@ -20,12 +20,23 @@ Ancestors
   aslCompleteFpsimdThreeSameNonVacuity3 aslCompleteFpsimdTwoMiscNonVacuity1
   aslCompleteFpsimdTwoMiscNonVacuity2 aslCompleteFpsimdTwoMiscNonVacuity3
   aslCompleteFpsimdTwoMiscNonVacuity4
+  aslCompleteFpsimdHighCrypto aslCompleteFpsimdLowTransfer aslCompleteFpsimdScalar
+  aslCompleteFpsimdCopy aslCompleteFpsimdElement aslCompleteFpsimdImmediate
+  aslCompleteFpsimdScalarPending aslCompleteFpsimdRestPending aslSimSimdByElement
+  aslCompleteFpsimdScalarArithmeticNonVacuity aslCompleteFpsimdScalarCompareNonVacuity
+  aslCompleteFpsimdScalarIntegerNonVacuity aslCompleteFpsimdScalarTransferNonVacuity
+  aslCompleteFpsimdScalarUnaryNonVacuity
+  aslCompleteFpsimdExtraNonVacuity1 aslCompleteFpsimdExtraNonVacuity2 aslCompleteFpsimdExtraNonVacuity3
+  aslCompleteFpsimdElementNonVacuity1 aslCompleteFpsimdElementNonVacuity2
+  aslCompleteFpsimdFixedNonVacuity aslCompleteFpsimdImmediateNonVacuity
   aslSimCryptoAes aslSimCryptoSha aslSimSimdAcross aslSimSimdThreeDifferent
   aslSimSimdThreeSame aslSimSimdTwoMisc
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
 
 open aslCompleteLib
+
+val decoded_sim_if = mk_decoded_sim_if ()
 
 Definition asl_complete_word_def:
   asl_complete_word (w:word32) ⇔
@@ -196,13 +207,6 @@ val dispatch_simps = [asl_decode_clause, sail2_concurrency_interfaceTheory.bind_
   sail2_state_monadTheory.throwS_def]
 
 val classify_at_most = classify_with word_facts
-
-Triviality decoded_sim_if:
-  (∃j. (if ok then SOME i else NONE) = SOME j ∧ asl_sim_full j) ⇔
-  ok ∧ asl_sim_full i
-Proof
-  Cases_on `ok` >> simp[]
-QED
 
 Triviality encoding_if:
   ((if invalid then NONE else SOME v) = SOME w) ⇔ ¬invalid ∧ v = w
@@ -1175,10 +1179,10 @@ Proof
   metis_tac[branch_exc_sys_dispatch, branch_decode_progress_def]
 QED
 
-Triviality asl_complete_word_of_load_store_progress_rejection:
-  word_bit 27 w ∧ ¬word_bit 25 w ∧
-  (∀pc asl res z. arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
-     branch_decode_progress w res z ⇒ (res,z) ∉ DecodeA64_LoadStore pc w asl) ⇒
+Triviality asl_complete_word_of_group_rejection:
+  (∀pc. DecodeA64 pc w = decoder pc w) ∧
+  (∀pc a res z. arm64_asl_full a ∧ SEE_ref.read_from a.regstate = -1 ∧
+     branch_decode_progress w res z ⇒ (res,z) ∉ decoder pc w a) ⇒
   asl_complete_word w
 Proof
   strip_tac >>
@@ -1186,8 +1190,19 @@ Proof
   rpt gen_tac >> strip_tac >> CCONTR_TAC >> fs[] >>
   `arm64_asl_config asl` by fs[arm64_asl_full_def] >>
   drule_all_then strip_assume_tac decode_execute_progress >>
-  imp_res_tac asl_dispatch_load_store >>
   metis_tac[branch_decode_progress_def]
+QED
+
+Triviality asl_complete_word_of_load_store_progress_rejection:
+  word_bit 27 w ∧ ¬word_bit 25 w ∧
+  (∀pc asl res z. arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
+     branch_decode_progress w res z ⇒ (res,z) ∉ DecodeA64_LoadStore pc w asl) ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_group_rejection >>
+  qexists_tac `DecodeA64_LoadStore` >>
+  metis_tac[asl_dispatch_load_store]
 QED
 
 Triviality asl_complete_word_of_load_store_rejection:
@@ -1435,12 +1450,9 @@ Triviality asl_complete_word_of_fpsimd_rejection:
   asl_complete_word w
 Proof
   strip_tac >>
-  irule asl_complete_word_of_no_value >>
-  rpt gen_tac >> strip_tac >> CCONTR_TAC >> fs[] >>
-  `arm64_asl_config asl` by fs[arm64_asl_full_def] >>
-  drule_all_then strip_assume_tac decode_execute_progress >>
-  imp_res_tac asl_dispatch_fpsimd >>
-  metis_tac[branch_decode_progress_def, asl_decode_progress_def]
+  irule asl_complete_word_of_group_rejection >>
+  qexists_tac `DecodeA64_DataProcFPSIMD` >>
+  metis_tac[asl_dispatch_fpsimd, branch_decode_progress_def, asl_decode_progress_def]
 QED
 
 fun complete_fpsimd_rejection reject (asms,g) =
@@ -1592,4 +1604,126 @@ Proof
    metis_tac[asl_complete_fpsimd_across],
    metis_tac[asl_complete_fpsimd_fp16_misc],
    metis_tac[asl_complete_fpsimd_crypto]]
+QED
+
+Definition asl_fpsimd_rest_pending_def:
+  asl_fpsimd_rest_pending w ⇔
+    asl_fpsimd_scalar_pending w ∨ asl_fpsimd_three_extra_pending w ∨
+    asl_fpsimd_element_fp_pending w ∨ asl_fpsimd_immediate_fp_pending w
+End
+
+Triviality fpsimd_rest_groups:
+  ((27 >< 25) (w:word32) : word3) = 7w ∧
+  ¬(¬word_bit 31 w ∧ ¬word_bit 24 w ∧ word_bit 21 w ∧
+    ¬(word_bit 28 w ∧ ¬word_bit 30 w)) ⇒
+  w && 0x50000000w = 0x10000000w ∨
+    w && 0x50000000w ≠ 0x10000000w ∧
+    (w && 0x80000000w = 0x80000000w ∨
+     w && 0x8f200400w = 0x0e000000w ∨ w && 0x8f200400w = 0x0e000400w ∨
+     w && 0x8f000400w = 0x0f000000w ∨ w && 0x8f000400w = 0x0f000400w)
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+fun complete_fpsimd_with_sim rejection =
+  Cases_on `∃i. decode armv9_4 w = SOME i ∧ asl_sim_full i` >-
+    metis_tac[asl_complete_word_of_sim] >>
+  irule asl_complete_word_of_fpsimd_rejection >>
+  metis_tac[rejection]
+
+Triviality complete_fpsimd_element:
+  ((27 >< 25) w : word3) = 7w ∧ w && 0x8f000400w = 0x0f000000w ∧
+  w && 0x50000000w ≠ 0x10000000w ∧ ¬asl_fpsimd_element_fp_pending w ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `by_element_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 22)) (w2w (w >>> 12))`
+  >- metis_tac[decode_fpsimd_element, asl_sim_simd_by_element, asl_complete_word_of_sim] >>
+  irule asl_complete_word_of_fpsimd_rejection >>
+  metis_tac[asl_fpsimd_element_rejects]
+QED
+
+Triviality complete_fpsimd_immediate:
+  ((27 >< 25) w : word3) = 7w ∧ w && 0x8f000400w = 0x0f000400w ∧
+  w && 0x50000000w ≠ 0x10000000w ∧ ¬asl_fpsimd_immediate_fp_pending w ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  Cases_on `w && 0x9ff80c00w = 0x0f000400w ∧
+    ¬(word_bit 29 w ∧ w && 0xf000w = 0xf000w ∧ ¬word_bit 30 w)`
+  >- metis_tac[decode_fpsimd_modified_immediate, asl_complete_word_of_sim] >>
+  Cases_on `¬word_bit 23 w ∧
+    simd_shift_imm_ok (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
+      (w2w (w >>> 19)) (w2w (w >>> 11))`
+  >- (`w && 0x9ff80c00w ≠ 0x0f000400w` by
+       (fs[simd_shift_imm_ok_def, LET_THM] >>
+        qpat_x_assum `(w2w (w >>> 19):word4) ≠ 0w` mp_tac >> blastLib.BBLAST_TAC) >>
+      metis_tac[decode_fpsimd_shift_immediate, asl_complete_word_of_sim]) >>
+  irule asl_complete_word_of_group_rejection >>
+  qexists_tac `DecodeA64_DataProcFPSIMD` >>
+  metis_tac[asl_dispatch_fpsimd, asl_fpsimd_immediate_rejects]
+QED
+
+Theorem asl_complete_fpsimd_rest:
+  ∀w. ((27 >< 25) w : word3) = 7w ∧
+      ¬(¬word_bit 31 w ∧ ¬word_bit 24 w ∧ word_bit 21 w ∧
+        ¬(word_bit 28 w ∧ ¬word_bit 30 w)) ∧
+      ¬asl_fpsimd_rest_pending w ⇒ asl_complete_word w
+Proof
+  gen_tac >> strip_tac >>
+  qpat_x_assum `¬asl_fpsimd_rest_pending w` mp_tac >>
+  simp_tac bool_ss [asl_fpsimd_rest_pending_def, DE_MORGAN_THM] >>
+  strip_tac >>
+  drule_all_then strip_assume_tac fpsimd_rest_groups >|
+    [complete_fpsimd_with_sim asl_fpsimd_scalar_rejects,
+     complete_fpsimd_with_sim asl_fpsimd_high_crypto_rejects,
+     complete_fpsimd_with_sim asl_fpsimd_low_transfer_rejects,
+     complete_fpsimd_with_sim asl_fpsimd_copy_rejects,
+     metis_tac[complete_fpsimd_element],
+     metis_tac[complete_fpsimd_immediate]]
+QED
+
+Definition asl_fpsimd_pending_def:
+  asl_fpsimd_pending w ⇔ asl_fpsimd_b21_pending w ∨ asl_fpsimd_rest_pending w
+End
+
+Theorem asl_complete_fpsimd:
+  ∀w. ((27 >< 25) w : word3) = 7w ∧ ¬asl_fpsimd_pending w ⇒ asl_complete_word w
+Proof
+  simp_tac bool_ss [asl_fpsimd_pending_def, DE_MORGAN_THM] >>
+  rpt strip_tac >>
+  Cases_on `¬word_bit 31 w ∧ ¬word_bit 24 w ∧ word_bit 21 w ∧
+    ¬(word_bit 28 w ∧ ¬word_bit 30 w)` >>
+  metis_tac[asl_complete_fpsimd_b21, asl_complete_fpsimd_rest]
+QED
+
+Definition asl_pending_def:
+  asl_pending (w:word32) ⇔
+    ((27 >< 25) w : word3) = 5w ∧ asl_dataproc_reg_pending w ∨
+    ((28 >< 26) w : word3) = 5w ∧ asl_branch_exc_sys_pending w ∨
+    word_bit 27 w ∧ ¬word_bit 25 w ∧ asl_load_store_pending w ∨
+    ((27 >< 25) w : word3) = 7w ∧ asl_fpsimd_pending w
+End
+
+Triviality decode_a64_groups:
+  ((28 >< 25) (w:word32) : word4) ∈ {0w; 1w; 2w; 3w} ∨
+  ((28 >< 26) w : word3) = 4w ∨ ((28 >< 26) w : word3) = 5w ∨
+  ((27 >< 25) w : word3) = 5w ∨ word_bit 27 w ∧ ¬word_bit 25 w ∨
+  ((27 >< 25) w : word3) = 7w
+Proof
+  simp_tac bool_ss [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >>
+  blastLib.BBLAST_TAC
+QED
+
+Theorem asl_complete_outside_pending:
+  ∀w. ¬asl_pending w ⇒ asl_complete_word w
+Proof
+  gen_tac >> DISCH_TAC >>
+  strip_assume_tac (Q.INST [`w` |-> `w`] decode_a64_groups) >|
+    [metis_tac[asl_complete_top_unallocated], metis_tac[asl_complete_dataproc_imm],
+     metis_tac[asl_pending_def, asl_complete_branch_exc_sys],
+     metis_tac[asl_pending_def, asl_complete_dataproc_reg],
+     metis_tac[asl_pending_def, asl_complete_load_store],
+     metis_tac[asl_pending_def, asl_complete_fpsimd]]
 QED

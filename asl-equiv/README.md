@@ -9,27 +9,10 @@ check it by naming its theories:
 
 ```bash
 holbuild build aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
-holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{1..32}Theory arm64AslTheory aslLemmasTheory \
-  aslMemLemmasTheory aslStepTheory \
-  aslSimMem{,Literal,Imm{Scaled,Offset,Pre,Post,Unpriv},RegExt{2,3,6,7}}Theory \
-  aslSimMem{,Simd}Pair{Offset,Pre,Post,NonTemporal}Theory \
-  aslSimMemSimd{,Load}{Scaled,Offset,Pre,Post,RegExt{2,3,6,7}}Theory \
-  aslSimMemSimd{Literal,PairLoad{Offset,Pre,Post,NonTemporal}}Theory \
-  aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
-  aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
-  aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,TwoMisc,TwoMiscEstimate,Vec}Theory \
-  aslSimSimdThreeSame{,Arith,Compare,Logic,Pair,Shift,Wrapping}Theory \
-  aslSimSimd{Dot,Rdm,ThreeExtension}Theory \
-  aslSimSimdByElement{,Wrapping,Long,High,Dot}Theory \
-  aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
-  aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
-  aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
-  aslCompleteCommonTheory \
-  aslCompleteFpsimd{Across,Crypto,Decode,Fp16Misc,Isa,Pending,ThreeDifferent,ThreeSame,TwoMisc,Witness}Theory \
-  aslCompleteFpsimd{Across,Bf16}NonVacuityTheory \
-  aslCompleteFpsimd{Fp16NonVacuity{1,2,3,4},ThreeSameNonVacuity{1,2,3},TwoMiscNonVacuity{1,2,3,4}}Theory \
-  aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
+proof_scripts=(asl-equiv/proofs/*Script.sml)
+proof_theories=("${proof_scripts[@]##*/}")
+holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{1..32}Theory \
+  "${proof_theories[@]/%Script.sml/Theory}"
 ```
 
 - `model/` is the generated specification: the A64 instruction set without
@@ -147,8 +130,15 @@ constructor under `arm64_asl_full`. On a successful model step,
 `asl_step_full` and `asl_step_cv_full` give the corresponding successful
 ASL step and preserve the state relation and full profile.
 `asl_complete_word_decoded` proves word completeness for every encoding
-that `decode armv9_4` accepts. The reverse proofs below determine which
-other encodings the specification can execute.
+that `decode armv9_4` accepts. `asl_complete_outside_pending` also covers
+all words outside `asl_pending`, the bit mask formed from the DataProcReg,
+BranchExcSys, LoadStore and FPSIMD pending predicates. DataProcImm and
+the five unallocated groups contribute no pending words.
+
+The mask includes families whose behavior remains outside the model.
+Some inherited branch and system masks also include subencodings that
+cannot complete at EL0. The MOPS witnesses have the explicit
+arbitrary-value hypotheses described below.
 
 ## Branches, exceptions and system instructions
 
@@ -269,6 +259,27 @@ on a list or a number (`foreachM`, `repeat`, …) and could be proved to
 terminate; the others are loops that need not terminate (`whileM`,
 `untilM`, …). No theorem in `model/` or `proofs/` depends on them; a proof
 that evaluates one discharges its conditions where it uses it.
+
+
+## Remaining floating point and AdvSIMD encodings
+
+`asl_complete_fpsimd_rest` proves reverse completeness for the other
+250 dispatch clauses, outside `asl_fpsimd_rest_pending`. The proof uses
+full-profile simulation for the three modeled scalar FMOV forms, crypto,
+and modeled vector transfers, integer by-element operations and shifts.
+The immediate decoder proof follows the second dispatch after
+`Error_See "asimdimm"`. In particular, FP16 immediate FMOV is reached
+after the vector fixed-point conversion decoder declines that word.
+
+The remaining pending masks select scalar FP, the FP16 and BF16
+three-register operations, complex FP, FP by-element operations, and
+FP immediate and fixed-point conversions. Their guards include the
+allocated type, vector size, element index and immediate ranges.
+The witness proofs check aligned EL0 fetch-to-`Value ()` execution
+under both choices for writing the upper vector bits.
+
+`asl_complete_fpsimd` combines the two FPSIMD slices and covers the
+whole group outside `asl_fpsimd_pending`.
 
 ## Licences
 
