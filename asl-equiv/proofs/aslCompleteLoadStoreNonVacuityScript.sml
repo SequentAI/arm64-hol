@@ -155,7 +155,8 @@ QED
 Theorem memory_witness_regs:
   (memory_witness w).regstate.int_reg "SEE" = -1 ∧
   (memory_witness w).regstate.bitvector_64_reg "R0" = 0w ∧
-  (memory_witness w).regstate.bitvector_64_reg "TCR_EL1" = 0x100010w
+  (memory_witness w).regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ∧
+  (memory_witness w).regstate.bitvector_64_reg "SCTLR_EL1" = 0w
 Proof
   simp[memory_witness_def, asl_witness_def, witness_x64_def, decode_witness_def,
        combinTheory.APPLY_UPDATE_THM]
@@ -166,7 +167,8 @@ Theorem aligned_memory_witness_step:
   (∀a s. arm64_asl_full a ∧ state_rel s a ∧
      a.regstate.int_reg "SEE" = -1 ∧ a.regstate.bitvector_64_reg "R0" = 0w ∧
      a.regstate.bitvector_64_reg "HCR_EL2" = 0w ∧
-     a.regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ⇒
+     a.regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ∧
+     a.regstate.bitvector_64_reg "SCTLR_EL1" = 0w ⇒
      IMAGE FST (DecodeA64_LoadStore (w2ui (PC_ref.read_from a.regstate)) w a) = {Value ()}) ⇒
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
