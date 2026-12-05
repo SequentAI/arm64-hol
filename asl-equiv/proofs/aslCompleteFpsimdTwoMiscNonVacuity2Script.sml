@@ -20,15 +20,15 @@ Proof
   strip_tac >> pop_assum SUBST_ALL_TAC >|
   [
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
-    eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
+    eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
