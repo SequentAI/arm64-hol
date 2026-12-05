@@ -1,6 +1,6 @@
 Theory aslCompleteLoadStoreNonVacuity
 Ancestors aslCompleteCommon aslCompleteLoadStoreDecode aslCompleteLoadStorePair aslStep
-          aslNonVacuity aslDecodeNonVacuity aslMemLemmas
+          aslCompleteLoadStoreSingle aslNonVacuity aslDecodeNonVacuity aslMemLemmas
 Libs aslEvalLib aslMemLib wordsLib
 
 Definition memory_witness_def:
@@ -56,9 +56,9 @@ QED
 
 Triviality memory_witness_step:
   word_bit 27 w ∧ ¬word_bit 25 w ∧
-  (Value (),z) ∈
-    DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
-      w (memory_witness w) ⇒
+  Value () ∈ IMAGE FST
+    (DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
+      w (memory_witness w)) ⇒
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
     access_ok functional_storage Execute 4 s s.pc ∧
@@ -66,15 +66,20 @@ Triviality memory_witness_step:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   strip_tac >>
+  `∃result. (Value (),result) ∈
+    DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
+      w (memory_witness w)` by
+    (qpat_x_assum `_ ∈ IMAGE FST _` mp_tac >>
+     simp[pred_setTheory.IN_IMAGE, pairTheory.EXISTS_PROD]) >>
   qexistsl_tac [`decode_witness w`, `memory_witness w`] >>
   `(decode_witness w).pc && 3w = 0w ∧
     access_ok functional_storage Execute 4 (decode_witness w) (decode_witness w).pc` by EVAL_TAC >>
   `fetch functional_storage (decode_witness w) = w` by
     (EVAL_TAC >> blastLib.BBLAST_TAC) >>
-  simp[memory_witness_config] >>
+  asm_simp_tac bool_ss [memory_witness_config] >>
   irule asl_execute_witness_step >>
   simp_tac bool_ss [memory_witness_config] >>
-  qexistsl_tac [`decode_witness w`, `z`] >>
+  qexistsl_tac [`decode_witness w`, `result`] >>
   asm_simp_tac bool_ss [memory_witness_config] >>
   irule asl_execute_of_decode_value >>
   metis_tac[asl_dispatch_load_store, memory_witness_config, arm64_asl_full_def]
@@ -177,10 +182,66 @@ Proof
   `Value () ∈ IMAGE FST
     (DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
        w (memory_witness w))` by asm_rewrite_tac[pred_setTheory.IN_SING] >>
-  qpat_x_assum `w ∈ _` kall_tac >>
-  qpat_x_assum `_ ∈ IMAGE FST _` mp_tac >>
-  simp[pred_setTheory.IN_IMAGE] >> strip_tac >>
-  PairCases_on `x` >> gvs[] >>
-  ONCE_REWRITE_TAC [wordsTheory.WORD_AND_COMM] >>
-  metis_tac[memory_witness_step]
+  conj_tac >- FIRST_ASSUM ACCEPT_TAC >>
+  irule memory_witness_step >> asm_rewrite_tac[]
+QED
+
+Triviality witness_single_overlap:
+  w ∈ {0xb8400400w; 0xb8400c00w; 0xb8000400w; 0xb8000c00w} ∧
+  arm64_asl_full a ∧ state_rel s a ∧
+  a.regstate.int_reg "SEE" = -1 ∧
+  a.regstate.bitvector_64_reg "R0" = 0w ∧
+  a.regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ⇒
+  IMAGE FST (DecodeA64_LoadStore (w2ui (PC_ref.read_from a.regstate)) w a) =
+    {Value ()}
+Proof
+  strip_tac >>
+  qpat_x_assum `w ∈ _` mp_tac >>
+  simp_tac (srw_ss()) [] >> strip_tac >> gvs[] >|
+  [
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    simp[],
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    simp[],
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    simp[],
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    memory_step >> memory_step >> memory_step >> memory_step >>
+    simp[]
+  ]
+QED
+
+Theorem asl_load_store_single_witnesses:
+  w ∈ {0xb8400400w; 0xb8400c00w; 0xb8000400w; 0xb8000c00w} ⇒
+  asl_load_store_single_pending w ∧
+  ∃s a t.
+    state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
+    access_ok functional_storage Execute 4 s s.pc ∧
+    fetch functional_storage s = w ∧
+    (Value (),t) ∈ arm64_asl_next a
+Proof
+  strip_tac >>
+  `word_bit 27 w ∧ ¬word_bit 25 w ∧ asl_load_store_single_pending w` by
+    (pop_assum mp_tac >> simp_tac (srw_ss()) [asl_load_store_single_pending_def] >>
+     strip_tac >> gvs[] >> EVAL_TAC) >>
+  `IMAGE FST
+    (DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
+       w (memory_witness w)) = {Value ()}` by
+    metis_tac[witness_single_overlap, memory_witness_config, memory_witness_regs] >>
+  `Value () ∈ IMAGE FST
+    (DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
+       w (memory_witness w))` by asm_rewrite_tac[pred_setTheory.IN_SING] >>
+  conj_tac >- FIRST_ASSUM ACCEPT_TAC >>
+  irule memory_witness_step >> asm_rewrite_tac[]
 QED
