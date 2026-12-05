@@ -21,6 +21,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,TwoMisc,TwoMiscEstimate,Vec}Theory \
   aslSimSimdThreeSame{,Arith,Compare,Logic,Pair,Shift,Wrapping}Theory \
   aslSimSimd{Dot,Rdm,ThreeExtension}Theory \
+  aslSimSimdByElement{,Wrapping,Long,High,Dot}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
@@ -129,6 +130,21 @@ covers either allowed upper-bit zeroing outcome. These instructions use
 the full Armv9.4-A profile. In `aslSim`, `asl_simd_ext_instr` connects
 them to `asl_step_simd_ext_full`, `asl_step_cv_simd_ext_full`, and
 `asl_complete_word_simd_ext`.
+
+`asl_sim_simd_by_element` covers the indexed-element forms of wrapping,
+widening and saturating multiply, rounding doubling multiply-accumulate,
+and signed, unsigned and mixed byte dot products. The base forms also
+hold under both profiles by `asl_sim_simd_by_element_base`. The proofs
+cover either upper-bit zeroing outcome and the sticky FPSR.QC updates
+of saturating forms.
+
+`asl_sim_all_full` proves forward simulation for every `arm64_instr`
+constructor under `arm64_asl_full`. On a successful model step,
+`asl_step_full` and `asl_step_cv_full` give the corresponding successful
+ASL step and preserve the state relation and full profile.
+`asl_complete_word_decoded` proves word completeness for every encoding
+that `decode armv9_4` accepts. The reverse proofs below determine which
+other encodings the specification can execute.
 
 ## Branches, exceptions and system instructions
 
