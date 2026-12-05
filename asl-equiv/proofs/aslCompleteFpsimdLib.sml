@@ -139,6 +139,39 @@ fun reject_with_exec (asms,g) =
     (PURE_ONCE_REWRITE_TAC [evaluated] >> close_undefined) (asms,g)
   end
 
+fun reject_with_msb top low =
+  let
+    val hi = numSyntax.term_of_int top
+    val lo = numSyntax.term_of_int low
+    val ty = fcpSyntax.mk_int_numeric_type (top - low + 1)
+    val extract = inst [alpha |-> ty] ``(^hi >< ^lo) (w:word32) : α word``
+    val index = intSyntax.term_of_int (Arbint.fromInt (top - low))
+    val test = ``word_bit ^hi (w:word32)``
+    val msb = Q.prove (
+      `(vec_of_bits [access_vec_dec ^extract ^index] : word1) =
+       if ^test then 1w else 0w`,
+      simp_tac bool_ss
+        [GSYM (EVAL (inst [alpha |-> ty]
+          ``(&dimindex(:α) - 1 : int)``)), aslLemmasTheory.vec_of_bits_msb,
+         wordsTheory.word_msb_def] >>
+      Cases_on `^test` >> asm_rewrite_tac [] >>
+      rpt (pop_assum mp_tac) >> blastLib.BBLAST_TAC)
+  in fn (asms,g) =>
+    let
+      val known = word_facts asms
+      val fields = (rewrite_guard THENC SIMP_CONV bool_ss [LET_THM] THENC
+        QCONV (settle_fields known)) (result_set g)
+      val {Thy,Name,...} = dest_thy_const (fst (strip_comb (rhs (concl fields))))
+      val bit = word_truth known test
+      val reduced = CONV_RULE (RAND_CONV
+        (RATOR_CONV (REWR_CONV (DB.fetch Thy (Name ^ "_def"))) THENC
+         SIMP_CONV bool_ss [LET_THM, msb, bit] THENC
+         aslEvalLib.EXEC)) fields
+    in
+      (PURE_ONCE_REWRITE_TAC [reduced] >> close_undefined) (asms,g)
+    end
+  end
+
 fun reject_pending pending_defs =
   let
     val expand = PURE_REWRITE_RULE
