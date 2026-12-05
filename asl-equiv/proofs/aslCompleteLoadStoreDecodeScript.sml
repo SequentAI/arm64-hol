@@ -20,16 +20,17 @@ Proof
 QED
 
 Theorem asl_decode_clause_nested:
-  SEE_ref.read_from a.regstate = -1 ∧ -1 < see ⇒
   bindS
     (and_boolM (returnS matches)
        (and_boolM (returnS extra)
           (bindS (read_regS SEE_ref) (λseen. returnS (seen < see)))))
     (λselected. if selected then bindS (write_regS SEE_ref see) body else rest) a =
-  if matches ∧ extra then body () (a with regstate := SEE_ref.write_to see a.regstate)
+  if matches ∧ extra ∧ SEE_ref.read_from a.regstate < see then
+    body () (a with regstate := SEE_ref.write_to see a.regstate)
   else rest a
 Proof
   Cases_on `matches` >> Cases_on `extra` >>
+  Cases_on `SEE_ref.read_from a.regstate < see` >>
   simp[sail2_monadic_combinatorsTheory.and_boolM_def,
        sail2_concurrency_interfaceTheory.bind_def,
        sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.read_regS_def,

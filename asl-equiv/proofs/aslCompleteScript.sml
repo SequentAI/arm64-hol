@@ -5,7 +5,7 @@ Ancestors
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
   aslCompleteCommon aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
   aslCompleteLoadStoreAtomic aslCompleteLoadStoreDecode aslCompleteLoadStoreExclusive
-  aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMulti
+  aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMulti aslCompleteLoadStoreOrdered
   aslCompleteLoadStorePair aslCompleteLoadStoreSingle aslCompleteLoadStoreUnallocated aslSimMem
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
@@ -1160,10 +1160,10 @@ Proof
   metis_tac[branch_exc_sys_dispatch, branch_decode_progress_def]
 QED
 
-Triviality asl_complete_word_of_load_store_rejection:
+Triviality asl_complete_word_of_load_store_progress_rejection:
   word_bit 27 w ∧ ¬word_bit 25 w ∧
   (∀pc asl res z. arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
-     asl_decode_progress res ⇒ (res,z) ∉ DecodeA64_LoadStore pc w asl) ⇒
+     branch_decode_progress w res z ⇒ (res,z) ∉ DecodeA64_LoadStore pc w asl) ⇒
   asl_complete_word w
 Proof
   strip_tac >>
@@ -1171,9 +1171,19 @@ Proof
   rpt gen_tac >> strip_tac >> CCONTR_TAC >> fs[] >>
   `arm64_asl_config asl` by fs[arm64_asl_full_def] >>
   drule_all_then strip_assume_tac decode_execute_progress >>
-  `asl_decode_progress r` by metis_tac[asl_decode_progress_def] >>
   imp_res_tac asl_dispatch_load_store >>
-  metis_tac[]
+  metis_tac[branch_decode_progress_def]
+QED
+
+Triviality asl_complete_word_of_load_store_rejection:
+  word_bit 27 w ∧ ¬word_bit 25 w ∧
+  (∀pc asl res z. arm64_asl_full asl ∧ SEE_ref.read_from asl.regstate = -1 ∧
+     asl_decode_progress res ⇒ (res,z) ∉ DecodeA64_LoadStore pc w asl) ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_load_store_progress_rejection >>
+  metis_tac[branch_decode_progress_def, asl_decode_progress_def]
 QED
 
 Theorem asl_complete_load_store_literal:
@@ -1342,4 +1352,32 @@ Proof
   `word_bit 27 w ∧ ¬word_bit 25 w` by
     (qpat_assum `w && 0xbe000000w = 0x8c000000w` mp_tac >> blastLib.BBLAST_TAC) >>
   metis_tac[asl_load_store_structure_reserved]
+QED
+
+Theorem asl_complete_load_store_ordered:
+  w && 0x3b000000w = 0x19000000w ∧ w && 0x3b200c00w ≠ 0x19000400w ∧
+  ¬asl_load_store_ordered_pending w ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_load_store_rejection >>
+  `word_bit 27 w ∧ ¬word_bit 25 w` by
+    (qpat_assum `w && 0x3b000000w = 0x19000000w` mp_tac >> blastLib.BBLAST_TAC) >>
+  metis_tac[asl_load_store_ordered_rejects]
+QED
+
+Triviality load_store_groups:
+  word_bit 27 (w:word32) ∧ ¬word_bit 25 w ⇒
+  ((29 >< 28) w : word2) = 2w ∨
+  w && 0x3b000000w = 0x18000000w ∨
+  w && 0xbf000000w = 0x0c000000w ∨ w && 0xbf000000w = 0x0d000000w ∨
+  w && 0xbe000000w = 0x8c000000w ∨ w && 0x3e000000w = 0x08000000w ∨
+  w && 0x3b000000w = 0x39000000w ∨
+  w && 0x3b200000w = 0x38000000w ∨
+  w && 0x3b200c00w = 0x38200800w ∨
+  (w && 0x3b200000w = 0x38200000w ∧ ((11 >< 10) w : word2) ≠ 2w) ∨
+  (w && 0x3b000000w = 0x19000000w ∧ w && 0x3b200c00w ≠ 0x19000400w) ∨
+  w && 0x3b200c00w = 0x19000400w
+Proof
+  blastLib.BBLAST_TAC
 QED

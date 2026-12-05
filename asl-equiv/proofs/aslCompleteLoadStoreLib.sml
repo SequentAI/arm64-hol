@@ -11,9 +11,9 @@ val unfold_load_store_tac =
 
 val surface_bind = GSYM (SIMP_RULE bool_ss [LET_THM, ETA_THM]
   sail2_concurrency_interfaceTheory.bind_def)
-val match_clause = PART_MATCH (lhs o snd o dest_imp)
-  (PURE_REWRITE_RULE [surface_bind] asl_decode_clause)
-val match_nested_clause = PART_MATCH (lhs o snd o dest_imp)
+val match_clause = PART_MATCH lhs
+  (PURE_REWRITE_RULE [surface_bind] asl_decode_clause_at_see)
+val match_nested_clause = PART_MATCH lhs
   (PURE_REWRITE_RULE [surface_bind] asl_decode_clause_nested)
 val unfold_nested_extra =
   RATOR_CONV (RATOR_CONV (RAND_CONV (RAND_CONV (RATOR_CONV (RAND_CONV
@@ -21,7 +21,7 @@ val unfold_nested_extra =
 val rewrite_guard = SIMP_CONV int_ss
   (sail2_operators_mwordsTheory.slice_def :: dispatch_slice_simps)
 val bind_head = ``sail2_concurrency_interface$bind``
-val read_see = ``SEE_ref.read_from a.regstate = (-1:int)``
+val read_see = ``SEE_ref.read_from a.regstate = (seen:int)``
 
 (* Walk the right spine without simplifying the instruction bodies.
    Keep the surviving guards in their original decoder order. *)
@@ -46,12 +46,10 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
             handle HOL_ERR _ =>
               let val entry = unfold_nested_extra tm
               in (entry, match_nested_clause (rhs (concl entry))) end
-          val (condition, _) = dest_imp (concl clause)
-          val unfolded = TRANS entry
-            (MP clause (EQT_ELIM (SIMP_CONV int_ss [see] condition)))
+          val unfolded = TRANS entry clause
           val conditional = rhs (concl unfolded)
           val guard = #1 (boolSyntax.dest_cond conditional)
-          val canonical = rewrite_guard guard
+          val canonical = (SIMP_CONV int_ss [see] THENC rewrite_guard) guard
           val proof = total (word_implies known) (mk_neg (rhs (concl canonical)))
           val transformed =
             case proof of

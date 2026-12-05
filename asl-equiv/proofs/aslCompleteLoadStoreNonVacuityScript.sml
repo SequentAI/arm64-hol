@@ -13,7 +13,7 @@ Definition memory_witness_def:
        |>)
 End
 
-Triviality memory_witness_config:
+Theorem memory_witness_config:
   state_rel (decode_witness w) (memory_witness w) ∧
   arm64_asl_full (memory_witness w) ∧
   SEE_ref.read_from (memory_witness w).regstate = -1 ∧
@@ -54,7 +54,7 @@ Proof
   simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY, asl_execute_decode_config]
 QED
 
-Triviality memory_witness_step:
+Theorem memory_witness_step:
   word_bit 27 w ∧ ¬word_bit 25 w ∧
   Value () ∈ IMAGE FST
     (DecodeA64_LoadStore (w2ui (PC_ref.read_from (memory_witness w).regstate))
@@ -152,7 +152,7 @@ Proof
   ]
 QED
 
-Triviality memory_witness_regs:
+Theorem memory_witness_regs:
   (memory_witness w).regstate.int_reg "SEE" = -1 ∧
   (memory_witness w).regstate.bitvector_64_reg "R0" = 0w ∧
   (memory_witness w).regstate.bitvector_64_reg "TCR_EL1" = 0x100010w
