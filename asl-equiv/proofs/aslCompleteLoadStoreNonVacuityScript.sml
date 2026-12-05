@@ -3,9 +3,13 @@ Ancestors aslCompleteCommon aslCompleteLoadStoreDecode aslCompleteLoadStorePair 
           aslCompleteLoadStoreSingle aslNonVacuity aslDecodeNonVacuity aslMemLemmas
 Libs aslEvalLib aslMemLib wordsLib
 
+Definition memory_witness_state_def:
+  memory_witness_state w = (decode_witness w) with sp := 8w
+End
+
 Definition memory_witness_def:
   memory_witness w =
-    asl_witness (features_of asl_profile_v94) (decode_witness w) with regstate updated_by
+    asl_witness (features_of asl_profile_v94) (memory_witness_state w) with regstate updated_by
       (λrs. rs with <|
          bitvector_64_reg := rs.bitvector_64_reg⦇"TCR_EL1" ↦ 0x100010w⦈;
          bitvector_32_reg := rs.bitvector_32_reg⦇"__ThisInstr" ↦ w⦈;
@@ -14,14 +18,14 @@ Definition memory_witness_def:
 End
 
 Theorem memory_witness_config:
-  state_rel (decode_witness w) (memory_witness w) ∧
+  state_rel (memory_witness_state w) (memory_witness w) ∧
   arm64_asl_full (memory_witness w) ∧
   SEE_ref.read_from (memory_witness w).regstate = -1 ∧
   ¬BranchTaken_ref.read_from (memory_witness w).regstate
 Proof
   PURE_REWRITE_TAC [memory_witness_def] >>
-  qabbrev_tac `a = asl_witness (features_of asl_profile_v94) (decode_witness w)` >>
-  `state_rel (decode_witness w) a ∧ arm64_asl_config a ∧
+  qabbrev_tac `a = asl_witness (features_of asl_profile_v94) (memory_witness_state w)` >>
+  `state_rel (memory_witness_state w) a ∧ arm64_asl_config a ∧
    FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94` by
     simp[Abbr`a`, asl_witness_config] >>
   `a.regstate.bitvector_64_reg "HCR_EL2" = 0w ∧
@@ -71,15 +75,15 @@ Proof
       w (memory_witness w)` by
     (qpat_x_assum `_ ∈ IMAGE FST _` mp_tac >>
      simp[pred_setTheory.IN_IMAGE, pairTheory.EXISTS_PROD]) >>
-  qexistsl_tac [`decode_witness w`, `memory_witness w`] >>
-  `(decode_witness w).pc && 3w = 0w ∧
-    access_ok functional_storage Execute 4 (decode_witness w) (decode_witness w).pc` by EVAL_TAC >>
-  `fetch functional_storage (decode_witness w) = w` by
+  qexistsl_tac [`memory_witness_state w`, `memory_witness w`] >>
+  `(memory_witness_state w).pc && 3w = 0w ∧
+    access_ok functional_storage Execute 4 (memory_witness_state w) (memory_witness_state w).pc` by EVAL_TAC >>
+  `fetch functional_storage (memory_witness_state w) = w` by
     (EVAL_TAC >> blastLib.BBLAST_TAC) >>
   asm_simp_tac bool_ss [memory_witness_config] >>
   irule asl_execute_witness_step >>
   simp_tac bool_ss [memory_witness_config] >>
-  qexistsl_tac [`decode_witness w`, `result`] >>
+  qexistsl_tac [`memory_witness_state w`, `result`] >>
   asm_simp_tac bool_ss [memory_witness_config] >>
   irule asl_execute_of_decode_value >>
   metis_tac[asl_dispatch_load_store, memory_witness_config, arm64_asl_full_def]
@@ -156,9 +160,10 @@ Theorem memory_witness_regs:
   (memory_witness w).regstate.int_reg "SEE" = -1 ∧
   (memory_witness w).regstate.bitvector_64_reg "R0" = 0w ∧
   (memory_witness w).regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ∧
-  (memory_witness w).regstate.bitvector_64_reg "SCTLR_EL1" = 0w
+  (memory_witness w).regstate.bitvector_64_reg "SCTLR_EL1" = 0w ∧
+  (memory_witness w).regstate.bitvector_64_reg "SP_EL0" = 8w
 Proof
-  simp[memory_witness_def, asl_witness_def, witness_x64_def, decode_witness_def,
+  simp[memory_witness_def, asl_witness_def, witness_x64_def, memory_witness_state_def, decode_witness_def,
        combinTheory.APPLY_UPDATE_THM]
 QED
 
@@ -168,7 +173,8 @@ Theorem aligned_memory_witness_step:
      a.regstate.int_reg "SEE" = -1 ∧ a.regstate.bitvector_64_reg "R0" = 0w ∧
      a.regstate.bitvector_64_reg "HCR_EL2" = 0w ∧
      a.regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ∧
-     a.regstate.bitvector_64_reg "SCTLR_EL1" = 0w ⇒
+     a.regstate.bitvector_64_reg "SCTLR_EL1" = 0w ∧
+     a.regstate.bitvector_64_reg "SP_EL0" = 8w ⇒
      IMAGE FST (DecodeA64_LoadStore (w2ui (PC_ref.read_from a.regstate)) w a) = {Value ()}) ⇒
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
@@ -180,7 +186,7 @@ Proof
   irule memory_witness_step >> asm_simp_tac bool_ss [] >>
   `(memory_witness w).regstate.bitvector_64_reg "HCR_EL2" = 0w` by
     simp[memory_witness_def, asl_witness_def, witness_x64_def, combinTheory.APPLY_UPDATE_THM] >>
-  first_x_assum (qspecl_then [`memory_witness w`, `decode_witness w`] mp_tac) >>
+  first_x_assum (qspecl_then [`memory_witness w`, `memory_witness_state w`] mp_tac) >>
   asm_simp_tac bool_ss [memory_witness_regs, memory_witness_config] >>
   strip_tac >> asm_simp_tac bool_ss [pred_setTheory.IN_SING]
 QED

@@ -4,9 +4,12 @@ struct
 open HolKernel boolLib bossLib
 open aslMemLemmasTheory aslCompleteLoadStoreAccessTheory
 
+val pair_set_tm = ``Mem_set__2``
+val transfer_cmp = computeLib.scrub_const (computeLib.copy aslMemLib.mem_cmp) pair_set_tm
+
 fun ordinary_step goal ctx =
   let val old = !aslEvalLib.exec_compset
-      val () = aslEvalLib.exec_compset := aslMemLib.mem_cmp
+      val () = aslEvalLib.exec_compset := transfer_cmp
       val result = aslEvalLib.exec_step_tac (rand o lhs) goal ctx
         handle e => (aslEvalLib.exec_compset := old; raise e)
   in aslEvalLib.exec_compset := old; result end
@@ -16,7 +19,7 @@ fun result_lhs th =
   in lhs (if is_exists body then snd (dest_exists body) else body) end
 
 fun match_access t =
-  List.find (fn th => can (match_term (result_lhs th)) t) [ordered_read_8, ordered_set_8]
+  List.find (fn th => can (match_term (result_lhs th)) t) [ordered_read_4, ordered_read_8, ordered_set_8, ordered_pair_read_8, ordered_pair_set_8]
 
 val access_ss = srw_ss()
 val state_rel_tm = ``state_rel s a``
@@ -24,7 +27,14 @@ val full_tm = ``arm64_asl_full a``
 
 fun execute_step (asms,g) =
   let
-    val access = total (aslMemLib.mem_redex (free_varsl (g :: asms))) (rand (lhs g))
+    val free = free_varsl (g :: asms)
+    val result = rand (lhs g)
+    val access = case total (aslMemLib.mem_redex free) result of
+                   SOME t => SOME t
+                 | NONE => Lib.total (find_term (fn t =>
+                     let val (head,args) = strip_comb t
+                     in same_const head pair_set_tm andalso length args = 7 andalso
+                        List.all (fn v => tmem v free) (free_vars t) end)) result
     val selected = Option.mapPartial (fn t => Option.map (pair t) (match_access t)) access
   in
   case selected of
