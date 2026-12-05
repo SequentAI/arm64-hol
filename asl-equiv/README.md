@@ -18,7 +18,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMem{MultiSt{1,1x2,1x3,1x4,2,3,4},Lane{B,H,S}}Theory \
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
-  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,Vec}Theory \
+  aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,TwoMisc,TwoMiscEstimate,Vec}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
@@ -76,8 +76,8 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
 
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
 immediates, permutes, table lookups, extracts, across-lane reductions,
-copies, three-register operations on lanes of different widths, and
-shifts by an immediate. `asl_simd_data_sim_both` covers every valid encoding
+copies, three-register operations on lanes of different widths, shifts by
+an immediate, and two-register miscellaneous operations. `asl_simd_data_sim_both` covers every valid encoding
 of these constructors, including both choices of `ConstrainUnpredictableBool`
 at vector writes. `aslSim` lifts the result to `step` and `step_cv` under
 both `arm64_asl_ok` and `arm64_asl_full`. Its
@@ -102,6 +102,14 @@ opcode codes, including scalar and vector shifts, rounded accumulation,
 insertion, saturation, narrowing and widening. Narrowing into the high
 half preserves the low half of the destination. Saturating shifts share
 the sticky FPSR.QC update proof.
+
+`asl_sim_simd_two_misc` covers every valid scalar and vector encoding of
+AdvSIMD's two-register miscellaneous integer group. This includes reversals,
+pairwise widening adds and their accumulate forms, saturation, counts,
+comparisons against zero, narrowing, widening shift, and unsigned reciprocal
+and reciprocal square-root estimates. For `URSQRTE`, a bounded-search lemma
+relates the ISA's executable search to the pure ASL loop. No profile change
+is needed.
 
 ## Branches, exceptions and system instructions
 

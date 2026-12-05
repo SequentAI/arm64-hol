@@ -38,19 +38,6 @@ val round_rules = map (fn w =>
   INST [``n:num`` |-> numSyntax.term_of_int w] simd_rshr
   |> SIMP_RULE numeric_ss []) [8,16,32]
 
-Theorem extract_disjoint_insert[local]:
-  h < lo ∨ hi < l ⇒
-  ((h >< l) (bit_field_insert hi lo (v:α word) (r:β word)):γ word) = (h >< l) r
-Proof
-  PURE_REWRITE_TAC [wordsTheory.bit_field_insert_def] >>
-  ACCEPT_TAC
-    (INST [``base:num`` |-> ``lo:num``, ``top:num`` |-> ``hi:num``,
-           ``x:β word`` |-> ``r:β word``,
-           ``f:num -> bool`` |-> ``λi. (v:α word) ' (i - lo)``]
-      (INST_TYPE [alpha |-> ``:β``, beta |-> ``:γ``] (SPEC_ALL crypto_extract_disjoint))
-     |> CONV_RULE (DEPTH_CONV BETA_CONV))
-QED
-
 Theorem diff_abs[local]:
   ABS (x - y) = if x < y then y - x else x - y
 Proof
