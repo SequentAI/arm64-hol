@@ -1,6 +1,6 @@
 (* The Armv9.4-A simulation of scalar instructions. *)
 Theory aslSimScalar
-Ancestors aslStep arm64Isa
+Ancestors aslStep aslMemLemmas arm64Isa
 Libs aslEvalLib intLib
 
 Theorem page_mask[local]:
@@ -61,6 +61,68 @@ Proof
   disch_then (mp_tac o AP_TERM ``w2w : word64 -> word32``) >>
   simp[extract_low32_64] >> strip_tac >>
   srw_tac [wordsLib.WORD_BIT_EQ_ss] []
+QED
+
+val rel_simps = aslEvalLib.rel_simps
+
+Theorem asl_sim_fmov_x_both:
+  asl_sim_both (SimdTransfer FmovX d n)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
+  Cases_on `d = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   imp_res_tac state_rel_vreg64 >>
+   gvs (arm64IsaTheory.simd_extract_def :: rel_simps))
+QED
+
+Theorem asl_sim_fmov_to_d_both:
+  asl_sim_both (SimdTransfer FmovToD d n)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   (* The specification leaves open whether the bits above 64 are zeroed up
+      to the maximum vector length or only up to the current one. *)
+   Cases_on `ARB:bool` >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
+   `w2n d < 32` by (Cases_on `d` >> fs[]) >>
+   rw[aslMemLemmasTheory.vreg_index_cond, Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
+      w2w_write_low64, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
 QED
 
 Theorem asl_sim_fmov_w_both:

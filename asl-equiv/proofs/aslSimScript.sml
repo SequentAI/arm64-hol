@@ -8,75 +8,15 @@ Ancestors
   aslSimSimdByElement arm64Isa arm64IsaCv
 Libs aslEvalLib
 
-val rel_simps = aslEvalLib.rel_simps
-
 Theorem asl_sim_add_imm = aslEvalLib.pilot_simulation asl_sim_add_imm_both
 
 Theorem asl_sim_nop = aslEvalLib.pilot_simulation asl_sim_nop_both
 
-Theorem asl_sim_fmov_x_both:
-  asl_sim_both (SimdTransfer FmovX d n)
-Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
-         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
-  Cases_on `d = 31w` >>~-
-  ([`ExecuteA64 _`],
-   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
-       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
-       arm64IsaTheory.execute_with_def] >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC aslEvalLib.FIELDS_CONV >>
-   irule_at (Pos hd) EQ_REFL >>
-   imp_res_tac state_rel_vreg64 >>
-   gvs (arm64IsaTheory.simd_extract_def :: rel_simps))
-QED
+Theorem asl_sim_fmov_x_both = aslSimScalarTheory.asl_sim_fmov_x_both
 
 Theorem asl_sim_fmov_x = aslEvalLib.pilot_simulation asl_sim_fmov_x_both
 
-(* FMOV Dd, Xn: the specification's write of a SIMD&FP register reads the
-   current vector lengths first. *)
-Theorem asl_sim_fmov_to_d_both:
-  asl_sim_both (SimdTransfer FmovToD d n)
-Proof
-  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
-  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
-         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
-  imp_res_tac state_rel_gpr >>
-  Cases_on `n = 31w` >>~-
-  ([`ExecuteA64 _`],
-   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
-       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
-       arm64IsaTheory.execute_with_def] >>
-   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   (* The specification leaves open whether the bits above 64 are zeroed up
-      to the maximum vector length or only up to the current one. *)
-   Cases_on `ARB:bool` >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
-   CONV_TAC aslEvalLib.FIELDS_CONV >>
-   irule_at (Pos hd) EQ_REFL >>
-   gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
-   `w2n d < 32` by (Cases_on `d` >> fs[]) >>
-   rw[aslMemLemmasTheory.vreg_index_cond, Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
-      w2w_write_low64, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
-QED
+Theorem asl_sim_fmov_to_d_both = aslSimScalarTheory.asl_sim_fmov_to_d_both
 
 Theorem asl_sim_fmov_to_d = aslEvalLib.pilot_simulation asl_sim_fmov_to_d_both
 
