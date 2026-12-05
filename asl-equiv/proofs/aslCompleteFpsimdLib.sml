@@ -6,9 +6,11 @@ open aslCompleteLoadStoreFeaturesLib
 
 val scalar_exclusion = ``(w:word32) && 0x50000000w ≠ 0x10000000w``
 
+fun reduce_fpsimd_domain domain =
+  reduce_dispatch_tac 24 match_dispatch_clause (K ALL_CONV) result_set domain
+
 fun reduce_fpsimd mask =
-  reduce_dispatch_tac 24 match_dispatch_clause (K ALL_CONV) result_set
-    (mk_conj (mask, scalar_exclusion))
+  reduce_fpsimd_domain (mk_conj (mask, scalar_exclusion))
 
 val unfold_fpsimd =
   PURE_ONCE_REWRITE_TAC [armv9_p31Theory.DecodeA64_DataProcFPSIMD_def]
@@ -137,12 +139,11 @@ fun reject_with_exec (asms,g) =
     (PURE_ONCE_REWRITE_TAC [evaluated] >> close_undefined) (asms,g)
   end
 
-fun reject_floating_tac pending_defs decode =
+fun reject_pending pending_defs =
   let
-    val slices = slice_word (22,2) :: map condition_bit flag_positions
     val expand = PURE_REWRITE_RULE
       (pending_defs @ [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY])
-    fun excluded (asms,g) =
+  in fn (asms,g) =>
       let
         val facts = word_facts asms
         val predicates = List.filter (fn tm =>
@@ -163,22 +164,22 @@ fun reject_floating_tac pending_defs decode =
             else
               let
                 val checked = map (word_implies facts) masks
-                val th = SIMP_RULE bool_ss (checked @ known_bits facts) negated
-              in if aconv (concl th) F then SOME th else NONE end
+                val th = SIMP_RULE bool_ss checked negated
+              in
+                if aconv (concl th) F then SOME th
+                else
+                  Option.map (fn good => MP (NOT_ELIM th) good)
+                    (total (word_implies facts o dest_neg) (concl th))
+              end
           end
       in
         case List.mapPartial contradict predicates of
           th :: _ => CONTR_TAC th (asms,g)
         | [] => NO_TAC (asms,g)
       end
-    fun reject (asms,g) =
-      let val facts = word_facts asms
-          val fixed = List.mapPartial I
-            [fixed_word facts size] @ known_bits facts
-      in
-        (simp_tac bool_ss (LET_THM :: slices @ fixed) >> decode) (asms,g)
-      end
-    fun split_unfixed bit (asms,g) =
+  end
+
+fun split_fpsimd_bit bit (asms,g) =
       let
         val (known,_) = fixed_bits (word_facts asms)
         val mask = Word.<< (0w1,Word.fromInt bit)
@@ -186,8 +187,20 @@ fun reject_floating_tac pending_defs decode =
         if Word.andb (known,mask) <> 0w0 then ALL_TAC (asms,g)
         else ASM_CASES_TAC ``word_bit ^(numSyntax.term_of_int bit) (w:word32)`` (asms,g)
       end
+
+fun reject_floating_tac pending_defs decode =
+  let
+    val slices = slice_word (22,2) :: map condition_bit flag_positions
+    val excluded = reject_pending pending_defs
+    fun reject (asms,g) =
+      let val facts = word_facts asms
+          val fixed = List.mapPartial I
+            [fixed_word facts size] @ known_bits facts
+      in
+        (simp_tac bool_ss (LET_THM :: slices @ fixed) >> decode) (asms,g)
+      end
   in
-    excluded ORELSE (split_unfixed 22 >> split_unfixed 30 >> (excluded ORELSE reject))
+    excluded ORELSE (split_fpsimd_bit 22 >> split_fpsimd_bit 30 >> (excluded ORELSE reject))
   end
 
 fun feature_rejection feature feature_def =
