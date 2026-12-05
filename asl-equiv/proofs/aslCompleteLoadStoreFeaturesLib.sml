@@ -26,7 +26,9 @@ fun reject_unavailable_tac feature_defs feature_simps (asms,g) =
      asm_simp_tac bool_ss
        (def :: asl_load_store_feature_read :: feature_defs @ feature_simps @
          [LET_THM, sail2_concurrency_interfaceTheory.bind_def,
-          sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def] @
+          sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.returnS_def,
+          sail2_monadic_combinatorsTheory.or_boolM_def,
+          sail2_monadic_combinatorsTheory.and_boolM_def] @
          exception_simps)) (asms,g)
   end
 

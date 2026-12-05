@@ -4,8 +4,9 @@ Ancestors
   aslStep aslLemmas aslSimAlu aslSimBitOp aslSimBitfield aslSimCompare aslSimCrc
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
   aslCompleteCommon aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
-  aslCompleteLoadStoreDecode aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMulti
-  aslCompleteLoadStorePair aslCompleteLoadStoreSingle aslSimMem
+  aslCompleteLoadStoreAtomic aslCompleteLoadStoreDecode aslCompleteLoadStoreExclusive
+  aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMulti
+  aslCompleteLoadStorePair aslCompleteLoadStoreSingle aslCompleteLoadStoreUnallocated aslSimMem
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
 
@@ -1308,4 +1309,37 @@ Proof
     (qpat_assum `w && 0x3b200000w = 0x38000000w` mp_tac >> blastLib.BBLAST_TAC) >>
   FULL_SIMP_TAC bool_ss [Abbr`mode`] >>
   metis_tac[asl_load_store_unscaled_rejects]
+QED
+
+Theorem asl_complete_load_store_exclusive:
+  w && 0x3e000000w = 0x08000000w ∧ ¬asl_load_store_exclusive_pending w ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_load_store_rejection >>
+  `word_bit 27 w ∧ ¬word_bit 25 w` by
+    (qpat_assum `w && 0x3e000000w = 0x08000000w` mp_tac >> blastLib.BBLAST_TAC) >>
+  metis_tac[asl_load_store_exclusive_rejects]
+QED
+
+Theorem asl_complete_load_store_atomic:
+  w && 0x3b200000w = 0x38200000w ∧ ((11 >< 10) w : word2) ≠ 2w ∧
+  ¬asl_load_store_atomic_pending w ⇒
+  asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_load_store_rejection >>
+  `word_bit 27 w ∧ ¬word_bit 25 w` by
+    (qpat_assum `w && 0x3b200000w = 0x38200000w` mp_tac >> blastLib.BBLAST_TAC) >>
+  metis_tac[asl_load_store_atomic_rejects]
+QED
+
+Theorem asl_complete_load_store_structure_reserved:
+  w && 0xbe000000w = 0x8c000000w ⇒ asl_complete_word w
+Proof
+  strip_tac >>
+  irule asl_complete_word_of_load_store_rejection >>
+  `word_bit 27 w ∧ ¬word_bit 25 w` by
+    (qpat_assum `w && 0xbe000000w = 0x8c000000w` mp_tac >> blastLib.BBLAST_TAC) >>
+  metis_tac[asl_load_store_structure_reserved]
 QED
