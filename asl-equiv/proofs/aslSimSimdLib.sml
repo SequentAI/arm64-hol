@@ -2,7 +2,7 @@ structure aslSimSimdLib =
 struct
 
 open HolKernel boolLib bossLib
-open arm64AslTheory aslSimSimdVecTheory aslSimSimdLanesTheory aslSimCryptoLib
+open armv9_p32Theory armv9_p2Theory arm64AslTheory aslSimSimdVecTheory aslSimSimdLanesTheory aslSimCryptoLib
 
 val numeric_ss = bool_ss ++ wordsLib.SIZES_ss ++ numSimps.REDUCE_ss ++ intReduce.INT_REDUCE_ss
 val value_ss = numeric_ss ++ wordsLib.WORD_GROUND_ss ++ numSimps.SUC_FILTER_ss
@@ -101,5 +101,65 @@ val high_extracts = List.concat (map (fn w =>
          (mk_eq (wordsSyntax.mk_word_extract (hi, lo, ``((127 >< 64) (v:word128)):word64``, ty),
                  field))]
     end))) lane_widths)
+
+fun DECODE_WITH_TAC decode_cmp = CONV_TAC (DEPTH_CONV (fn t =>
+  if can (match_term ``DecodeA64 pc opcode st``) t
+  then computeLib.WEAK_CBV_CONV decode_cmp t else raise UNCHANGED))
+
+val vector_widths = lane_widths @ [128]
+
+val elem_rules = List.concat (map (fn total =>
+  map (fn w => at_widths simd_elem_read (w, total)) (List.filter (fn w => w <= total) lane_widths) @
+  map (fn w => at_widths simd_elem_set (w, total)) (List.filter (fn w => w <= total) lane_widths))
+  vector_widths)
+
+val indices = map (fn k => EVAL ``index_list 0 ^(intSyntax.term_of_int (Arbint.fromInt (k - 1))) 1``)
+  [1,2,4,8,16]
+
+val foreach_rules = map (fn xs =>
+  INST [``l:int list`` |-> xs]
+    (INST_TYPE [alpha |-> ``:int``] (SPEC_ALL aslLemmasTheory.foreachM_rw))
+  |> SIMP_RULE bool_ss [listTheory.list_case_def]) [``[]:int list``, ``(i:int)::xs``]
+
+val part_rules = List.concat (map (fn th =>
+  map (fn b => INST [``high:bool`` |-> b] th |> SIMP_RULE numeric_ss []) [``T``, ``F``])
+  [simd_vpart_read64, simd_vpart_write64]) @
+  map (at_width simd_vpart_read_scalar) [16,32] @
+  map (at_width simd_vpart_write_scalar) [8,16,32]
+
+val word_reads = map (at_width simd_v_read_int_width) vector_widths
+
+fun READ_TAC (g as (asms, _)) =
+  let
+    val (rel, prof) = relate_state asms
+    val check = INST [``scalar:bool`` |-> F] (MATCH_MP simd_fp_check prof)
+      |> SIMP_RULE bool_ss []
+  in
+    simp_tac numeric_ss (check :: map (fn th => MATCH_MP th rel) word_reads @ bind_simps @
+      [combinTheory.UPDATE_EQ, wordsTheory.w2w_id,
+       simd_update_qc_eval, simd_update_qc_setup, simd_update_qc_frame, pairTheory.FST, pairTheory.SND]) g
+  end
+
+fun READ_AFTER_QC_TAC (g as (asms, target)) =
+  let
+    val (rel, _) = relate_state asms
+    val pattern = ``(V_read n 64 : (regstate, word64, exception) monadS)
+      (asl with regstate := asl.regstate with
+        <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
+          int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)``
+    fun read_rule term =
+      let
+        val rule = PART_MATCH (lhs o rand) (at_width simd_v_read_int_width 64) term
+        val premise = SIMP_CONV numeric_ss [simd_update_qc_frame] (lhand (concl rule))
+      in
+        MP rule (EQ_MP (SYM premise) rel)
+      end
+  in
+    simp_tac numeric_ss (map read_rule (find_terms (can (match_term pattern)) target) @ bind_simps) g
+  end
+
+val low_extracts = map (fn w =>
+  INST_TYPE [beta |-> word_type w, gamma |-> ``:128``] simd_extract_low
+  |> SIMP_RULE numeric_ss []) lane_widths
 
 end

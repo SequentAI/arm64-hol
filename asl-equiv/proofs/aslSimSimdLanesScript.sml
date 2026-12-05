@@ -1,5 +1,5 @@
 Theory aslSimSimdLanes
-Ancestors arm64Simd integer_word
+Ancestors arm64Simd integer_word aslSimCryptoLemmas
 Libs wordsLib
 
 Theorem simd_insert_low:
@@ -132,4 +132,17 @@ Theorem simd_insert_whole_word:
   bit_field_insert (dimindex(:α) - 1) 0 (v:α word) (r:α word) = v
 Proof
   simp[GSYM simd_insert_low, simd_insert_all]
+QED
+
+Theorem extract_disjoint_insert:
+  h < lo ∨ hi < l ⇒
+  ((h >< l) (bit_field_insert hi lo (v:α word) (r:β word)):γ word) = (h >< l) r
+Proof
+  PURE_REWRITE_TAC [wordsTheory.bit_field_insert_def] >>
+  ACCEPT_TAC
+    (INST [``base:num`` |-> ``lo:num``, ``top:num`` |-> ``hi:num``,
+           ``x:β word`` |-> ``r:β word``,
+           ``f:num -> bool`` |-> ``λi. (v:α word) ' (i - lo)``]
+      (INST_TYPE [alpha |-> ``:β``, beta |-> ``:γ``] (SPEC_ALL crypto_extract_disjoint))
+     |> CONV_RULE (DEPTH_CONV BETA_CONV))
 QED

@@ -120,7 +120,7 @@ Proof
   simp[integerTheory.INT_LT]
 QED
 
-Theorem simd_shr_int[local]:
+Theorem simd_shr_int:
   ∀v. shr_int v (&n) = v / &(2 ** n)
 Proof
   Induct_on `n` >- simp[Once sail2_valuesAuxiliaryTheory.shr_int_rw] >>
@@ -132,7 +132,7 @@ Proof
   simp[integerTheory.INT_LT, arithmeticTheory.EXP_POS]
 QED
 
-Theorem simd_shl_int[local]:
+Theorem simd_shl_int:
   shl_int v (&n) = v * &(2 ** n)
 Proof
   Induct_on `n` >- simp[Once sail2_valuesAuxiliaryTheory.shl_int_rw] >>
