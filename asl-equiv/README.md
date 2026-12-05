@@ -20,6 +20,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
   aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,TwoMisc,TwoMiscEstimate,Vec}Theory \
   aslSimSimdThreeSame{,Arith,Compare,Logic,Pair,Shift,Wrapping}Theory \
+  aslSimSimd{Dot,Rdm,ThreeExtension}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
@@ -119,6 +120,15 @@ subtract, bitwise operations, comparisons, pairwise add and min/max,
 register shifts, PMUL, and saturating doubling multiply-high. The register-shift
 proof uses the signed low byte of each shift operand symbolically.
 The saturation proofs account for the sticky FPSR.QC updates.
+
+`asl_sim_simd_three_extension` covers the scalar and vector rounding
+doubling multiply-accumulate forms, signed, unsigned and mixed byte dot
+products, and signed, unsigned and mixed integer matrix multiply.
+The RDM proof accounts for sticky FPSR.QC, and the vector write proof
+covers either allowed upper-bit zeroing outcome. These instructions use
+the full Armv9.4-A profile. In `aslSim`, `asl_simd_ext_instr` connects
+them to `asl_step_simd_ext_full`, `asl_step_cv_simd_ext_full`, and
+`asl_complete_word_simd_ext`.
 
 ## Branches, exceptions and system instructions
 

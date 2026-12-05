@@ -4,7 +4,8 @@ Theory aslSim
 Ancestors
   aslComplete aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
   aslSimCrc aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
-  aslSimMultiply aslSimShift aslSimCrypto aslSimSimdData arm64Isa arm64IsaCv
+  aslSimMultiply aslSimShift aslSimCrypto aslSimSimdData aslSimSimdThreeExtension
+  arm64Isa arm64IsaCv
 Libs aslEvalLib
 
 val rel_simps = aslEvalLib.rel_simps
@@ -410,4 +411,40 @@ Proof
   strip_tac >> drule asl_simd_data_sim_both >>
   rewrite_tac[asl_sim_both_def] >> strip_tac >>
   irule asl_complete_word_of_sim >> qexists_tac `i` >> asm_rewrite_tac []
+QED
+
+Definition asl_simd_ext_instr_def:
+  asl_simd_ext_instr i ⇔
+    ∃scalar q u size opc d n m. i = SimdThreeExtension scalar q u size opc d n m
+End
+
+Theorem asl_simd_ext_sim_full:
+  asl_simd_ext_instr i ⇒ asl_sim_full i
+Proof
+  rw[asl_simd_ext_instr_def] >> irule asl_sim_simd_three_extension
+QED
+
+Theorem asl_step_simd_ext_full:
+  step feat s = Next s' ∧ decode feat (fetch functional_storage s) = SOME i ∧
+  asl_simd_ext_instr i ∧ state_rel s asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel s' asl' ∧ arm64_asl_full asl'
+Proof
+  metis_tac[asl_step_full_sim, asl_simd_ext_sim_full]
+QED
+
+Theorem asl_step_cv_simd_ext_full:
+  step_cv feat c = Next c' ∧
+  decode feat (fetch functional_storage (abstract_state c)) = SOME i ∧
+  asl_simd_ext_instr i ∧ state_rel (abstract_state c) asl ∧ arm64_asl_full asl ⇒
+  ∃asl'. arm64_asl_next asl = {(Value (), asl')} ∧
+         state_rel (abstract_state c') asl' ∧ arm64_asl_full asl'
+Proof
+  metis_tac[asl_step_cv_full_sim, asl_simd_ext_sim_full]
+QED
+
+Theorem asl_complete_word_simd_ext:
+  decode armv9_4 w = SOME i ∧ asl_simd_ext_instr i ⇒ asl_complete_word w
+Proof
+  metis_tac[asl_complete_word_of_sim, asl_simd_ext_sim_full]
 QED
