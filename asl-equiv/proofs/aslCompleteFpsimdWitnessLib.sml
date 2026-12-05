@@ -39,8 +39,15 @@ fun next_lane t =
   if is_comb t then (expand_lane ORELSEC RATOR_CONV next_lane ORELSEC RAND_CONV next_lane) t
   else NO_CONV t
 
-val eval_fp16 = CONV_TAC (LAND_CONV
-  (TRY_CONV next_lane THENC computeLib.WEAK_CBV_CONV lane_cmp))
+fun eval_lane cmp = CONV_TAC (LAND_CONV
+  (TRY_CONV next_lane THENC computeLib.WEAK_CBV_CONV cmp))
+
+val eval_fp16 = eval_lane lane_cmp
+
+fun eval_lanes_with excluded rules =
+  eval_lane (aslEvalLib.exec_cmp_with (excluded @ no_power)
+    (floating_extensions o computeLib.add_thms rules o
+     (fn c => computeLib.scrub_const c ``foreachM``)))
 
 val normalize_witness = CONV_TAC (LAND_CONV (RAND_CONV (RAND_CONV
   (SIMP_CONV (srw_ss()) witness_rules))))
@@ -86,12 +93,6 @@ fun prepare_witness value =
   irule fpsimd_witness_step >>
   conj_tac >- EVAL_TAC >>
   qexists_tac value >>
-  image_value_goal
-
-val prepare_retry_witness =
-  conj_tac >- EVAL_TAC >>
-  irule fpsimd_execute_witness_step >>
-  qexists_tac `0w:word128` >>
   image_value_goal
 
 val enable_features = simp_tac bool_ss [aslLemmasTheory.asl_features_v94_eq]
