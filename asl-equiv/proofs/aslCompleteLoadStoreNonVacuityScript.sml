@@ -42,22 +42,6 @@ Proof
        EVAL ``word_bit 34 (0w:word64)``])
 QED
 
-Triviality asl_execute_of_decode_value:
-  arm64_asl_config a ∧
-  (Value (),t) ∈ DecodeA64 (w2ui (PC_ref.read_from a.regstate)) w a ⇒
-  (Value (),t) ∈ asl_execute w a
-Proof
-  strip_tac >>
-  rewrite_tac [asl_execute_def, armv9_p32Theory.DecodeExecute_def,
-               armv9_p32Theory.TryDecodeExecute_def, sail2_concurrency_interfaceTheory.try_catch_def,
-               sail2_state_monadTheory.try_catchS_def] >>
-  simp[pred_setTheory.IN_BIGUNION_IMAGE] >>
-  qexists_tac `(Value (),t)` >>
-  simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY] >>
-  qexists_tac `(Value (),t)` >>
-  simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY, asl_execute_decode_config]
-QED
-
 Theorem memory_witness_step:
   word_bit 27 w ∧ ¬word_bit 25 w ∧
   Value () ∈ IMAGE FST

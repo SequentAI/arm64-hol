@@ -1,5 +1,5 @@
 Theory aslCompleteLoadStoreMops
-Ancestors aslCompleteBranchEffects aslCompleteLoadStoreDecode aslCompleteLoadStoreFeatures aslStep
+Ancestors aslCompleteBranchEffects aslCompleteCommon aslCompleteLoadStoreDecode aslStep
 Libs aslCompleteLoadStoreLib aslCompleteLoadStoreFeaturesLib aslEvalLib wordsLib
 
 open aslCompleteLoadStoreLib aslCompleteLoadStoreFeaturesLib

@@ -23,6 +23,10 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
+  aslCompleteCommonTheory \
+  aslCompleteFpsimd{Across,Crypto,Decode,Fp16Misc,Isa,Pending,ThreeDifferent,ThreeSame,TwoMisc,Witness}Theory \
+  aslCompleteFpsimd{Across,Bf16}NonVacuityTheory \
+  aslCompleteFpsimd{Fp16NonVacuity{1,2,3,4},ThreeSameNonVacuity{1,2,3},TwoMiscNonVacuity{1,2,3,4}}Theory \
   aslSimTheory aslCompleteTheory aslNonVacuityTheory aslDecodeNonVacuityTheory
 ```
 
@@ -202,6 +206,28 @@ arbitrary values for the MOPS stage-size and parameter-check stubs. The
 prologue obstruction shows that the minimum signed 64-bit choice cannot pass
 the stage-size assertions for an architectural clamped count. The reverse
 completeness theorem itself has no `ARB` assumptions.
+
+## Floating point and AdvSIMD, bit 21 set
+
+`asl_complete_fpsimd_b21` covers 325 clauses in `DecodeA64_DataProcFPSIMD`.
+The domain has bits 27:25 equal to 7, bits 31 and 24 clear, bit 21 set,
+and bit 30 set whenever bit 28 is set. The proof uses full-profile
+simulation for 75 same-width three-register integer clauses, 29
+mixed-width three-register clauses, 44 two-register miscellaneous
+clauses, 8 across-lane clauses, 4 AES clauses and 3 SHA clauses. It proves
+rejection for unallocated encodings and for the four FHM clauses because
+`arm64_asl_full` disables `FEAT_FHM`.
+
+The syntactic `asl_fpsimd_b21_pending` mask covers 33 same-width FP
+clauses, 57 two-register FP clauses, 9 pairwise and across-lane FP
+clauses, 58 FP16 clauses and one BF16 clause. The masks include the
+layout restrictions on vector size, scalar pairwise FP16, across-lane
+FP extrema and `FCVTXN`. `aslCompleteFpsimd*NonVacuity*` provides one
+unconditional aligned EL0 fetch-to-`Value ()` witness for each of the 158
+pending clauses. The proofs use zero vector registers for most examples
+and quiet NaNs for reciprocal and reciprocal square-root step
+instructions. Both outcomes of the upper-vector-bit write choice are
+covered.
 
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of

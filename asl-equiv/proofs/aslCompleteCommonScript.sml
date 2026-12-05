@@ -199,3 +199,41 @@ Proof
        pred_setTheory.BIGUNION_EMPTY, sail2_state_monadTheory.write_regS_def,
        sail2_state_monadTheory.updateS_def]
 QED
+
+Theorem asl_execute_of_decode_value:
+  arm64_asl_config a ∧
+  (Value (),t) ∈ DecodeA64 (w2ui (PC_ref.read_from a.regstate)) w a ⇒
+  (Value (),t) ∈ asl_execute w a
+Proof
+  strip_tac >>
+  rewrite_tac [asl_execute_def, armv9_p32Theory.DecodeExecute_def,
+               armv9_p32Theory.TryDecodeExecute_def, sail2_concurrency_interfaceTheory.try_catch_def,
+               sail2_state_monadTheory.try_catchS_def] >>
+  simp[pred_setTheory.IN_BIGUNION_IMAGE] >>
+  qexists_tac `(Value (),t)` >>
+  simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY] >>
+  qexists_tac `(Value (),t)` >>
+  simp[sail2_state_monadTheory.returnS_def, pairTheory.UNCURRY, asl_execute_decode_config]
+QED
+
+Theorem undefined_not_progress:
+  asl_decode_progress res ⇒ res ≠ Ex (Throw (Error_Undefined ()))
+Proof
+  simp[asl_decode_progress_def, armv9_p1Theory.IsSEE_def,
+       armv9_p1Theory.IsExceptionTaken_def] >>
+  rpt strip_tac >> gvs[armv9_p1Theory.IsSEE_def, armv9_p1Theory.IsExceptionTaken_def]
+QED
+
+Theorem asl_load_store_feature_read:
+  arm64_asl_full a ⇒
+  IsFeatureImplemented feature a =
+    {(Value (access_list_dec (features_of asl_profile_v94) (num_of_Feature feature)),a)}
+Proof
+  strip_tac >>
+  `FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94` by
+    fs[arm64_asl_full_def] >>
+  asm_simp_tac (srw_ss()) [armv9_p1Theory.IsFeatureImplemented_def,
+    sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+    sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.readS_def,
+    sail2_state_monadTheory.returnS_def]
+QED

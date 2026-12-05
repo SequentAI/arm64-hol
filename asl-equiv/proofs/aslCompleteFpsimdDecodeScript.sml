@@ -1,6 +1,6 @@
 Theory aslCompleteFpsimdDecode
 Ancestors arm64Asl arm64Isa
-Libs aslCompleteLib wordsLib
+Libs wordsLib
 
 Theorem asl_dispatch_fpsimd:
   ((27 >< 25) w : word3) = 7w ⇒

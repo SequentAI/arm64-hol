@@ -124,4 +124,53 @@ fun encoding_tac (asms, g) =
         handle HOL_ERR _ => word_truth facts tm
   in PURE_ONCE_REWRITE_TAC [th] (asms, g) end
 
+open aslCompleteCommonTheory
+
+val int_ss = bool_ss ++ intSimps.INT_REDUCE_ss
+
+val surface_bind = GSYM (SIMP_RULE bool_ss [LET_THM, ETA_THM]
+  sail2_concurrency_interfaceTheory.bind_def)
+val match_dispatch_clause = PART_MATCH lhs
+  (PURE_REWRITE_RULE [surface_bind] asl_decode_clause_at_see)
+val rewrite_guard = SIMP_CONV int_ss
+  (sail2_operators_mwordsTheory.slice_def :: dispatch_slice_simps)
+val bind_head = ``sail2_concurrency_interface$bind``
+val read_see = ``SEE_ref.read_from a.regstate = (seen:int)``
+
+(* Walk the right spine without simplifying the instruction bodies.
+   Keep the surviving guards in their original decoder order. *)
+fun reduce_dispatch_tac limit open_clause refine_guard outcome subgroup (asms,g) =
+  let
+    fun require field =
+      case List.find (aconv field) asms of
+        SOME th => th
+      | NONE => raise Fail ("Missing subgroup hypothesis: " ^ term_to_string field)
+    val known = map require (strip_conj subgroup)
+    val see = ASSUME (List.find (can (match_term read_see)) asms |> valOf)
+    val guard_conv = RATOR_CONV o RATOR_CONV o RAND_CONV
+    fun reduce 0 tm = REFL tm
+      | reduce n tm =
+      if is_cond tm then
+        MK_COMB (REFL (rator tm), reduce n (rand tm))
+      else if not (same_const (fst (strip_comb tm)) bind_head)
+      then REFL tm
+      else
+        let
+          val unfolded = open_clause tm
+          val conditional = rhs (concl unfolded)
+          val guard = #1 (boolSyntax.dest_cond conditional)
+          val canonical = (SIMP_CONV int_ss [see] THENC rewrite_guard THENC
+                           refine_guard conditional) guard
+          val proof = total (word_implies known) (mk_neg (rhs (concl canonical)))
+          val transformed =
+            case proof of
+              SOME negated =>
+                (guard_conv (K (TRANS canonical (EQF_INTRO negated))) THENC
+                 REWR_CONV (CONJUNCT2 (SPEC_ALL COND_CLAUSES))) conditional
+            | NONE => guard_conv (K canonical) conditional
+        in
+          TRANS (TRANS unfolded transformed) (reduce (n - 1) (rhs (concl transformed)))
+        end
+  in PURE_ONCE_REWRITE_TAC [reduce limit (outcome g)] (asms,g) end
+
 end

@@ -75,3 +75,9 @@ Theorem fpsimd_is_zero_word:
 Proof
   simp[armv9_p1Theory.IsZero_def, sail2_operators_mwordsTheory.zeros_def]
 QED
+
+Theorem fpsimd_rounding_threshold:
+  (0:real) ≤ 5 / 10 ∧ (0:real) ≤ 1 / 2
+Proof
+  simp[realTheory.REAL_LE_RDIV_EQ]
+QED

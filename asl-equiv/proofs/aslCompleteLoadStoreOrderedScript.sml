@@ -1,5 +1,5 @@
 Theory aslCompleteLoadStoreOrdered
-Ancestors aslCompleteLoadStoreDecode aslCompleteLoadStoreFeatures
+Ancestors aslCompleteLoadStoreDecode aslCompleteCommon
 Libs aslCompleteLoadStoreLib aslCompleteLoadStoreFeaturesLib aslEvalLib wordsLib
 
 open aslCompleteLoadStoreLib aslCompleteLoadStoreFeaturesLib
