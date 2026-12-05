@@ -161,6 +161,28 @@ Proof
        combinTheory.APPLY_UPDATE_THM]
 QED
 
+Theorem aligned_memory_witness_step:
+  word_bit 27 w ∧ ¬word_bit 25 w ∧
+  (∀a s. arm64_asl_full a ∧ state_rel s a ∧
+     a.regstate.int_reg "SEE" = -1 ∧ a.regstate.bitvector_64_reg "R0" = 0w ∧
+     a.regstate.bitvector_64_reg "HCR_EL2" = 0w ∧
+     a.regstate.bitvector_64_reg "TCR_EL1" = 0x100010w ⇒
+     IMAGE FST (DecodeA64_LoadStore (w2ui (PC_ref.read_from a.regstate)) w a) = {Value ()}) ⇒
+  ∃s a t.
+    state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
+    access_ok functional_storage Execute 4 s s.pc ∧
+    fetch functional_storage s = w ∧
+    (Value (),t) ∈ arm64_asl_next a
+Proof
+  strip_tac >>
+  irule memory_witness_step >> asm_simp_tac bool_ss [] >>
+  `(memory_witness w).regstate.bitvector_64_reg "HCR_EL2" = 0w` by
+    simp[memory_witness_def, asl_witness_def, witness_x64_def, combinTheory.APPLY_UPDATE_THM] >>
+  first_x_assum (qspecl_then [`memory_witness w`, `decode_witness w`] mp_tac) >>
+  asm_simp_tac bool_ss [memory_witness_regs, memory_witness_config] >>
+  strip_tac >> asm_simp_tac bool_ss [pred_setTheory.IN_SING]
+QED
+
 Theorem asl_load_store_pair_witnesses:
   w ∈ {0x28c00400w; 0x29c00400w; 0x68c00400w; 0x69c00400w;
        0xa8c00400w; 0xa9c00400w; 0xa8800400w; 0xa9800400w} ⇒

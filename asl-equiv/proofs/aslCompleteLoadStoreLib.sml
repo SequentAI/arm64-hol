@@ -25,7 +25,7 @@ val read_see = ``SEE_ref.read_from a.regstate = (seen:int)``
 
 (* Walk the right spine without simplifying the instruction bodies.
    Keep the surviving guards in their original decoder order. *)
-fun reduce_load_store_tac outcome subgroup (asms,g) =
+fun reduce_load_store_with_tac refine_guard outcome subgroup (asms,g) =
   let
     fun require field =
       case List.find (aconv field) asms of
@@ -49,7 +49,8 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
           val unfolded = TRANS entry clause
           val conditional = rhs (concl unfolded)
           val guard = #1 (boolSyntax.dest_cond conditional)
-          val canonical = (SIMP_CONV int_ss [see] THENC rewrite_guard) guard
+          val canonical = (SIMP_CONV int_ss [see] THENC rewrite_guard THENC
+                           refine_guard conditional) guard
           val proof = total (word_implies known) (mk_neg (rhs (concl canonical)))
           val transformed =
             case proof of
@@ -61,5 +62,7 @@ fun reduce_load_store_tac outcome subgroup (asms,g) =
           TRANS (TRANS unfolded transformed) (reduce (n - 1) (rhs (concl transformed)))
         end
   in PURE_ONCE_REWRITE_TAC [reduce 24 (outcome g)] (asms,g) end
+
+val reduce_load_store_tac = reduce_load_store_with_tac (K ALL_CONV)
 
 end

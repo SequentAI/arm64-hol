@@ -5,7 +5,8 @@ Ancestors
   aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate
   aslCompleteCommon aslCompleteBranchEffects aslCompleteBranchRejection aslCompleteBranchNonVacuity
   aslCompleteLoadStoreAtomic aslCompleteLoadStoreDecode aslCompleteLoadStoreExclusive
-  aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMulti aslCompleteLoadStoreOrdered
+  aslCompleteLoadStoreLane aslCompleteLoadStoreLiteral aslCompleteLoadStoreMops aslCompleteLoadStoreMulti
+  aslCompleteLoadStoreOrdered aslCompleteLoadStoreOrderedWitness
   aslCompleteLoadStorePair aslCompleteLoadStoreSingle aslCompleteLoadStoreUnallocated aslSimMem
   aslSimLogical aslSimMultiply aslSimScalar aslSimShift arm64Isa arm64Asl
 Libs aslCompleteLib aslEvalLib dep_rewrite intLib wordsLib
@@ -1380,4 +1381,35 @@ Triviality load_store_groups:
   w && 0x3b200c00w = 0x19000400w
 Proof
   blastLib.BBLAST_TAC
+QED
+
+Definition asl_load_store_pending_def:
+  asl_load_store_pending w ⇔
+    asl_load_store_pair_pending w ∨ asl_load_store_single_pending w ∨
+    asl_load_store_exclusive_pending w ∨ asl_load_store_atomic_pending w ∨
+    asl_load_store_ordered_pending w ∨ asl_load_store_mops_pending w
+End
+
+Theorem asl_complete_load_store:
+  ∀w. word_bit 27 w ∧ ¬word_bit 25 w ∧ ¬asl_load_store_pending w ⇒
+      asl_complete_word w
+Proof
+  simp_tac bool_ss [asl_load_store_pending_def, DE_MORGAN_THM] >>
+  rpt strip_tac >>
+  drule_all_then strip_assume_tac load_store_groups >|
+  [
+    metis_tac[asl_complete_load_store_pair],
+    metis_tac[asl_complete_load_store_literal],
+    metis_tac[asl_complete_load_store_multi],
+    irule asl_complete_load_store_lane >> fs[asl_load_store_ordered_pending_def],
+    metis_tac[asl_complete_load_store_structure_reserved],
+    metis_tac[asl_complete_load_store_exclusive],
+    metis_tac[asl_complete_load_store_scaled],
+    metis_tac[asl_complete_load_store_unscaled],
+    metis_tac[asl_complete_load_store_register],
+    metis_tac[asl_complete_load_store_atomic],
+    metis_tac[asl_complete_load_store_ordered],
+    irule asl_complete_word_of_load_store_progress_rejection >>
+    metis_tac[asl_load_store_mops_rejects]
+  ]
 QED
