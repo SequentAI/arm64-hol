@@ -194,6 +194,15 @@ Proof
     blastLib.BBLAST_TAC))
 QED
 
+Theorem pair_add_cast[local]:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w ((w2w (a:α word):word64) + i2w x):α word) = a + i2w x
+Proof
+  strip_tac >>
+  simp[wordsTheory.WORD_w2w_OVER_ADD, w2w_w2w_wide,
+       integer_wordTheory.w2w_i2w, wordsTheory.WORD_ALL_BITS]
+QED
+
 Theorem misc_pair_add[local]:
   opc = 2w ∨ opc = 6w ⇒
     asl_sim_both (SimdTwoMisc scalar q u size opc d n)

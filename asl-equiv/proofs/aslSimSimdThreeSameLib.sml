@@ -60,6 +60,18 @@ val LANE_VALUE_TAC =
      wordsTheory.WORD_OR_CLAUSES, wordsTheory.SHIFT_ZERO, wordsTheory.w2w_id,
      wordsTheory.WORD_ALL_BITS, word_or_ac])
 
+val cast_int_select =
+  INST [``f:int -> α word`` |-> ``i2w:int -> α word``]
+    (INST_TYPE [alpha |-> ``:int``, beta |-> alpha] (SPEC_ALL COND_RAND))
+
+val min_max_rules =
+  integerTheory.INT_MIN :: GSYM (CONJUNCT2 reduce_limit) :: cast_int_select ::
+  map (at_width narrow_select) lane_widths
+
+val narrow_arithmetic_rules =
+  List.concat (map (fn w =>
+    CONJUNCTS (SPEC_ALL (at_width narrow_word_arithmetic w))) lane_widths)
+
 fun FINISH_VALUE_TAC extra =
   simp_tac value_ss
     (extra @ [integer_wordTheory.w2w_i2w, add_vec_word, wordsTheory.WORD_ADD_0,
