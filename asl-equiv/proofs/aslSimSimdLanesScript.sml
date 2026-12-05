@@ -1,5 +1,5 @@
 Theory aslSimSimdLanes
-Ancestors arm64Simd integer_word aslSimCryptoLemmas
+Ancestors arm64Simd integer_word aslSimCryptoLemmas aslMemLemmas aslSimSimdArith
 Libs wordsLib
 
 Theorem simd_insert_low:
@@ -145,4 +145,48 @@ Proof
            ``f:num -> bool`` |-> ``λi. (v:α word) ' (i - lo)``]
       (INST_TYPE [alpha |-> ``:β``, beta |-> ``:γ``] (SPEC_ALL crypto_extract_disjoint))
      |> CONV_RULE (DEPTH_CONV BETA_CONV))
+QED
+
+Theorem test_mask_cast:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w (if c then ¬(0w:word64) else 0w):α word) =
+    if c then ¬0w else 0w
+Proof
+  strip_tac >> Cases_on `c` >> simp[wordsTheory.w2w_0] >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss)
+    [GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def, wordsTheory.w2w,
+     wordsTheory.word_1comp_def, wordsTheory.word_0] >>
+  rpt strip_tac >> `x < 64` by decide_tac >> simp[wordsTheory.WORD_NEG_1_T]
+QED
+
+Theorem narrow_select:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w (if c then w2w (a:α word) else (w2w b:word64)):α word) =
+  if c then a else b
+Proof
+  Cases_on `c` >> simp[aslMemLemmasTheory.w2w_w2w_wide]
+QED
+
+Theorem narrow_word_arithmetic:
+  dimindex(:α) ≤ 64 ⇒
+  ∀a b:word64.
+    (w2w (a + b):α word) = w2w a + w2w b ∧
+    (w2w (a - b):α word) = w2w a - w2w b ∧
+    (w2w (a * b):α word) = w2w a * w2w b
+Proof
+  strip_tac >>
+  `∀x y:int.
+    (w2w ((i2w x:word64) + i2w y):α word) = i2w x + i2w y ∧
+    (w2w ((i2w x:word64) - i2w y):α word) = i2w x - i2w y ∧
+    (w2w ((i2w x:word64) * i2w y):α word) = i2w x * i2w y` by
+    simp[integer_wordTheory.word_i2w_add, GSYM aslSimSimdArithTheory.simd_i2w_sub,
+         integer_wordTheory.word_i2w_mul, integer_wordTheory.w2w_i2w] >>
+  `∀w:word64. (i2w (w2i w):α word) = w2w w` by
+    (gen_tac >>
+     mp_tac (Q.SPEC `w2i (w:word64)` (INST_TYPE [beta |-> ``:64``] integer_wordTheory.w2w_i2w)) >>
+     asm_simp_tac (bool_ss ++ wordsLib.SIZES_ss) [integer_wordTheory.i2w_w2i] >>
+     disch_then (ACCEPT_TAC o SYM)) >>
+  rpt gen_tac >>
+  qpat_x_assum `∀x y:int. _` (qspecl_then [`w2i a`, `w2i b`] mp_tac) >>
+  asm_simp_tac bool_ss [integer_wordTheory.i2w_w2i]
 QED

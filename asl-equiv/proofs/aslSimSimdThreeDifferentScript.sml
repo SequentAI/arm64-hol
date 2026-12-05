@@ -38,17 +38,6 @@ val round_rules = map (fn w =>
   INST [``n:num`` |-> numSyntax.term_of_int w] simd_rshr
   |> SIMP_RULE numeric_ss []) [8,16,32]
 
-Theorem diff_abs[local]:
-  ABS (x - y) = if x < y then y - x else x - y
-Proof
-  simp[integerTheory.INT_ABS, integerTheory.INT_LT_SUB_RADD,
-       integerTheory.INT_NEG_SUB, integerTheory.INT_ADD_LID]
-QED
-
-val i2w_sub =
-  Q.SPECL [`x - y:int`, `y:int`] integer_wordTheory.word_i2w_add
-  |> REWRITE_RULE [GSYM wordsTheory.WORD_EQ_SUB_LADD, integerTheory.INT_SUB_ADD]
-
 val arithmetic_rules = [asl_int_word, extract_disjoint_insert, diff_abs] @ round_rules @
   List.concat (map (fn w => map (fn th => at_width th w)
     [integer_subrange_word, simd_signed_sat_q, simd_w2i_saturate]) lane_widths)
@@ -139,7 +128,7 @@ val VALUE_TAC =
   simp_tac value_ss
     [sail2_operators_mwordsTheory.add_vec_def, sail2_operators_mwordsTheory.sub_vec_def,
      sail2_valuesTheory.int_of_mword_def, lemTheory.w2ui_def,
-     GSYM integer_wordTheory.word_i2w_add, i2w_sub,
+     GSYM integer_wordTheory.word_i2w_add, simd_i2w_sub,
      integer_wordTheory.i2w_w2i, integer_wordTheory.i2w_pos, wordsTheory.n2w_w2n,
      integerTheory.INT_ADD_LID, wordsTheory.WORD_ADD_0]
 

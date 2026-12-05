@@ -19,6 +19,7 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   aslSimMemMultiLd{1,1x2,1x3,1x4,2,3,4}{B,H,S,D}Theory \
   aslSimMemLaneLd{B,H,S,R}{1,2,3,4}Theory \
   aslSimSimd{Across,Arith,Copy,Data,Extract,Imm,Lanes,Permute,Poly,ShiftImm,Table,ThreeDifferent,TwoMisc,TwoMiscEstimate,Vec}Theory \
+  aslSimSimdThreeSame{,Arith,Compare,Logic,Pair,Shift,Wrapping}Theory \
   aslSim{Alu,BitOp,Bitfield,Compare,Crc,Cssc,Divide,Extend,Extract,Immediate,Logical,Multiply,Scalar,Shift}Theory \
   aslSimCrypto{,Lemmas,Vector,Sha,Aes,Ext,Sm}Theory \
   aslCompleteBranch{Effects,ExceptionEntry,Rejection,NonVacuity}Theory \
@@ -77,10 +78,11 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
 `aslSimSimdData` collects the forward simulations for AdvSIMD modified
 immediates, permutes, table lookups, extracts, across-lane reductions,
 copies, three-register operations on lanes of different widths, shifts by
-an immediate, and two-register miscellaneous operations. `asl_simd_data_sim_both` covers every valid encoding
-of these constructors, including both choices of `ConstrainUnpredictableBool`
-at vector writes. `aslSim` lifts the result to `step` and `step_cv` under
-both `arm64_asl_ok` and `arm64_asl_full`. Its
+an immediate, two-register miscellaneous operations, and three-register
+operations on lanes of the same width. `asl_simd_data_sim_both` covers
+every valid encoding of these constructors, including both choices of
+`ConstrainUnpredictableBool` at vector writes. `aslSim` lifts the result to
+`step` and `step_cv` under both `arm64_asl_ok` and `arm64_asl_full`. Its
 `asl_complete_word_simd_data` applies to words whose `armv9_4` decode
 selects one of these constructors.
 
@@ -110,6 +112,13 @@ comparisons against zero, narrowing, widening shift, and unsigned reciprocal
 and reciprocal square-root estimates. For `URSQRTE`, a bounded-search lemma
 relates the ISA's executable search to the pure ASL loop. No profile change
 is needed.
+
+`asl_sim_simd_three_same` covers all 24 integer opcode codes for
+same-width scalar and vector operations, including halving add and
+subtract, bitwise operations, comparisons, pairwise add and min/max,
+register shifts, PMUL, and saturating doubling multiply-high. The register-shift
+proof uses the signed low byte of each shift operand symbolically.
+The saturation proofs account for the sticky FPSR.QC updates.
 
 ## Branches, exceptions and system instructions
 

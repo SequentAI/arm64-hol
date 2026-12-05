@@ -160,3 +160,22 @@ Proof
   simp[armv9_p1Theory.shl_int_general_def, integerTheory.int_ge, integerTheory.INT_LE,
        simd_shl_int]
 QED
+
+Theorem diff_abs:
+  ABS (x - y) = if x < y then y - x else x - y
+Proof
+  simp[integerTheory.INT_ABS, integerTheory.INT_LT_SUB_RADD,
+       integerTheory.INT_NEG_SUB, integerTheory.INT_ADD_LID]
+QED
+
+Theorem reduce_limit:
+  (if y < (x:int) then y else x) = int_min x y ∧
+  (if x < y then y else x) = max_int x y
+Proof
+  rw[integerTheory.INT_MIN, armv9_p1Theory.max_int_def] >>
+  intLib.ARITH_TAC
+QED
+
+Theorem simd_i2w_sub =
+  Q.SPECL [`x - y:int`, `y:int`] integer_wordTheory.word_i2w_add
+  |> REWRITE_RULE [GSYM wordsTheory.WORD_EQ_SUB_LADD, integerTheory.INT_SUB_ADD]
