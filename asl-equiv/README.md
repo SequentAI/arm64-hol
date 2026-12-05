@@ -148,6 +148,37 @@ aligned, related full-profile state for 41 words. They cover all 33
 pending clauses, including eight words handled by the generic HINT
 clause and separate witnesses for the two SYSL subencodings.
 
+## Loads and stores
+
+`asl_complete_load_store` covers the `DecodeA64_LoadStore` group (bit 27
+set and bit 25 clear) outside the syntactic predicate `asl_load_store_pending`.
+The proof follows all 295 ordered decoder clauses. It uses full-profile
+simulation for literal loads, immediate and register offsets, pairs, and
+multiple-structure and lane transfers. Rejection covers reserved encodings,
+disabled features, equal-destination pair loads that select `Constraint_UNDEF`,
+and MOPS register overlaps that select `Constraint_UNDEF`. The MOPS proof
+also checks the SEE retry that reaches SET or SETG.
+
+The pending masks cover these unmodeled families:
+
+- General-register base overlap on otherwise valid single and pair write-back.
+- CAS and CASP, ordinary and limited-ordered acquire/release transfers, and
+  single and pair exclusives.
+- LSE arithmetic and logical read-modify-write, SWP, LDAPR, and pointer
+  authentication loads LDRAA and LDRAB.
+- GPR and SIMD LDAPUR/STLUR, LDAPR/STLR with write-back, LDIAPP/STILP, and
+  the AdvSIMD LDAP1/STL1 forms.
+- CPY, CPYF and SET.
+
+HOL4 checks unconditional, aligned EL0 fetch-to-`Value ()` witnesses for 40
+words covering the non-MOPS masks. The nine MOPS examples cover the prologue,
+main and epilogue for CPY, CPYF and SET. These examples assume
+`(ARB : word64) = 0w` and `(ARB : bool) = F` because the exported model uses fixed
+arbitrary values for the MOPS stage-size and parameter-check stubs. The
+prologue obstruction shows that the minimum signed 64-bit choice cannot pass
+the stage-size assertions for an architectural clamped count. The reverse
+completeness theorem itself has no `ARB` assumptions.
+
 `lib/` is Lem's and Sail's HOL4 output as they ship it, except for the
 pure loops `while` and `until` in `sail2_values`: Lem's definitions of
 them could never be unfolded, since the termination relation they assume
