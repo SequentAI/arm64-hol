@@ -18,6 +18,43 @@ val unfold_fpsimd =
 val close_undefined = asm_simp_tac bool_ss
   [sail2_state_monadTheory.throwS_def, pred_setTheory.IN_SING, pairTheory.PAIR_EQ]
 
+fun seal_feature_undefined () =
+  let
+    val error = ``Error_Undefined ()``
+    val propagation = Q.prove (
+      `BIGUNION (IMAGE (λp. case p of
+          (Value u,s) => {(Ex (Throw ^error),s)} | (Ex e,s) => {(Ex e,s)})
+        ((if have then throwS ^error else returnS ()) a)) = throwS ^error a`,
+      Cases_on `have` >> simp
+        (sail2_state_monadTheory.returnS_def :: exception_simps))
+    val monads = [LET_THM, undefined_overrideTheory.undefined_int0_def,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+      sail2_state_monadTheory.returnS_def, sail2_state_monadTheory.throwS_def]
+  in
+    simp_tac bool_ss
+      [LET_THM, undefined_overrideTheory.undefined_int0_def,
+       sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+       sail2_state_monadTheory.returnS_def, pred_setTheory.BIGUNION_INSERT,
+       pred_setTheory.BIGUNION_EMPTY, pred_setTheory.IMAGE_INSERT,
+       pred_setTheory.IMAGE_EMPTY, pred_setTheory.UNION_EMPTY,
+       pairTheory.pair_case_def, pairTheory.UNCURRY, sail2_state_monadTheory.state_result_case_def,
+       sail2_state_monadTheory.throwS_def] >>
+    PURE_REWRITE_TAC [SIMP_RULE bool_ss monads propagation] >>
+    close_undefined
+  end
+
+val simplify_rejection = (fn (asms,g) =>
+  let val eval = DEPTH_CONV (fn t =>
+    if is_eq t andalso null (free_vars t) andalso wordsSyntax.is_word_type (type_of (lhs t))
+    then aslEvalLib.EXEC t else raise UNCHANGED)
+  in PURE_ONCE_REWRITE_TAC [QCONV eval (result_set g)] (asms,g) end) >>
+  simp_tac bool_ss
+    ([undefined_overrideTheory.undefined_range0_def,
+      undefined_overrideTheory.undefined_int0_def, undefined_overrideTheory.undefined_bitvector0_def, LET_THM,
+      sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.bindS_def,
+      sail2_state_monadTheory.returnS_def] @ exception_simps)
+
+
 val size = ``(w2w ((w:word32) >>> 22) : word2)``
 val flag_positions = [22,23,28,29,30]
 val flags = map (fn i => ``word_bit ^(numSyntax.term_of_int i) (w:word32)``) flag_positions
@@ -131,15 +168,22 @@ fun settle_fields facts =
       end
   in DEPTH_CONV project end
 
-fun reject_with_exec (asms,g) =
+val decoder_eval = computeLib.WEAK_CBV_CONV
+  (aslEvalLib.exec_cmp_with [``CheckFPAdvSIMDEnabled64``, ``FPCR_read``] I)
+
+
+fun reject_with_eval eval (asms,g) =
   let
-    val fields = (rewrite_guard THENC QCONV (settle_fields (word_facts asms))) (result_set g)
-    val evaluated = CONV_RULE (RAND_CONV aslEvalLib.EXEC) fields
+    val fields = (rewrite_guard THENC SIMP_CONV bool_ss [LET_THM] THENC
+      QCONV (settle_fields (word_facts asms))) (result_set g)
+    val evaluated = CONV_RULE (RAND_CONV eval) fields
   in
     (PURE_ONCE_REWRITE_TAC [evaluated] >> close_undefined) (asms,g)
   end
 
-fun reject_with_msb top low =
+val reject_with_exec = reject_with_eval decoder_eval
+
+fun with_msb finish top low =
   let
     val hi = numSyntax.term_of_int top
     val lo = numSyntax.term_of_int low
@@ -165,51 +209,109 @@ fun reject_with_msb top low =
       val bit = word_truth known test
       val reduced = CONV_RULE (RAND_CONV
         (RATOR_CONV (REWR_CONV (DB.fetch Thy (Name ^ "_def"))) THENC
-         SIMP_CONV bool_ss [LET_THM, msb, bit] THENC
-         aslEvalLib.EXEC)) fields
+         SIMP_CONV bool_ss [LET_THM, msb, bit] THENC finish)) fields
     in
-      (PURE_ONCE_REWRITE_TAC [reduced] >> close_undefined) (asms,g)
+      (PURE_ONCE_REWRITE_TAC [reduced]) (asms,g)
     end
   end
+
+fun reject_with_msb top low =
+  with_msb decoder_eval top low >> close_undefined
+
+fun resolve_word_tests (asms,g) =
+  let
+    val known = word_facts asms
+    val (mask,bits) = fixed_bits known
+    fun compared tm =
+      case fact_bits tm of
+        SOME (field,value) =>
+          let val shared = Word.andb (field,mask)
+              val differs = Word.andb (value,shared) <> Word.andb (bits,shared)
+              val decided = if differs then SOME false else
+                if shared = field then SOME true else NONE
+              val relevant = List.filter (fn formula =>
+                List.exists (fn atom =>
+                  case fact_bits atom of
+                    SOME (m,_) => Word.andb (m,field) <> 0w0
+                  | NONE => false) (strip_conj formula)) known
+          in
+            case decided of
+              SOME true => EQT_INTRO (word_implies relevant tm)
+            | SOME false => EQF_INTRO (word_implies relevant (mk_neg tm))
+            | NONE => raise UNCHANGED
+          end
+      | NONE => raise UNCHANGED
+    fun guarded tm =
+      let val (test,_,_) = dest_cond tm
+          val rewrite = case free_vars test of
+              [v] => if aconv v ``w:word32`` then compared test else raise UNCHANGED
+            | _ => raise UNCHANGED
+      in (RATOR_CONV (RATOR_CONV (RAND_CONV (K rewrite))) THENC
+          PURE_REWRITE_CONV [COND_CLAUSES]) tm
+      end handle HOL_ERR _ => raise UNCHANGED
+    val decided = QCONV (TOP_DEPTH_CONV guarded) (result_set g)
+  in (PURE_ONCE_REWRITE_TAC [decided] >> close_undefined) (asms,g) end
+
 
 fun reject_pending pending_defs =
   let
     val expand = PURE_REWRITE_RULE
       (pending_defs @ [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY])
-  in fn (asms,g) =>
+    fun prepare def =
       let
-        val facts = word_facts asms
-        val predicates = List.filter (fn tm =>
-          is_neg tm andalso List.exists (fn d =>
-            can (match_term (lhs (concl (SPEC_ALL d)))) (dest_neg tm)) pending_defs) asms
-        val (known,value) = fixed_bits facts
-        fun proved_mask eq =
-          case fact_bits eq of
-            SOME (mask,pattern) => Word.andb (known,mask) = mask andalso
-              Word.andb (value,mask) = pattern
-          | NONE => false
-        fun contradict pred =
-          let
-            val negated = expand (ASSUME pred)
-            val masks = find_terms proved_mask (concl negated)
-          in
-            if null masks then NONE
-            else
-              let
-                val checked = map (word_implies facts) masks
-                val th = SIMP_RULE bool_ss checked negated
-              in
-                if aconv (concl th) F then SOME th
-                else
-                  Option.map (fn good => MP (NOT_ELIM th) good)
-                    (total (word_implies facts o dest_neg) (concl th))
-              end
-          end
-      in
-        case List.mapPartial contradict predicates of
-          th :: _ => CONTR_TAC th (asms,g)
-        | [] => NO_TAC (asms,g)
-      end
+        val input = lhs (concl (SPEC_ALL def))
+        val predicate = mk_neg (mk_comb (rator input, ``w:word32``))
+        val negated = expand (ASSUME predicate)
+        val formula = dest_neg (concl negated)
+        fun check_mask eq = Option.map (fn field => (eq,field)) (fact_bits eq)
+        val masks = List.mapPartial check_mask
+          (find_terms is_eq formula)
+      in (predicate,negated,formula,masks) end
+    val candidates = map prepare pending_defs
+    fun negative_word_equality tm =
+      is_neg tm andalso is_eq (dest_neg tm) andalso
+      wordsSyntax.is_word_type (type_of (lhs (dest_neg tm))) andalso
+      (case free_vars tm of [v] => aconv v ``w:word32`` | _ => false)
+    fun contradict facts (known,value) (negated,formula,masks) =
+      let
+        fun have expression =
+          if List.exists (aconv expression) facts then ASSUME expression
+          else if is_conj expression then
+            let val (a,b) = dest_conj expression in CONJ (have a) (have b) end
+          else word_implies facts expression
+        fun derive mask expression =
+          if aconv mask expression then have mask
+          else if is_disj expression then
+            let val (left,right) = dest_disj expression
+            in if can (find_term (aconv mask)) left
+               then DISJ1 (derive mask left) right
+               else DISJ2 left (derive mask right)
+            end
+          else
+            let val (left,right) = dest_conj expression
+            in if can (find_term (aconv mask)) left
+               then CONJ (derive mask left) (have right)
+               else CONJ (have left) (derive mask right)
+            end
+        fun close [] = NONE
+          | close ((eq,(mask,pattern)) :: rest) =
+              if Word.andb (known,mask) <> mask orelse Word.andb (value,mask) <> pattern
+              then close rest
+              else
+                case total (derive eq) formula of
+                  NONE => close rest
+                | SOME th => SOME (MP (NOT_ELIM negated) th)
+      in close masks end
+  in fn (asms,g) =>
+    let
+      val facts = word_facts asms @ List.filter negative_word_equality asms
+      val bits = fixed_bits facts
+      val ths = List.mapPartial (fn (predicate,negated,formula,masks) =>
+        if List.exists (aconv predicate) asms then contradict facts bits (negated,formula,masks)
+        else NONE) candidates
+    in
+      case ths of th :: _ => CONTR_TAC th (asms,g) | [] => NO_TAC (asms,g)
+    end
   end
 
 fun split_fpsimd_bit bit (asms,g) =
@@ -220,6 +322,15 @@ fun split_fpsimd_bit bit (asms,g) =
         if Word.andb (known,mask) <> 0w0 then ALL_TAC (asms,g)
         else ASM_CASES_TAC ``word_bit ^(numSyntax.term_of_int bit) (w:word32)`` (asms,g)
       end
+
+fun on_known_bit bit flag tactic (asms,g) =
+  let
+    val (known,bits) = fixed_bits (word_facts asms)
+    val mask = Word.<< (0w1,Word.fromInt bit)
+  in
+    if Word.andb (known,mask) <> 0w0 andalso (Word.andb (bits,mask) <> 0w0) = flag
+    then tactic (asms,g) else ALL_TAC (asms,g)
+  end
 
 fun reject_floating_tac pending_defs decode =
   let
@@ -252,8 +363,10 @@ fun reject_fhm_tac () =
 
 val reject_frint = feature_rejection ``FEAT_FRINTTS`` armv9_p4Theory.HaveFrintExt_def
 
+fun fpsimd_see g = total (dispatch_number o rand o result_set) g
+
 fun on_see low high tac (asms,g) =
-  case total dispatch_number (result_set g) of
+  case fpsimd_see g of
     SOME n => if low <= n andalso n <= high then tac (asms,g) else ALL_TAC (asms,g)
   | NONE => ALL_TAC (asms,g)
 
