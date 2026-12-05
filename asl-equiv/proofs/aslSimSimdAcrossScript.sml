@@ -297,14 +297,6 @@ val REDUCE_WRITE_TAC =
   asm_simp_tac bool_ss [EL_LUPDATE_same, vreg_index_lt, w2w_vreg_low] >>
   CONV_TAC (DEPTH_CONV aslMemLib.VREG_ZEXT_CONV)
 
-Theorem reduce_limit[local]:
-  (if y < (x:int) then y else x) = int_min x y ∧
-  (if x < y then y else x) = max_int x y
-Proof
-  rw[integerTheory.INT_MIN, armv9_p1Theory.max_int_def] >>
-  intLib.ARITH_TAC
-QED
-
 Theorem put_lane_best[local]:
   dimindex(:α) = esize ∧ esize ≤ 64 ∧ (i2w (-&(2 ** esize)) : α word) = 0w ⇒
   put_lane esize 0 (lane_best u least esize nlanes v) =

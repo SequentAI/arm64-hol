@@ -1,5 +1,5 @@
 Theory aslSimSimdLanes
-Ancestors arm64Simd integer_word aslSimCryptoLemmas
+Ancestors arm64Simd integer_word aslSimCryptoLemmas aslMemLemmas
 Libs wordsLib
 
 Theorem simd_insert_low:
@@ -145,4 +145,33 @@ Proof
            ``f:num -> bool`` |-> ``λi. (v:α word) ' (i - lo)``]
       (INST_TYPE [alpha |-> ``:β``, beta |-> ``:γ``] (SPEC_ALL crypto_extract_disjoint))
      |> CONV_RULE (DEPTH_CONV BETA_CONV))
+QED
+
+Theorem test_mask_cast:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w (if c then ¬(0w:word64) else 0w):α word) =
+    if c then ¬0w else 0w
+Proof
+  strip_tac >> Cases_on `c` >> simp[wordsTheory.w2w_0] >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss)
+    [GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def, wordsTheory.w2w,
+     wordsTheory.word_1comp_def, wordsTheory.word_0] >>
+  rpt strip_tac >> `x < 64` by decide_tac >> simp[wordsTheory.WORD_NEG_1_T]
+QED
+
+Theorem pair_add_cast:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w ((w2w (a:α word):word64) + i2w x):α word) = a + i2w x
+Proof
+  strip_tac >>
+  simp[wordsTheory.WORD_w2w_OVER_ADD, w2w_w2w_wide,
+       integer_wordTheory.w2w_i2w, wordsTheory.WORD_ALL_BITS]
+QED
+
+Theorem narrow_select:
+  dimindex(:α) ≤ 64 ⇒
+  (w2w (if c then w2w (a:α word) else (w2w b:word64)):α word) =
+  if c then a else b
+Proof
+  Cases_on `c` >> simp[aslMemLemmasTheory.w2w_w2w_wide]
 QED

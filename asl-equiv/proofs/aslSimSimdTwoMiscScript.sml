@@ -106,18 +106,6 @@ Proof
     VALUE_TAC))
 QED
 
-Theorem test_mask_cast[local]:
-  dimindex(:α) ≤ 64 ⇒
-  (w2w (if c then ¬(0w:word64) else 0w):α word) =
-    if c then ¬0w else 0w
-Proof
-  strip_tac >> Cases_on `c` >> simp[wordsTheory.w2w_0] >>
-  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss)
-    [GSYM wordsTheory.WORD_EQ, wordsTheory.word_bit_def, wordsTheory.w2w,
-     wordsTheory.word_1comp_def, wordsTheory.word_0] >>
-  rpt strip_tac >> `x < 64` by decide_tac >> simp[wordsTheory.WORD_NEG_1_T]
-QED
-
 Theorem misc_compare[local]:
   opc = 8w ∨ opc = 9w ∨ opc = 10w ⇒
     asl_sim_both (SimdTwoMisc scalar q u size opc d n)
@@ -204,15 +192,6 @@ Proof
     simp_tac value_ss (shll_lanes @ [wordsTheory.w2w_LSL, wordsTheory.w2w_w2w,
                                     wordsTheory.WORD_ALL_BITS]) >>
     blastLib.BBLAST_TAC))
-QED
-
-Theorem pair_add_cast[local]:
-  dimindex(:α) ≤ 64 ⇒
-  (w2w ((w2w (a:α word):word64) + i2w x):α word) = a + i2w x
-Proof
-  strip_tac >>
-  simp[wordsTheory.WORD_w2w_OVER_ADD, w2w_w2w_wide,
-       integer_wordTheory.w2w_i2w, wordsTheory.WORD_ALL_BITS]
 QED
 
 Theorem misc_pair_add[local]:
