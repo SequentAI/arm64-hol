@@ -22,6 +22,7 @@ val early = aslEvalLib.exec_cmp_with no_power
 
 val floating_extensions =
   (computeLib.add_thms (witness_rules @ [lem_numTheory.realFromFrac_def,
+   arm64IsaTheory.condition_holds_def,
    realTheory.REAL_MUL_LZERO, realTheory.REAL_DIV_LZERO,
    intrealTheory.real_of_int_num, intrealTheory.INT_FLOOR_compute,
    realTheory.REAL_LT_REFL, realTheory.REAL_LE_REFL, realTheory.REAL_ADD_LID,
@@ -76,15 +77,33 @@ fun split_write_choice (asms,g) =
 
 val simplify_result = REFL_TAC ORELSE split_write_choice ORELSE simplify_fpsimd
 
+fun image_value_goal (asms,g) =
+  let val done = mk_eq (rand g, ``{Value () : (unit, exception) state_result}``)
+  in SUBGOAL_THEN done (fn th => simp_tac bool_ss [th, pred_setTheory.IN_SING]) (asms,g) end
+
 fun prepare_witness value =
   conj_tac >- EVAL_TAC >>
   irule fpsimd_witness_step >>
   conj_tac >- EVAL_TAC >>
   qexists_tac value >>
-  (fn (asms,g) =>
-    let val done = mk_eq (rand g, ``{Value () : (unit, exception) state_result}``)
-    in SUBGOAL_THEN done (fn th => simp_tac bool_ss [th, pred_setTheory.IN_SING]) (asms,g) end)
+  image_value_goal
+
+val prepare_retry_witness =
+  conj_tac >- EVAL_TAC >>
+  irule fpsimd_execute_witness_step >>
+  qexists_tac `0w:word128` >>
+  image_value_goal
 
 val enable_features = simp_tac bool_ss [aslLemmasTheory.asl_features_v94_eq]
+
+
+fun prepare_witness_set_for value =
+  simp_tac bool_ss [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY] >>
+  strip_tac >> pop_assum SUBST_ALL_TAC >>
+  prepare_witness value
+
+val prepare_witness_set = prepare_witness_set_for `0w:word128`
+val witness_step = eval_fpsimd >> simplify_result
+val witness_lane = eval_fp16 >> simplify_result
 
 end
