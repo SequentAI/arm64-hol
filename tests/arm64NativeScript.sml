@@ -153,14 +153,43 @@ val tiny_product = ``(256w, 8192w, 0w, 0w, [],
 val () = check_fault "fmul_traps_exact_tiny_when_ufe_enabled" enabled
   ``test_state 0x1e620820w ^tiny_product with fpcr := 0x800w`` ``FPException``;
 
-Theorem scalar_afp_controls:
-  fp_status 1w 0w (fp_binary 1w Fadd 1w 0x3ff0000000000000w) = SOME 0w ∧
-  fp_status 2w 0w (fp_binary 2w Fadd 1w 0x3ff0000000000000w) = SOME 0x90w ∧
-  (fp_unary 2w Fneg 0x7ff0000000000001w).value = 0x7ff0000000000001w ∧
-  fp_merge64 4w 0x123456789abcdef0ffffffffffffffffw 1w = 0x123456789abcdef00000000000000001w
-Proof
-  CONV_TAC cv_eval
-QED
+val afp_agreement = ``λw instr control status source other result.
+  agrees_with_status 0 (SOME (control,0w,status))
+    (w,instr,
+     (256w,8192w,0w,0w,[0w;3w;0w;0w],
+      [0x110000000000000000w;source;other;0w],REPLICATE 64 0w),
+     (260w,8192w,0w,0w,[0w;3w;0w;0w],
+      [result;source;other;0w],REPLICATE 64 0w))``;
+val fadd_afp = ``^afp_agreement 0x1e622820w (ScalarFpBinary Fadd 0w 1w 2w)``;
+val fneg_afp = ``^afp_agreement 0x1e614020w (ScalarFpUnary Fneg 0w 1w)``;
+val fmul_afp = ``^afp_agreement 0x1e620820w (ScalarFpBinary Fmul 0w 1w 2w)``;
+val () = app (fn (name, sample) =>
+    let
+      val statement = rhs (concl (DEPTH_CONV BETA_CONV sample))
+      val result = EQT_ELIM (cv_eval statement)
+        handle HOL_ERR _ => raise Fail (name ^ ": model case disagrees with step_cv")
+    in
+      ignore (save_thm (name, result))
+    end)
+  [("fadd_nep_merges_from_source",
+    ``^fadd_afp 4w 0w 0x223ff0000000000000w 0x333ff0000000000000w 0x224000000000000000w``),
+   ("fneg_nep_merges_from_destination",
+    ``^fneg_afp 4w 0w 0x223ff0000000000000w 0w 0x11bff0000000000000w``),
+   ("scvtf_nep_merges_from_destination",
+    ``^afp_agreement 0x1e620020w (ScalarFpFromGpr F F 0w 1w)
+      4w 0w 0x223ff0000000000000w 0w 0x114008000000000000w``),
+   ("fneg_ah_preserves_nan_sign",
+    ``^fneg_afp 2w 0w 0x7ff0000000000001w 0w 0x7ff0000000000001w``),
+   ("fadd_fiz_flushes_without_idc",
+    ``^fadd_afp 1w 0w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fadd_legacy_fz_flushes_input_with_idc",
+    ``^fadd_afp 0x1000000w 0x80w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fadd_ah_fz_keeps_denormal_input",
+    ``^fadd_afp 0x1000002w 0x90w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fmul_legacy_fz_flushes_tiny_result_with_ufc",
+    ``^fmul_afp 0x1000000w 8w 0x0010000000000000w 0x3fe0000000000000w 0w``),
+   ("fmul_ah_fz_flushes_tiny_result_with_ufc_and_ixc",
+    ``^fmul_afp 0x1000002w 0x18w 0x0010000000000000w 0x3fe0000000000000w 0w``)];
 
 val store_state = ``test_state 0xad000400w ^initial``;
 val load_state = ``test_state 0xad400420w ^initial``;

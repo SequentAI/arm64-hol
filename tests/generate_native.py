@@ -983,6 +983,7 @@ SCALAR_FP_PROBES = [
     ScalarFpProbe("fcvtns_x", "ScalarFpToGpr T 0w 1w", "fcvtns x0,d1"),
 ]
 SCALAR_FP_BY_NAME = {f"fp_{probe.name}": probe for probe in SCALAR_FP_PROBES}
+SCALAR_FMOV_TRANSFERS = ("fmov_to_d", "fmov_w", "fmov_x")
 for name, probe in SCALAR_FP_BY_NAME.items():
     text = canonical(probe.assembly)
     PROBES[name] = probe.instruction, (text,)
@@ -1020,6 +1021,7 @@ def write_simd_probes(directory: Path) -> None:
     integer_cases = [f"X({name}, -1, 0, 0, {base})" for name, *_, base in INTEGER_PROBES]
     wide = " || ".join(f"id == Case_{name}" for name in sorted(STRUCTURE_WIDE))
     post_register = " || ".join(f"id == Case_{name}" for name in sorted(STRUCTURE_INDEXED))
+    fmov_transfers = " || ".join(f"id == Case_{name}" for name in SCALAR_FMOV_TRANSFERS)
     (directory / "simd_probes.S").write_text("\n".join(asm) + "\n")
     (directory / "simd_probes.h").write_text(
         "#define SIMD_CASES(X) " + " ".join(cases)
@@ -1031,6 +1033,7 @@ def write_simd_probes(directory: Path) -> None:
         + " ".join(f"X({name}, -1, 0, 0, 0)" for name in SCALAR_FP_BY_NAME) + "\n"
         f"#define WIDE_CASE(id) ({wide})\n"
         f"#define POST_REGISTER_CASE(id) ({post_register})\n"
+        f"#define SCALAR_FMOV_TRANSFER(id) ({fmov_transfers})\n"
     )
 
 
@@ -1201,14 +1204,14 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
             l3_clz_zero.append(str(n))
         if name in simd_bases:
             simd_cases.append(f"({n},{simd_bases[name]})")
-        if name in SCALAR_FP_BY_NAME:
+        if name in SCALAR_FP_BY_NAME or name in SCALAR_FMOV_TRANSFERS:
             initial, fpcr, fpsr = initial.rsplit(maxsplit=2)
             final, final_fpcr, final_fpsr = final.rsplit(maxsplit=2)
             if final_fpcr != fpcr:
                 raise ValueError(f"{name} changed FPCR from {fpcr} to {final_fpcr}")
             fp_cases.append(f"({n},0x{fpcr}w,0x{fpsr}w,0x{final_fpsr}w)")
-            if n % 8 in SCALAR_FP_BY_NAME[name].l3_samples:
-                fp_l3_cases.append(str(n))
+        if name in SCALAR_FP_BY_NAME and n % 8 in SCALAR_FP_BY_NAME[name].l3_samples:
+            fp_l3_cases.append(str(n))
         instruction, _ = PROBES[name]
         # The replay scripts evaluate the right-hand side directly.
         cases.append("\n".join([

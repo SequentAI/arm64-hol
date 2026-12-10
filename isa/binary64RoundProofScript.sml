@@ -350,54 +350,6 @@ Proof
   simp[]
 QED
 
-Triviality fma_sign:
-  ∀a b c:word1.
-    ((a ?? b = c) ⇔ (a ≠ b) = (c = 1w)) ∧ ((a ?? b = 1w) ⇔ a ≠ b)
-Proof
-  WORD_DECIDE_TAC
-QED
-
-Theorem float_mul_add_finite_units:
-  0 < (d:num) ∧
-  float_value a = Float (real_of_int x / &d) ∧
-  float_value b = Float (real_of_int y / &d) ∧
-  float_value c = Float (real_of_int z / &d) ∧
-  sum_units = x * y + z * &d ∧
-  negative = (if sum_units = 0 then
-    if (float_is_zero a ∨ float_is_zero b) ∧ float_is_zero c ∧
-       (a.Sign ≠ b.Sign) = (c.Sign = 1w)
-    then a.Sign ≠ b.Sign else m = roundTowardNegative
-    else sum_units < 0) ⇒
-  float_mul_add m a b c =
-    float_round_with_flags m negative
-      (if negative then -(&Num (ABS sum_units) / (&d * &d))
-       else &Num (ABS sum_units) / (&d * &d))
-Proof
-  strip_tac >>
-  `float_to_real a = real_of_int x / &d ∧
-   float_to_real b = real_of_int y / &d ∧
-   float_to_real c = real_of_int z / &d` by
-    metis_tac[float_value_float_to_real] >>
-  qabbrev_tac `denom = (&d:real)` >>
-  `0 < denom ∧ 0 < denom * denom` by simp[Abbr `denom`, REAL_LT_MUL] >>
-  `float_to_real a * float_to_real b + float_to_real c =
-   real_of_int sum_units / (denom * denom)` by
-    (ASM_REWRITE_TAC [real_of_int_add, real_of_int_mul, real_of_int_num] >>
-     qpat_x_assum `0 < denom` mp_tac >>
-     SIMP_TAC bool_ss [GSYM (Abbr `denom`)] >> RealField.REAL_FIELD_TAC) >>
-  `(real_of_int sum_units / (denom * denom) = 0 ⇔ sum_units = 0) ∧
-   (real_of_int sum_units / (denom * denom) < 0 ⇔ sum_units < 0)` by
-    ASM_SIMP_TAC bool_ss [REAL_EQ_LDIV_EQ, REAL_LT_LDIV_EQ, REAL_MUL_LZERO,
-      GSYM (Q.INST [`n` |-> `0n`] real_of_int_num), real_of_int_11, real_of_int_lt] >>
-  qpat_x_assum `sum_units = _` kall_tac >>
-  ASM_SIMP_TAC bool_ss [float_mul_add_def, LET_THM, float_is_nan_def,
-    float_is_infinite_def, TypeBase.case_def_of ``:float_value``,
-    REAL_ENTIRE, GSYM float_is_zero_to_real, fma_sign] >>
-  Cases_on `sum_units = 0` >>
-  ASM_SIMP_TAC bool_ss [signed_integral_units, REAL_LT_REFL, INT_LT_REFL, REAL_DIV_LZERO,
-    real_of_int_num, INT_ABS_NUM, NUM_OF_INT, REAL_NEG_0, COND_ID, COND_CLAUSES]
-QED
-
 Triviality signed_float_zero:
   (float_is_zero (float_plus_zero (:'t # 'w)) ∧
    float_is_zero (float_minus_zero (:'t # 'w))) ∧

@@ -137,7 +137,7 @@ static int scalar_fp_case(enum case_id id)
     }
 }
 
-static void set_scalar_fp_operands(state *s, enum case_id id, size_t n)
+static void set_scalar_fp_inputs(state *s, enum case_id id, size_t n, int set_operands)
 {
     const struct { uint64_t a, b, control; } inputs[] = {
         {0x3ff0000000000000, 0x3ca0000000000000, 0},          // 1 and half an ulp
@@ -157,6 +157,8 @@ static void set_scalar_fp_operands(state *s, enum case_id id, size_t n)
     };
     s->fpcr = inputs[n].control;
     s->fpsr = n & 1 ? 2 : 0;
+    if (!set_operands)
+        return;
     s->vectors[2] = id == Case_fp_fcvtns_w || id == Case_fp_fcvtns_x
         ? to_integer[n] : inputs[n].a;
     s->vectors[4] = inputs[n].b;
@@ -171,7 +173,8 @@ static void set_scalar_fp_operands(state *s, enum case_id id, size_t n)
 static void run_case(const char *name, instruction code, enum case_id id,
                      int pointer_reg, int indexed, int stack, int vector_base)
 {
-    const int fp = scalar_fp_case(id);
+    const int fp_operands = scalar_fp_case(id);
+    const int fp = fp_operands || SCALAR_FMOV_TRANSFER(id);
     const uint64_t edges[] = {0, 0x100000000, 0xffffffff,
                               0x7fffffff, 0x80000000, UINT64_MAX};
     for (size_t n = 0; n < 8; ++n) {
@@ -279,7 +282,7 @@ static void run_case(const char *name, instruction code, enum case_id id,
         if (id == Case_br || id == Case_blr)
             s.regs[1] = (uint64_t)(256 + branch_delta);
         if (fp)
-            set_scalar_fp_operands(&s, id, n);
+            set_scalar_fp_inputs(&s, id, n, fp_operands);
         printf("%s\n", name);
         emit(&s, fp);
         if (pointer_reg >= 0)
