@@ -92,6 +92,18 @@ Proof
      GSYM f64_sqrt_positive_correct, restore_fp64_bits]
 QED
 
+(* The conditional IEEE rewrites need their own evaluation at the head. *)
+val fp64_eval = computeLib.copy (computeLib.the_compset ())
+  |> computeLib.add_thms [l3_fp64_arithmetic]
+  |> computeLib.add_conv (``f64_is_finite``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_is_zero``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_sign``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_add_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_mul_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_div_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_sqrt_positive``, 2, cv_eval)
+  |> computeLib.CBV_CONV;
+
 (* Register the recursive equation before importing rules that call it. *)
 val {Thy, T = types, C = constants, N} = Import.gen_inventory {thyname = "arm8"};
 fun is_crc_primitive name = name = "Poly32Mod2_loop_def_primitive";
@@ -105,14 +117,13 @@ val l3_compset = computeLib.copy (computeLib.the_compset ())
       fp_compare_bits, fp_real_lt_def, fp_magnitude_lt_def,
       fp_is_nan_bits, fp_is_infinite_bits, fp_is_zero_bits, fp_is_signalling_bits,
       float_abs_def, float_negate_def, float_to_fp64_def, fp64_equal_def, fp64_lessThan_def,
-      float_equal_def, float_less_than_def, clear_flags_def, l3_fp64_arithmetic])
-  |> computeLib.add_conv (``f64_is_finite``, 1, cv_eval)
-  |> computeLib.add_conv (``f64_is_zero``, 1, cv_eval)
-  |> computeLib.add_conv (``f64_sign``, 1, cv_eval)
-  |> computeLib.add_conv (``f64_add_finite``, 3, cv_eval)
-  |> computeLib.add_conv (``f64_mul_finite``, 3, cv_eval)
-  |> computeLib.add_conv (``f64_div_finite``, 3, cv_eval)
-  |> computeLib.add_conv (``f64_sqrt_positive``, 2, cv_eval);
+      float_equal_def, float_less_than_def, clear_flags_def, fp64_to_float_def,
+      fp64_isNan_def, fp64_isSignallingNan_def])
+  |> computeLib.add_conv (``fp64_add_with_flags``, 3, fp64_eval)
+  |> computeLib.add_conv (``fp64_sub_with_flags``, 3, fp64_eval)
+  |> computeLib.add_conv (``fp64_mul_with_flags``, 3, fp64_eval)
+  |> computeLib.add_conv (``fp64_div_with_flags``, 3, fp64_eval)
+  |> computeLib.add_conv (``fp64_sqrt_with_flags``, 2, fp64_eval);
 
 val l3_eval = REWRITE_CONV [l3_agrees_def, l3_fp_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.NextStateARM8_def, arm8Theory.Next_def]
   THENC computeLib.CBV_CONV l3_compset;
@@ -129,7 +140,9 @@ fun compare predicate name_prefix mismatch i =
     val result =
       if aconv value T then EQT_ELIM observed
       else if aconv value F then raise Fail (name ^ ": " ^ mismatch)
-      else raise Fail (name ^ ": incomplete l3_eval compset evaluation: " ^ term_to_string value)
+      else let val residual = term_to_string value
+           in raise Fail (name ^ ": incomplete l3_eval compset evaluation: " ^
+                          String.substring (residual, 0, Int.min (size residual, 512))) end
   in
     ignore (save_thm (name_prefix ^ name, PURE_REWRITE_RULE [GSYM def] result))
   end;
