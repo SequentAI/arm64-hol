@@ -27,6 +27,11 @@ stack alignment.
 that it refines the function-valued `step` and that any successfully decoded
 instruction encodes to the original word.
 
+`arm64StepTheory` exports `decode_of_encode_*`, `execute_*` and `step_*`
+for the integer, branch, scalar memory and FMOV forms used by CakeML.
+The execution and step equations are simplified at theory build time.
+The step equations include the alignment and fetch-permission premises.
+
 ## Build and check
 
 With Poly/ML and holbuild on PATH:
@@ -36,10 +41,15 @@ holbuild buildhol
 holbuild -j4 build arm64HolTheory
 case_scripts=(tests/arm64NativeCases[0-9]*Script.sml)
 case_scripts=("${case_scripts[@]##*/}")
-holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64IsaCvTheory \
+holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64StepTheory arm64IsaCvTheory \
   arm64CryptoVectorsTheory arm64NativeCasesTheory "${case_scripts[@]/Script.sml/Theory}" \
   arm64NativeCaseTableTheory arm64NativeTheory arm64L3Theory arm64HolTheory
 ```
+
+With a built HOL4 at the pinned revision, `Holmake -C isa --no-project`
+builds the ISA theories. A downstream `Holmakefile` can include `isa/`
+for those theories and `asl-equiv/proofs/` for the optional
+[Armv9.4-A equivalence package](asl-equiv/).
 
 ## Conformance
 

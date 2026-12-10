@@ -1,0 +1,2 @@
+INCLUDES = $(HOLDIR)/examples/Crypto/AES $(HOLDIR)/src/integer \
+           $(HOLDIR)/src/num/theories/cv_compute/automation
