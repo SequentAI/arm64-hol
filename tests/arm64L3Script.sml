@@ -1,6 +1,6 @@
 Theory arm64L3
-Ancestors arm64Native arm8_step machine_ieee binary_ieee binaryFloatGrid
-Libs wordsLib utilsLib arm64NativeCaseLib Import intReduce
+Ancestors arm64Native arm8_step machine_ieee binary_ieee binaryFloatGrid binary64Arith binary64Flags binary64
+Libs wordsLib utilsLib arm64NativeCaseLib Import intReduce cv_transLib
 
 Definition l3_state_def:
   l3_state (s:arm64_state) =
@@ -65,6 +65,33 @@ Definition l3_clz_is_cls_def:
     | _ => F
 End
 
+Triviality restore_fp64_bits:
+  (I ## float_to_fp64) ((I ## fp64_to_float) p) = p
+Proof
+  Cases_on `p` >> simp[float_to_fp64_fp64_to_float]
+QED
+
+Triviality l3_fp64_arithmetic:
+  (f64_is_finite a ∧ f64_is_finite b ⇒
+    fp64_add_with_flags m a b = f64_add_finite m a b) ∧
+  (f64_is_finite a ∧ f64_is_finite b ⇒
+    fp64_sub_with_flags m a b = f64_add_finite m a (b ?? 0x8000000000000000w)) ∧
+  (f64_is_finite a ∧ f64_is_finite b ⇒
+    fp64_mul_with_flags m a b = f64_mul_finite m a b) ∧
+  (f64_is_finite a ∧ f64_is_finite b ∧ ¬f64_is_zero b ⇒
+    fp64_div_with_flags m a b = f64_div_finite m a b) ∧
+  (f64_is_finite a ∧ ¬f64_is_zero a ∧ ¬f64_sign a ⇒
+    fp64_sqrt_with_flags m a = f64_sqrt_positive m a)
+Proof
+  rpt conj_tac >> strip_tac >>
+  asm_simp_tac bool_ss
+    [fp64_add_with_flags_def, fp64_sub_with_flags_def, fp64_mul_with_flags_def,
+     fp64_div_with_flags_def, fp64_sqrt_with_flags_def, combinTheory.o_THM,
+     GSYM f64_add_finite_correct, GSYM f64_sub_finite_correct,
+     GSYM f64_mul_finite_correct, GSYM f64_div_finite_correct,
+     GSYM f64_sqrt_positive_correct, restore_fp64_bits]
+QED
+
 (* Register the recursive equation before importing rules that call it. *)
 val {Thy, T = types, C = constants, N} = Import.gen_inventory {thyname = "arm8"};
 fun is_crc_primitive name = name = "Poly32Mod2_loop_def_primitive";
@@ -78,7 +105,14 @@ val l3_compset = computeLib.copy (computeLib.the_compset ())
       fp_compare_bits, fp_real_lt_def, fp_magnitude_lt_def,
       fp_is_nan_bits, fp_is_infinite_bits, fp_is_zero_bits, fp_is_signalling_bits,
       float_abs_def, float_negate_def, fp64_equal_def, fp64_lessThan_def,
-      float_equal_def, float_less_than_def]);
+      float_equal_def, float_less_than_def, clear_flags_def, l3_fp64_arithmetic])
+  |> computeLib.add_conv (``f64_is_finite``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_is_zero``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_sign``, 1, cv_eval)
+  |> computeLib.add_conv (``f64_add_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_mul_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_div_finite``, 3, cv_eval)
+  |> computeLib.add_conv (``f64_sqrt_positive``, 2, cv_eval);
 
 val l3_eval = REWRITE_CONV [l3_agrees_def, l3_fp_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.NextStateARM8_def, arm8Theory.Next_def]
   THENC computeLib.CBV_CONV l3_compset;

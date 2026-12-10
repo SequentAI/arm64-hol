@@ -952,22 +952,26 @@ class ScalarFpProbe:
     name: str
     instruction: str
     assembly: str
-    l3: bool = False
+    l3_samples: tuple[int, ...] = ()
+
+
+L3_FP_RMODE_SAMPLES = (0, 1, 2, 4, 7)
+L3_FP_FINITE_SAMPLES = (0,)
 
 
 SCALAR_FP_PROBES = [
-    ScalarFpProbe("fmov_to_s", "SimdTransfer FmovToS 0w 1w", "fmov s0,w1", True),
+    ScalarFpProbe("fmov_to_s", "SimdTransfer FmovToS 0w 1w", "fmov s0,w1", L3_FP_RMODE_SAMPLES),
     ScalarFpProbe("fmov_from_high", "SimdTransfer FmovHighToX 0w 1w", "fmov x0,v1.d[1]"),
     ScalarFpProbe("fmov_to_high", "SimdTransfer FmovXToHigh 0w 1w", "fmov v0.d[1],x1"),
-    ScalarFpProbe("fmov_d", "ScalarFpUnary FmovD 0w 1w", "fmov d0,d1", True),
-    ScalarFpProbe("fabs_d", "ScalarFpUnary Fabs 0w 1w", "fabs d0,d1", True),
-    ScalarFpProbe("fneg_d", "ScalarFpUnary Fneg 0w 1w", "fneg d0,d1", True),
-    ScalarFpProbe("fsqrt", "ScalarFpUnary Fsqrt 0w 1w", "fsqrt d0,d1"),
-    ScalarFpProbe("fadd", "ScalarFpBinary Fadd 0w 1w 2w", "fadd d0,d1,d2"),
-    ScalarFpProbe("fsub", "ScalarFpBinary Fsub 0w 1w 2w", "fsub d0,d1,d2"),
-    ScalarFpProbe("fmul", "ScalarFpBinary Fmul 0w 1w 2w", "fmul d0,d1,d2"),
-    ScalarFpProbe("fdiv", "ScalarFpBinary Fdiv 0w 1w 2w", "fdiv d0,d1,d2"),
-    ScalarFpProbe("fcmp", "ScalarFpCompare F F 1w 2w", "fcmp d1,d2", True),
+    ScalarFpProbe("fmov_d", "ScalarFpUnary FmovD 0w 1w", "fmov d0,d1", L3_FP_RMODE_SAMPLES),
+    ScalarFpProbe("fabs_d", "ScalarFpUnary Fabs 0w 1w", "fabs d0,d1", L3_FP_RMODE_SAMPLES),
+    ScalarFpProbe("fneg_d", "ScalarFpUnary Fneg 0w 1w", "fneg d0,d1", L3_FP_RMODE_SAMPLES),
+    ScalarFpProbe("fsqrt", "ScalarFpUnary Fsqrt 0w 1w", "fsqrt d0,d1", L3_FP_FINITE_SAMPLES),
+    ScalarFpProbe("fadd", "ScalarFpBinary Fadd 0w 1w 2w", "fadd d0,d1,d2", L3_FP_FINITE_SAMPLES),
+    ScalarFpProbe("fsub", "ScalarFpBinary Fsub 0w 1w 2w", "fsub d0,d1,d2", L3_FP_FINITE_SAMPLES),
+    ScalarFpProbe("fmul", "ScalarFpBinary Fmul 0w 1w 2w", "fmul d0,d1,d2", L3_FP_FINITE_SAMPLES),
+    ScalarFpProbe("fdiv", "ScalarFpBinary Fdiv 0w 1w 2w", "fdiv d0,d1,d2", L3_FP_FINITE_SAMPLES),
+    ScalarFpProbe("fcmp", "ScalarFpCompare F F 1w 2w", "fcmp d1,d2", L3_FP_RMODE_SAMPLES),
     ScalarFpProbe("fcmp_zero", "ScalarFpCompare F T 1w 0w", "fcmp d1,#0.0"),
     ScalarFpProbe("fcmpe", "ScalarFpCompare T F 1w 2w", "fcmpe d1,d2"),
     ScalarFpProbe("fcmpe_zero", "ScalarFpCompare T T 1w 0w", "fcmpe d1,#0.0"),
@@ -1203,7 +1207,7 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
             if final_fpcr != fpcr:
                 raise ValueError(f"{name} changed FPCR from {fpcr} to {final_fpcr}")
             fp_cases.append(f"({n},0x{fpcr}w,0x{fpsr}w,0x{final_fpsr}w)")
-            if SCALAR_FP_BY_NAME[name].l3 and not (int(fpcr, 16) & ~0xC00000):
+            if n % 8 in SCALAR_FP_BY_NAME[name].l3_samples:
                 fp_l3_cases.append(str(n))
         instruction, _ = PROBES[name]
         # The replay scripts evaluate the right-hand side directly.
