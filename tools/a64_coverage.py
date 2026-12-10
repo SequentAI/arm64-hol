@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import json
 import random
 import re
@@ -791,6 +792,37 @@ def samples(clause: Clause, count: int, rng: random.Random) -> list[int]:
     return sorted(words)
 
 
+SCALAR_FP_MNEMONICS = {
+    "fmov_float", "fabs_float", "fneg_float", "fsqrt_float",
+    "fadd_float", "fsub_float", "fmul_float", "fdiv_float",
+    "fcmp_float", "fcmpe_float", "scvtf_float_int", "ucvtf_float_int",
+    "fcvtns_float", "fmov_float_gen",
+}
+
+
+def scalar_fp_words(clause: Clause) -> set[int]:
+    if clause.mnemonic not in SCALAR_FP_MNEMONICS:
+        return set()
+    free = ~clause.mask & 0xFFFFFFFF
+    # Width, zero comparison and high-half transfer selectors are free in Sail.
+    selectors = (31, 23, 22, 19, 16, 3)
+    variants = [tuple((0, 1 << bit) if free & (1 << bit) else (0,))
+                for bit in selectors]
+    operand_bits = free & ~sum(1 << bit for bit in selectors)
+    return {
+        clause.value | sum(bits) | operands
+        for bits in itertools.product(*variants)
+        for operands in (0, operand_bits)
+    }
+
+
+def scalar_fp_modeled(word: int, clause: Clause) -> bool:
+    ftype = (word >> 22) & 3
+    if clause.mnemonic == "fmov_float_gen":
+        return ftype != 3
+    return ftype == 1
+
+
 # ---------------------------------------------------------------------------
 # HOL4 side.
 
@@ -880,7 +912,8 @@ fun native (name, thm) =
 
 fun l3 (name, thm) =
   if String.isPrefix "l3_agrees_native_case_" name orelse
-     String.isPrefix "l3_crc_agrees_native_case_" name then
+     String.isPrefix "l3_crc_agrees_native_case_" name orelse
+     String.isPrefix "l3_fp_agrees_native_case_" name then
     observed "l3" (name, thm)
   else if String.isPrefix "l3_clz_is_cls_native_case_" name then
     observed "l3_discrepancy" (name, thm)
@@ -952,9 +985,13 @@ def decode_state(valid: int, hit: int) -> str:
             else "partial" if hit else "missing")
 
 
-def coverage_report(repo: Path, clauses: list[Clause], rows, probes):
+def coverage_report(repo: Path, clauses: list[Clause], rows, probes,
+                    required_fp_words: frozenset[int] = frozenset()):
     words = sorted({w for w, *_ in rows})
     decoded = dict(zip(words, hol_decodes(words, repo), strict=True))
+    missing_fp = sorted(word for word in required_fp_words if not decoded[word])
+    if missing_fp:
+        raise SystemExit("Missing scalar FP words: " + ", ".join(f"{word:08x}" for word in missing_fp))
     per_clause = defaultdict(Counter)
     mismatches = []
     for word, sampled, status, owner in rows:
@@ -1063,10 +1100,16 @@ def main() -> None:
 
     rng = random.Random(0)
     rows = []
+    required_fp_words: set[int] = set()
+    sampled_fp_mnemonics: set[str] = set()
     for clause in clauses:
-        for word in samples(clause, args.samples, rng):
+        fp_words = scalar_fp_words(clause)
+        for word in sorted(set(samples(clause, args.samples, rng)) | fp_words):
             status, owner = sail_decode(word, clauses, by_group, interp)
             rows.append((word, clause, status, owner))
+            if word in fp_words and status == "valid" and owner is clause and scalar_fp_modeled(word, clause):
+                required_fp_words.add(word)
+                sampled_fp_mnemonics.add(clause.mnemonic)
     # CAS W0, W1, [X2] is valid at EL0. The model omits atomic accesses.
     cas_word = 0x88A07C41
     status, cas_clause = sail_decode(cas_word, clauses, by_group, interp)
@@ -1086,7 +1129,12 @@ def main() -> None:
             rows.append((word, owner, "valid", owner))
             sampled_words.add(word)
     repo = Path(__file__).resolve().parent.parent
-    report, add_widths, mismatches = coverage_report(repo, clauses, rows, probes)
+    missing_fp_mnemonics = SCALAR_FP_MNEMONICS - sampled_fp_mnemonics
+    if missing_fp_mnemonics:
+        raise SystemExit("Sail returned no modeled words for " + ", ".join(sorted(missing_fp_mnemonics)))
+    report, add_widths, mismatches = coverage_report(
+        repo, clauses, rows, probes, frozenset(required_fp_words))
+
 
     totals = defaultdict(Counter)
     for row in report:

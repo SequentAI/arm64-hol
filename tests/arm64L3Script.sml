@@ -1,5 +1,5 @@
 Theory arm64L3
-Ancestors arm64Native arm8_step
+Ancestors arm64Native arm8_step machine_ieee binary_ieee binaryFloatGrid
 Libs wordsLib utilsLib arm64NativeCaseLib Import intReduce
 
 Definition l3_state_def:
@@ -8,6 +8,9 @@ Definition l3_state_def:
       PC := s.pc;
       REG := s.regs;
       MEM := s.mem;
+      FP_REG := (λr. w2w (s.vregs r));
+      FPCR := w2w s.fpcr;
+      FPSR := w2w s.fpsr;
       SP_EL0 := s.sp;
       PSTATE := <| EL := 0w; SPS := F; N := FST s.nzcv;
                    Z := FST (SND s.nzcv); C := FST (SND (SND s.nzcv));
@@ -19,15 +22,32 @@ Definition l3_state_def:
       exception := NoException |>
 End
 
+Definition l3_observation_def:
+  l3_observation (s:arm8_state) ((pc,sp,nzcv_bits,link,regs,vectors,data) : observation) ⇔
+    s.PC = pc ∧ s.SP_EL0 = sp ∧ s.REG 30w = link ∧
+    bits_of_nzcv (s.PSTATE.N,s.PSTATE.Z,s.PSTATE.C,s.PSTATE.V) = nzcv_bits ∧
+    GENLIST (λi. s.REG (n2w i : word5)) 4 = regs ∧
+    GENLIST (λi. s.MEM (n2w (4096 + i) : word64)) 64 = data
+End
+
 Definition l3_agrees_def:
-  l3_agrees ((w,instr,before,(pc,sp,nzcv_bits,link,regs,vectors,data)) : native_case) ⇔
+  l3_agrees ((w,instr,before,after) : native_case) ⇔
     case NextStateARM8 (l3_state (abstract_state (test_state w before))) of
       NONE => F
-    | SOME s =>
-      s.PC = pc ∧ s.SP_EL0 = sp ∧ s.REG 30w = link ∧
-      bits_of_nzcv (s.PSTATE.N,s.PSTATE.Z,s.PSTATE.C,s.PSTATE.V) = nzcv_bits ∧
-      GENLIST (λi. s.REG (n2w i : word5)) 4 = regs ∧
-      GENLIST (λi. s.MEM (n2w (4096 + i) : word64)) 64 = data
+    | SOME s => l3_observation s after
+End
+
+Definition l3_fp_agrees_def:
+  l3_fp_agrees (control,status,final_status)
+      ((w,instr,before,(pc,sp,nzcv,link,regs,vectors,data)) : native_case) ⇔
+    let input = test_state w before with <| fpcr := control; fpsr := status |>
+    in case NextStateARM8 (l3_state (abstract_state input)) of
+         NONE => F
+       | SOME s =>
+           l3_observation s (pc,sp,nzcv,link,regs,vectors,data) ∧
+           s.FPCR = w2w control ∧ s.FPSR = w2w final_status ∧
+           GENLIST (λi. s.FP_REG (n2w i : word5)) 4 =
+             MAP (λv:word128. w2w v) vectors
 End
 
 (* At the pinned L3 revision, v8-iset.spec passes opcode bit 10 as
@@ -54,9 +74,13 @@ val l3_compset = computeLib.copy (computeLib.the_compset ())
        {Thy = Thy, T = types, C = List.filter (not o is_crc_primitive) constants, N = N})
   |> computeLib.add_thms
     (map snd (List.filter (not o is_crc_primitive o fst) (DB.definitions "arm8")) @
-     [arm64IsaCvTheory.lookup_word_def, arm64IsaCvTheory.lookup_default_def]);
+     [arm64IsaCvTheory.lookup_word_def, arm64IsaCvTheory.lookup_default_def,
+      fp_compare_bits, fp_real_lt_def, fp_magnitude_lt_def,
+      fp_is_nan_bits, fp_is_infinite_bits, fp_is_zero_bits, fp_is_signalling_bits,
+      float_abs_def, float_negate_def, fp64_equal_def, fp64_lessThan_def,
+      float_equal_def, float_less_than_def]);
 
-val l3_eval = REWRITE_CONV [l3_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.NextStateARM8_def, arm8Theory.Next_def]
+val l3_eval = REWRITE_CONV [l3_agrees_def, l3_fp_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.NextStateARM8_def, arm8Theory.Next_def]
   THENC computeLib.CBV_CONV l3_compset;
 
 fun compare predicate name_prefix mismatch i =
@@ -71,7 +95,7 @@ fun compare predicate name_prefix mismatch i =
     val result =
       if aconv value T then EQT_ELIM observed
       else if aconv value F then raise Fail (name ^ ": " ^ mismatch)
-      else raise Fail (name ^ ": incomplete l3_eval compset evaluation")
+      else raise Fail (name ^ ": incomplete l3_eval compset evaluation: " ^ term_to_string value)
   in
     ignore (save_thm (name_prefix ^ name, PURE_REWRITE_RULE [GSYM def] result))
   end;
@@ -85,3 +109,12 @@ val () = List.app (compare ``l3_agrees`` "l3_crc_agrees_"
   "L3 hardware value mismatch") (cases arm64NativeCasesTheory.native_crc_cases_def);
 val () = List.app (compare ``l3_agrees`` "l3_agrees_"
   "L3 hardware value mismatch") (cases arm64NativeCasesTheory.native_l3_cases_def);
+
+val fp_inputs = fp_cases ();
+fun compare_fp i =
+  case List.find (fn (index, _) => i = index) fp_inputs of
+    SOME (_, status) => compare ``l3_fp_agrees ^status`` "l3_fp_agrees_"
+      "L3 scalar FP observation mismatch" i
+  | NONE => raise Fail "no scalar FP status for L3 case";
+
+val () = List.app compare_fp (cases arm64NativeCasesTheory.native_fp_l3_cases_def);

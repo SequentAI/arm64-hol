@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assemble and execute single-instruction probes on native AArch64."""
 import argparse
+from dataclasses import dataclass
 from collections import Counter
 from pathlib import Path
 import platform
@@ -946,6 +947,43 @@ for name, instruction, assembly, _, aliases, _ in SIMD_PROBES + PERMUTE_SIMD_PRO
     PROBES[name] = instruction, tuple(canonical(text) for text in (assembly, *aliases))
 
 
+@dataclass(frozen=True)
+class ScalarFpProbe:
+    name: str
+    instruction: str
+    assembly: str
+    l3: bool = False
+
+
+SCALAR_FP_PROBES = [
+    ScalarFpProbe("fmov_to_s", "SimdTransfer FmovToS 0w 1w", "fmov s0,w1", True),
+    ScalarFpProbe("fmov_from_high", "SimdTransfer FmovHighToX 0w 1w", "fmov x0,v1.d[1]"),
+    ScalarFpProbe("fmov_to_high", "SimdTransfer FmovXToHigh 0w 1w", "fmov v0.d[1],x1"),
+    ScalarFpProbe("fmov_d", "ScalarFpUnary FmovD 0w 1w", "fmov d0,d1", True),
+    ScalarFpProbe("fabs_d", "ScalarFpUnary Fabs 0w 1w", "fabs d0,d1", True),
+    ScalarFpProbe("fneg_d", "ScalarFpUnary Fneg 0w 1w", "fneg d0,d1", True),
+    ScalarFpProbe("fsqrt", "ScalarFpUnary Fsqrt 0w 1w", "fsqrt d0,d1"),
+    ScalarFpProbe("fadd", "ScalarFpBinary Fadd 0w 1w 2w", "fadd d0,d1,d2"),
+    ScalarFpProbe("fsub", "ScalarFpBinary Fsub 0w 1w 2w", "fsub d0,d1,d2"),
+    ScalarFpProbe("fmul", "ScalarFpBinary Fmul 0w 1w 2w", "fmul d0,d1,d2"),
+    ScalarFpProbe("fdiv", "ScalarFpBinary Fdiv 0w 1w 2w", "fdiv d0,d1,d2"),
+    ScalarFpProbe("fcmp", "ScalarFpCompare F F 1w 2w", "fcmp d1,d2", True),
+    ScalarFpProbe("fcmp_zero", "ScalarFpCompare F T 1w 0w", "fcmp d1,#0.0"),
+    ScalarFpProbe("fcmpe", "ScalarFpCompare T F 1w 2w", "fcmpe d1,d2"),
+    ScalarFpProbe("fcmpe_zero", "ScalarFpCompare T T 1w 0w", "fcmpe d1,#0.0"),
+    ScalarFpProbe("scvtf_w", "ScalarFpFromGpr F F 0w 1w", "scvtf d0,w1"),
+    ScalarFpProbe("scvtf_x", "ScalarFpFromGpr T F 0w 1w", "scvtf d0,x1"),
+    ScalarFpProbe("ucvtf_w", "ScalarFpFromGpr F T 0w 1w", "ucvtf d0,w1"),
+    ScalarFpProbe("ucvtf_x", "ScalarFpFromGpr T T 0w 1w", "ucvtf d0,x1"),
+    ScalarFpProbe("fcvtns_w", "ScalarFpToGpr F 0w 1w", "fcvtns w0,d1"),
+    ScalarFpProbe("fcvtns_x", "ScalarFpToGpr T 0w 1w", "fcvtns x0,d1"),
+]
+SCALAR_FP_BY_NAME = {f"fp_{probe.name}": probe for probe in SCALAR_FP_PROBES}
+for name, probe in SCALAR_FP_BY_NAME.items():
+    text = canonical(probe.assembly)
+    PROBES[name] = probe.instruction, (text,)
+
+
 def write_simd_probes(directory: Path) -> None:
     asm = [f'{"literal_probe" if name.startswith("ldr_lit") else "straight"} {name}, "{assembly}"'
            for name, _, assembly, _, _, _ in SIMD_PROBES + PERMUTE_SIMD_PROBES + CRYPTO_SIMD_PROBES + STRUCTURE_PROBES + INTEGER_PROBES]
@@ -953,6 +991,8 @@ def write_simd_probes(directory: Path) -> None:
         f"X({name}, {pointer}, {int(name in SIMD_INDEXED)}, 0, {base})"
         for name, _, _, pointer, _, base in SIMD_PROBES
     ]
+    asm.extend(f'straight {name}, "{probe.assembly}"'
+               for name, probe in SCALAR_FP_BY_NAME.items())
     # Native dispatch uses the even register number times eight as a byte offset
     # into 16-byte entries; the four registers wrap from V31 to V0.
     for label, op, done in (("load", "ldp", "loads"), ("store", "stp", "stores")):
@@ -983,6 +1023,8 @@ def write_simd_probes(directory: Path) -> None:
         "#define CRYPTO_SIMD_CASES(X) " + " ".join(crypto_cases) + "\n"
         "#define STRUCTURE_CASES(X) " + " ".join(structure_cases) + "\n"
         "#define INTEGER_SIMD_CASES(X) " + " ".join(integer_cases) + "\n"
+        "#define SCALAR_FP_CASES(X) "
+        + " ".join(f"X({name}, -1, 0, 0, 0)" for name in SCALAR_FP_BY_NAME) + "\n"
         f"#define WIDE_CASE(id) ({wide})\n"
         f"#define POST_REGISTER_CASE(id) ({post_register})\n"
     )
@@ -1074,6 +1116,14 @@ struct
   fun case_def i =
     DB.fetch ("arm64NativeCases" ^ Int.toString (i div {CASE_SHARD_SIZE}))
       ("native_case_" ^ Int.toString i ^ "_def")
+
+  fun fp_cases () =
+    let
+      val (entries, _) = listSyntax.dest_list
+        (boolSyntax.rhs (Thm.concl arm64NativeCasesTheory.native_fp_cases_def))
+      fun entry t = let val (n, status) = pairSyntax.dest_pair t
+                    in (numSyntax.int_of_term n, status) end
+    in map entry entries end
 end
 """
     return files
@@ -1131,6 +1181,8 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
     l3_clz_zero = []
     crc_cases = []
     simd_cases = []
+    fp_cases = []
+    fp_l3_cases = []
     cases = []
     simd_bases = {name: base for name, *_, base in SIMD_PROBES + PERMUTE_SIMD_PROBES + CRYPTO_SIMD_PROBES + STRUCTURE_PROBES + INTEGER_PROBES}
     for i in range(0, len(rows), 3):
@@ -1145,6 +1197,14 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
             l3_clz_zero.append(str(n))
         if name in simd_bases:
             simd_cases.append(f"({n},{simd_bases[name]})")
+        if name in SCALAR_FP_BY_NAME:
+            initial, fpcr, fpsr = initial.rsplit(maxsplit=2)
+            final, final_fpcr, final_fpsr = final.rsplit(maxsplit=2)
+            if final_fpcr != fpcr:
+                raise ValueError(f"{name} changed FPCR from {fpcr} to {final_fpcr}")
+            fp_cases.append(f"({n},0x{fpcr}w,0x{fpsr}w,0x{final_fpsr}w)")
+            if SCALAR_FP_BY_NAME[name].l3 and not (int(fpcr, 16) & ~0xC00000):
+                fp_l3_cases.append(str(n))
         instruction, _ = PROBES[name]
         # The replay scripts evaluate the right-hand side directly.
         cases.append("\n".join([
@@ -1173,6 +1233,13 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
     lines += ["Definition native_simd_cases_def:",
               "  native_simd_cases : (num # num) list =",
               "    [" + ";\n     ".join(groups) + "]", "End", ""]
+    groups = ["; ".join(fp_cases[i:i + 4]) for i in range(0, len(fp_cases), 4)]
+    lines += ["Definition native_fp_cases_def:",
+              "  native_fp_cases : (num # word64 # word64 # word64) list =",
+              "    [" + ";\n     ".join(groups) + "]", "End", ""]
+    lines += ["Definition native_fp_l3_cases_def:",
+              "  native_fp_l3_cases : num list =",
+              "    [" + "; ".join(fp_l3_cases) + "]", "End", ""]
     return case_files("\n".join(lines), cases), count
 
 
