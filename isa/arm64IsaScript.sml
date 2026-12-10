@@ -1,7 +1,9 @@
 (* A64 little-endian EL0 instructions, Arm DDI 0487 and DDI 0602. *)
 Theory arm64Isa
-Ancestors arm64Crypto arm64Simd words list
+Ancestors arm64Crypto arm64Simd arm64Fp words list
 Libs wordsLib intLib
+val _ = Parse.hide "flags";
+val () = numLib.temp_prefer_num ();
 val () = intLib.deprecate_int ();
 val () = app (fn n =>
   type_abbrev ("word" ^ Int.toString n, wordsSyntax.mk_word_type
@@ -33,7 +35,9 @@ Datatype:
     nzcv : bool # bool # bool # bool;
     vregs : 'v;
     mem : 'm;
-    perms : 'p
+    perms : 'p;
+    fpcr : word64;
+    fpsr : word64
   |>
 End
 
@@ -74,7 +78,7 @@ Datatype:
 End
 
 Datatype:
-  simd_transfer = FmovW | FmovX | FmovToD
+  simd_transfer = FmovW | FmovX | FmovToD | FmovToS | FmovHighToX | FmovXToHigh
 End
 
 Datatype:
@@ -143,11 +147,16 @@ Datatype:
   | SimdExtract bool word5 word5 word5 word4
   | SimdShiftImm bool bool bool word4 word3 word5 word5 word5
   | SimdTransfer simd_transfer word5 word5
+  | ScalarFpUnary arm_fp_unary word5 word5
+  | ScalarFpBinary arm_fp_binary word5 word5 word5
+  | ScalarFpCompare bool bool word5 word5
+  | ScalarFpFromGpr bool bool word5 word5
+  | ScalarFpToGpr bool word5 word5
   | Nop
 End
 
 Datatype:
-  fault_kind = Unsupported | PCAlignment | SPAlignment | Fetch | Load | Store
+  fault_kind = Unsupported | PCAlignment | SPAlignment | Fetch | Load | Store | FPException
 End
 
 Datatype:
@@ -389,7 +398,24 @@ End
 Definition simd_transfer_base_def:
   simd_transfer_base FmovW = 0x1e260000w ∧
   simd_transfer_base FmovX = 0x9e660000w ∧
-  simd_transfer_base FmovToD = 0x9e670000w
+  simd_transfer_base FmovToD = 0x9e670000w ∧
+  simd_transfer_base FmovToS = 0x1e270000w ∧
+  simd_transfer_base FmovHighToX = 0x9eae0000w ∧
+  simd_transfer_base FmovXToHigh = 0x9eaf0000w
+End
+
+Definition fp_unary_base_def:
+  fp_unary_base FmovD = 0x1e604000w ∧
+  fp_unary_base Fabs = 0x1e60c000w ∧
+  fp_unary_base Fneg = 0x1e614000w ∧
+  fp_unary_base Fsqrt = 0x1e61c000w
+End
+
+Definition fp_binary_base_def:
+  fp_binary_base Fadd = 0x1e602800w ∧
+  fp_binary_base Fsub = 0x1e603800w ∧
+  fp_binary_base Fmul = 0x1e600800w ∧
+  fp_binary_base Fdiv = 0x1e601800w
 End
 
 Definition simd_shift_imm_ok_def:
@@ -453,6 +479,23 @@ Definition classify_simd_def:
       if unary = simd_transfer_base FmovW then SOME (SimdTransfer FmovW d n)
       else if unary = simd_transfer_base FmovX then SOME (SimdTransfer FmovX d n)
       else if unary = simd_transfer_base FmovToD then SOME (SimdTransfer FmovToD d n)
+      else if unary = simd_transfer_base FmovToS then SOME (SimdTransfer FmovToS d n)
+      else if unary = simd_transfer_base FmovHighToX then SOME (SimdTransfer FmovHighToX d n)
+      else if unary = simd_transfer_base FmovXToHigh then SOME (SimdTransfer FmovXToHigh d n)
+      else if unary = fp_unary_base FmovD then SOME (ScalarFpUnary FmovD d n)
+      else if unary = fp_unary_base Fabs then SOME (ScalarFpUnary Fabs d n)
+      else if unary = fp_unary_base Fneg then SOME (ScalarFpUnary Fneg d n)
+      else if unary = fp_unary_base Fsqrt then SOME (ScalarFpUnary Fsqrt d n)
+      else if w && 0xffe0fc00w = fp_binary_base Fadd then SOME (ScalarFpBinary Fadd d n m)
+      else if w && 0xffe0fc00w = fp_binary_base Fsub then SOME (ScalarFpBinary Fsub d n m)
+      else if w && 0xffe0fc00w = fp_binary_base Fmul then SOME (ScalarFpBinary Fmul d n m)
+      else if w && 0xffe0fc00w = fp_binary_base Fdiv then SOME (ScalarFpBinary Fdiv d n m)
+      else if w && 0xffe0fc07w = 0x1e602000w then
+        SOME (ScalarFpCompare (word_bit 4 w) (word_bit 3 w) n m)
+      else if unary && 0x7ffeffffw = 0x1e620000w then
+        SOME (ScalarFpFromGpr (word_bit 31 w) (word_bit 16 w) d n)
+      else if unary && 0x7fffffffw = 0x1e600000w then
+        SOME (ScalarFpToGpr (word_bit 31 w) d n)
       else if w && 0x8f200400w = 0x0e200400w then
         SOME (SimdThreeSame (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
                 (w2w (w >>> 22)) (w2w (w >>> 11)) d n m)
@@ -759,6 +802,16 @@ Definition encode_def:
      else NONE) ∧
   encode (SimdTransfer op d n) =
     SOME (simd_transfer_base op || reg_fields d n 0w) ∧
+  encode (ScalarFpUnary op d n) =
+    SOME (fp_unary_base op || reg_fields d n 0w) ∧
+  encode (ScalarFpBinary op d n m) =
+    SOME (fp_binary_base op || reg_fields d n m) ∧
+  encode (ScalarFpCompare signal_all zero n m) =
+    SOME (0x1e602000w || flag_field signal_all 4 || flag_field zero 3 || reg_fields 0w n m) ∧
+  encode (ScalarFpFromGpr sf unsigned d n) =
+    SOME (0x1e620000w || flag_field sf 31 || flag_field unsigned 16 || reg_fields d n 0w) ∧
+  encode (ScalarFpToGpr sf d n) =
+    SOME (0x1e600000w || flag_field sf 31 || reg_fields d n 0w) ∧
   encode Nop = SOME 0xd503201fw
 End
 
@@ -1306,7 +1359,10 @@ End
 Definition simd_extract_def:
   simd_extract FmovW (v:word128) = (w2w (w2w v : word32) : word64) ∧
   simd_extract FmovX v = w2w v ∧
-  simd_extract FmovToD v = 0w
+  simd_extract FmovHighToX v = w2w (v >>> 64) ∧
+  simd_extract FmovToD v = 0w ∧
+  simd_extract FmovToS v = 0w ∧
+  simd_extract FmovXToHigh v = 0w
 End
 
 Definition execute_with_def:
@@ -1528,9 +1584,45 @@ Definition execute_with_def:
       (shift_imm_value scalar q u immh immb opc (ops.get_vec s.vregs n)
          (ops.get_vec s.vregs d)) s.vregs)) ∧
   execute_with ops (SimdTransfer op d n) s =
-    (if op = FmovToD then
-       Next (advance (s with vregs := ops.put_vec d (w2w (gpr ops s n)) s.vregs))
+    (if op = FmovToD ∨ op = FmovToS ∨ op = FmovXToHigh then
+       let value = gpr ops s n;
+           vec = if op = FmovToS then w2w (w2w value : word32)
+                 else if op = FmovXToHigh then
+                   w2w (w2w (ops.get_vec s.vregs d) : word64) || (w2w value << 64)
+                 else w2w value
+       in Next (advance (s with vregs := ops.put_vec d vec s.vregs))
      else Next (advance (set_gpr ops d (simd_extract op (ops.get_vec s.vregs n)) s))) ∧
+  execute_with ops (ScalarFpUnary op d n) s =
+    (let result = fp_unary s.fpcr op (w2w (ops.get_vec s.vregs n)) in
+     case fp_status s.fpcr s.fpsr result of
+       NONE => Fault FPException
+     | SOME fpsr => Next (advance (s with <| fpsr := fpsr; vregs := ops.put_vec d
+         (if op = FmovD then w2w result.value
+          else fp_merge64 s.fpcr (ops.get_vec s.vregs d) result.value) s.vregs |>))) ∧
+  execute_with ops (ScalarFpBinary op d n m) s =
+    (let source = ops.get_vec s.vregs n;
+         result = fp_binary s.fpcr op (w2w source) (w2w (ops.get_vec s.vregs m))
+     in case fp_status s.fpcr s.fpsr result of
+       NONE => Fault FPException
+     | SOME fpsr => Next (advance (s with <| fpsr := fpsr; vregs := ops.put_vec d
+         (fp_merge64 s.fpcr source result.value) s.vregs |>))) ∧
+  execute_with ops (ScalarFpCompare signal_all zero n m) s =
+    (let result = fp_compare s.fpcr signal_all (w2w (ops.get_vec s.vregs n))
+         (if zero then 0w else w2w (ops.get_vec s.vregs m))
+     in case fp_status s.fpcr s.fpsr result of
+       NONE => Fault FPException
+     | SOME fpsr => Next (advance (s with <| fpsr := fpsr; nzcv := result.value |>))) ∧
+  execute_with ops (ScalarFpFromGpr sf unsigned d n) s =
+    (let result = fp_from_gpr s.fpcr sf unsigned (gpr ops s n) in
+     case fp_status s.fpcr s.fpsr result of
+       NONE => Fault FPException
+     | SOME fpsr => Next (advance (s with <| fpsr := fpsr; vregs := ops.put_vec d
+         (fp_merge64 s.fpcr (ops.get_vec s.vregs d) result.value) s.vregs |>))) ∧
+  execute_with ops (ScalarFpToGpr sf d n) s =
+    (let result = fp_to_gpr s.fpcr sf (w2w (ops.get_vec s.vregs n)) in
+     case fp_status s.fpcr s.fpsr result of
+       NONE => Fault FPException
+     | SOME fpsr => Next (advance (set_gpr ops d result.value (s with fpsr := fpsr)))) ∧
   execute_with ops Nop s = Next (advance s)
 End
 
