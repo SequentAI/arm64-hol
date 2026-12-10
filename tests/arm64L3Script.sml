@@ -108,6 +108,12 @@ val fp64_eval = computeLib.copy (computeLib.the_compset ())
 val {Thy, T = types, C = constants, N} = Import.gen_inventory {thyname = "arm8"};
 fun is_crc_primitive name = name = "Poly32Mod2_loop_def_primitive";
 val l3_compset = computeLib.copy (computeLib.the_compset ())
+  (* Imported rules capture the entries for constants they call. *)
+  |> (fn cs => foldl (fn ((tm, arity), acc) =>
+        computeLib.add_conv (tm, arity, fp64_eval) (computeLib.scrub_const acc tm)) cs
+        [(``fp64_add_with_flags``, 3), (``fp64_sub_with_flags``, 3),
+         (``fp64_mul_with_flags``, 3), (``fp64_div_with_flags``, 3),
+         (``fp64_sqrt_with_flags``, 2)])
   |> (fn cs => computeLib.scrub_const cs ``Poly32Mod2_loop``)
   |> utilsLib.add_theory ([arm8Theory.Poly32Mod2_loop_def],
        {Thy = Thy, T = types, C = List.filter (not o is_crc_primitive) constants, N = N})
@@ -118,12 +124,7 @@ val l3_compset = computeLib.copy (computeLib.the_compset ())
       fp_is_nan_bits, fp_is_infinite_bits, fp_is_zero_bits, fp_is_signalling_bits,
       float_abs_def, float_negate_def, float_to_fp64_def, fp64_equal_def, fp64_lessThan_def,
       float_equal_def, float_less_than_def, clear_flags_def, fp64_to_float_def,
-      fp64_isNan_def, fp64_isSignallingNan_def])
-  |> computeLib.add_conv (``fp64_add_with_flags``, 3, fp64_eval)
-  |> computeLib.add_conv (``fp64_sub_with_flags``, 3, fp64_eval)
-  |> computeLib.add_conv (``fp64_mul_with_flags``, 3, fp64_eval)
-  |> computeLib.add_conv (``fp64_div_with_flags``, 3, fp64_eval)
-  |> computeLib.add_conv (``fp64_sqrt_with_flags``, 2, fp64_eval);
+      fp64_isNan_def, fp64_isSignallingNan_def]);
 
 val l3_eval = REWRITE_CONV [l3_agrees_def, l3_fp_agrees_def, l3_clz_is_cls_def, arm8_stepTheory.NextStateARM8_def, arm8Theory.Next_def]
   THENC computeLib.CBV_CONV l3_compset;
