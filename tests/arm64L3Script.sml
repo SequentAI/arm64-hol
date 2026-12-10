@@ -104,7 +104,7 @@ val l3_compset = computeLib.copy (computeLib.the_compset ())
      [arm64IsaCvTheory.lookup_word_def, arm64IsaCvTheory.lookup_default_def,
       fp_compare_bits, fp_real_lt_def, fp_magnitude_lt_def,
       fp_is_nan_bits, fp_is_infinite_bits, fp_is_zero_bits, fp_is_signalling_bits,
-      float_abs_def, float_negate_def, fp64_equal_def, fp64_lessThan_def,
+      float_abs_def, float_negate_def, float_to_fp64_def, fp64_equal_def, fp64_lessThan_def,
       float_equal_def, float_less_than_def, clear_flags_def, l3_fp64_arithmetic])
   |> computeLib.add_conv (``f64_is_finite``, 1, cv_eval)
   |> computeLib.add_conv (``f64_is_zero``, 1, cv_eval)
