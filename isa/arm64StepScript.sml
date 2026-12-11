@@ -16,11 +16,8 @@ Proof
   Cases_on `rejected` >> simp[]
 QED
 
-Triviality word_eq_cond:
-  ((x:word32) = (if b then y else z)) ⇔ (if b then x = y else x = z)
-Proof
-  Cases_on `b` >> simp[]
-QED
+val word_eq_cond =
+  SIMP_CONV bool_ss [COND_RAND] ``(x:word32) = (if b then y else z)``
 
 val prepare_decode_tac =
   strip_tac >>
@@ -63,216 +60,156 @@ fun classify_guards (asms, g) =
     CONV_TAC (LAND_CONV select) (asms, g)
   end
 
-val finish_decode_tac =
-  simp[optionTheory.SOME_11, arm64_instr_11] >> blastLib.BBLAST_TAC
+val decode_of_encode_tac =
+  prepare_decode_tac >>
+  open_classifier_tac >>
+  classify_guards >>
+  (simp[optionTheory.SOME_11, arm64_instr_11] >> blastLib.BBLAST_TAC)
 
 Theorem decode_of_encode_nop:
   encode Nop = SOME w ⇒ decode feat w = SOME Nop
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_move_wide:
   encode (MoveWide sf opc hw d imm) = SOME w ⇒
   decode feat w = SOME (MoveWide sf opc hw d imm)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_logical_imm:
   encode (LogicalImm sf opc N immr imms d n) = SOME w ⇒
   decode feat w = SOME (LogicalImm sf opc N immr imms d n)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_logical_reg:
   encode (LogicalReg sf opc invert shift d n m amount) = SOME w ⇒
   decode feat w = SOME (LogicalReg sf opc invert shift d n m amount)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_add_shift:
   encode (AddShift sf sub setflags shift d n m amount) = SOME w ⇒
   decode feat w = SOME (AddShift sf sub setflags shift d n m amount)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_add_imm:
   encode (AddImm sf sub setflags shift d n imm) = SOME w ⇒
   decode feat w = SOME (AddImm sf sub setflags shift d n imm)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_bitfield:
   encode (Bitfield sf opc d n immr imms) = SOME w ⇒
   decode feat w = SOME (Bitfield sf opc d n immr imms)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_extract:
   encode (Extract sf d n m amount) = SOME w ⇒
   decode feat w = SOME (Extract sf d n m amount)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_variable_shift:
   encode (VariableShift sf shift d n m) = SOME w ⇒
   decode feat w = SOME (VariableShift sf shift d n m)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_divide:
   encode (Divide sf signed d n m) = SOME w ⇒
   decode feat w = SOME (Divide sf signed d n m)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_mul_high:
   encode (MulHigh signed d n m) = SOME w ⇒
   decode feat w = SOME (MulHigh signed d n m)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_mul_add:
   encode (MulAdd sf sub d n m a) = SOME w ⇒
   decode feat w = SOME (MulAdd sf sub d n m a)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_select:
   encode (Select sf opc d n m cond) = SOME w ⇒
   decode feat w = SOME (Select sf opc d n m cond)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_cond_compare:
   encode (CondCompare sf sub imm n y cond nzcv_bits) = SOME w ⇒
   decode feat w = SOME (CondCompare sf sub imm n y cond nzcv_bits)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_add_carry:
   encode (AddCarry sf sub setflags d n m) = SOME w ⇒
   decode feat w = SOME (AddCarry sf sub setflags d n m)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_branch_imm:
   encode (BranchImm link imm) = SOME w ⇒
   decode feat w = SOME (BranchImm link imm)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_bcond:
   encode (BCond cond imm) = SOME w ⇒
   decode feat w = SOME (BCond cond imm)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_br:
   encode (Br n) = SOME w ⇒
   decode feat w = SOME (Br n)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_pc_address:
   encode (PcAddress page d imm) = SOME w ⇒
   decode feat w = SOME (PcAddress page d imm)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_mem_imm_scaled:
   encode (MemImm F opc memsz t n (Scaled imm)) = SOME w ⇒
   decode feat w = SOME (MemImm F opc memsz t n (Scaled imm))
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_mem_imm_unscaled:
   encode (MemImm F opc memsz t n (Unscaled Offset imm)) = SOME w ⇒
   decode feat w = SOME (MemImm F opc memsz t n (Unscaled Offset imm))
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_fmov_w:
@@ -280,10 +217,7 @@ Theorem decode_of_encode_fmov_w:
   encode (SimdTransfer FmovW d n) = SOME w ⇒
   decode feat w = SOME (SimdTransfer FmovW d n)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_fmov_x:
@@ -291,10 +225,7 @@ Theorem decode_of_encode_fmov_x:
   encode (SimdTransfer FmovX d n) = SOME w ⇒
   decode feat w = SOME (SimdTransfer FmovX d n)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem decode_of_encode_fmov_to_d:
@@ -302,10 +233,7 @@ Theorem decode_of_encode_fmov_to_d:
   encode (SimdTransfer FmovToD d n) = SOME w ⇒
   decode feat w = SOME (SimdTransfer FmovToD d n)
 Proof
-  prepare_decode_tac >>
-  open_classifier_tac >>
-  classify_guards >>
-  finish_decode_tac
+  decode_of_encode_tac
 QED
 
 Theorem step_decoded:
@@ -317,8 +245,6 @@ Proof
   simp[step_def, step_with_def]
 QED
 
-(* Save the execution equations and their fetch lifts from the same
-   definition. The execution equations also apply without a fetch. *)
 fun export_steps (name, instr) =
   let
     val execution =
