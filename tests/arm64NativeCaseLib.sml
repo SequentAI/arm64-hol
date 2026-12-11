@@ -4,4 +4,12 @@ struct
   fun case_def i =
     DB.fetch ("arm64NativeCases" ^ Int.toString (i div 1024))
       ("native_case_" ^ Int.toString i ^ "_def")
+
+  fun fp_cases () =
+    let
+      val (entries, _) = listSyntax.dest_list
+        (boolSyntax.rhs (Thm.concl arm64NativeCasesTheory.native_fp_cases_def))
+      fun entry t = let val (n, status) = pairSyntax.dest_pair t
+                    in (numSyntax.int_of_term n, status) end
+    in map entry entries end
 end

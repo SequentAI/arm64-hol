@@ -11,10 +11,16 @@ native_step:
     mov x10, x30
     mov x13, x2
     // AAPCS64 requires preserving the low halves of V8–V15.
-    stp d8, d9, [sp, #-64]!
+    stp d8, d9, [sp, #-80]!
     stp d10, d11, [sp, #16]
     stp d12, d13, [sp, #32]
     stp d14, d15, [sp, #48]
+    mrs x4, fpcr
+    mrs x5, fpsr
+    stp x4, x5, [sp, #64]
+    ldp x4, x5, [x9, #192]
+    msr fpcr, x4
+    msr fpsr, x5
     mov x14, sp
     uxtw x16, w3
     ldp x15, x30, [x9, #176]
@@ -42,10 +48,16 @@ native_step:
     sub x30, x30, x17
     add x30, x30, #256
 1:  stp x15, x30, [x9, #176]
+    mrs x4, fpcr
+    mrs x5, fpsr
+    stp x4, x5, [x9, #192]
+    ldp x4, x5, [sp, #64]
+    msr fpcr, x4
+    msr fpsr, x5
     ldp d10, d11, [sp, #16]
     ldp d12, d13, [sp, #32]
     ldp d14, d15, [sp, #48]
-    ldp d8, d9, [sp], #64
+    ldp d8, d9, [sp], #80
     ret x10
 
 .macro start name

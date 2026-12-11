@@ -2,6 +2,7 @@ Theory arm64IsaCv
 Ancestors arm64Isa arm64Simd arm64Crypto RoundOp Mult tables cv_std sptree words
   integer_word
 Libs cv_transLib wordsLib
+val _ = Parse.hide "flags";
 
 Type finite_state = ``:(word64 spt, word8 spt, perm spt, word128 spt) arm64_machine``
 
@@ -54,7 +55,8 @@ Definition abstract_state_def:
        nzcv := s.nzcv;
        vregs := lookup_word 0w s.vregs;
        mem := lookup_word 0w s.mem;
-       perms := lookup_word no_access s.perms |>
+       perms := lookup_word no_access s.perms;
+       fpcr := s.fpcr; fpsr := s.fpsr |>
 End
 
 Definition abstract_result_def:
@@ -98,6 +100,7 @@ QED
 Triviality abstract_updates:
   (abstract_state (s with pc := p) = (abstract_state s with pc := p)) ∧
   (abstract_state (s with sp := p) = (abstract_state s with sp := p)) ∧
+  (abstract_state (s with fpsr := rstatus) = (abstract_state s with fpsr := rstatus)) ∧
   (abstract_state (s with nzcv := f) = (abstract_state s with nzcv := f)) ∧
   (abstract_state (s with regs := insert_word r v s.regs) =
     (abstract_state s with regs := (r =+ v) (abstract_state s).regs)) ∧
@@ -113,6 +116,8 @@ Triviality abstract_reads:
   gpr functional_storage (abstract_state s) r = gpr finite_storage s r ∧
   base_reg functional_storage (abstract_state s) r = base_reg finite_storage s r ∧
   (abstract_state s).pc = s.pc ∧
+  (abstract_state s).fpcr = s.fpcr ∧
+  (abstract_state s).fpsr = s.fpsr ∧
   (abstract_state s).sp = s.sp ∧
   (abstract_state s).nzcv = s.nzcv ∧
   (abstract_state s).perms a = lookup_word no_access s.perms a ∧
@@ -215,7 +220,10 @@ Proof
   TRY (Cases_on `m`) >>
   rw[execute_mem_def, put_loaded_def, stored_value_def, finish_mem_def, abstract_storage, abstract_result_def, abstract_gpr,
      abstract_base, abstract_pc, abstract_access_ok, abstract_read_bytes,
-     abstract_write_bytes, abstract_reads, GSYM abstract_updates]
+     abstract_write_bytes, abstract_reads, GSYM abstract_updates] >>
+  BasicProvers.CASE_TAC >>
+  simp[abstract_result_def, advance_def, abstract_state_def,
+       functional_storage_def, finite_storage_def, set_gpr_def]
 QED
 
 Definition step_cv_def:
@@ -496,7 +504,6 @@ val () = app (fn def => translate_aes_map def genMixColumns_def) [MixColumns_def
 val () = app cv_auto_trans [aes_value_def, crc32_bit_def, crc32_bits_def,
                             crc32_value_def, clmul_def, pmull_value_def];
 
-val () = cv_auto_trans (INST_TYPE [alpha |-> ``:64``] integer_wordTheory.i2w_def);
 val int_shr_pre_def = cv_auto_trans_pre "int_shr_pre" int_shr_def;
 
 Theorem int_shr_pre[cv_pre]:

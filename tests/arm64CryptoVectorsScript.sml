@@ -18,7 +18,7 @@ Definition word_state_def:
       (insert 4096 (w2w w) (insert 4097 (w2w (w >>> 8))
         (insert 4098 (w2w (w >>> 16)) (insert 4099 (w2w (w >>> 24)) LN))))
       (insert 4096 (perm T F T) (insert 4097 (perm T F T)
-        (insert 4098 (perm T F T) (insert 4099 (perm T F T) LN))))
+        (insert 4098 (perm T F T) (insert 4099 (perm T F T) LN)))) 0w 0w
 End
 
 (* Vector register d after one step; zero if the step faults. *)

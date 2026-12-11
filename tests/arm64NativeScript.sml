@@ -1,6 +1,7 @@
 Theory arm64Native
 Ancestors arm64IsaCv arm64NativeCaseTable arm64NativeCases
 Libs cv_transLib wordsLib arm64NativeCaseLib
+val _ = Parse.hide "flags";
 
 Definition nzcv_of_bits_def:
   nzcv_of_bits (f:word4) = (word_bit 3 f, word_bit 2 f, word_bit 1 f, word_bit 0 f)
@@ -52,7 +53,7 @@ Definition test_state_at_def:
           (put_many 268 (REPLICATE 48 (perm T F T))
             (put_many 256 (REPLICATE 4 (perm T F T)) LN));
         perms = put_many 4096 (REPLICATE 64 (perm T T F)) code_perms
-    in arm64_machine gpr sp pc (nzcv_of_bits flags) vec mem perms
+    in arm64_machine gpr sp pc (nzcv_of_bits flags) vec mem perms 0w 0w
 End
 
 Definition test_state_def:
@@ -71,12 +72,21 @@ Definition observe_def:
   observe s = observe_at 0 s
 End
 
-Definition agrees_at_def:
-  agrees_at vbase ((w,instr,before,after) : native_case) ⇔
+Definition agrees_with_status_def:
+  agrees_with_status vbase fp ((w,instr,before,after) : native_case) ⇔
     decode armv9_4 w = SOME instr ∧ encode instr = SOME w ∧
-    (case step_cv armv9_4 (test_state_at vbase w before) of
+    (let initial = test_state_at vbase w before;
+         input = case fp of NONE => initial
+               | SOME (control,status,_) => initial with <| fpcr := control; fpsr := status |>
+     in case step_cv armv9_4 input of
        Fault reason => F
-     | Next s => observe_at vbase s = after)
+     | Next s => observe_at vbase s = after ∧
+       case fp of NONE => T
+       | SOME (control,_,status) => s.fpcr = control ∧ s.fpsr = status)
+End
+
+Definition agrees_at_def:
+  agrees_at vbase c ⇔ agrees_with_status vbase NONE c
 End
 
 Definition agrees_def:
@@ -92,8 +102,12 @@ val simd_cases =
                   end)
     (fst (listSyntax.dest_list (rhs (concl native_simd_cases_def))));
 
-val () = cv_auto_trans agrees_at_def;
+val () = List.app cv_auto_trans [agrees_with_status_def, agrees_at_def];
 val () = cv_auto_trans test_state_def;
+
+val fp_inputs = List.foldr
+  (fn ((index, status), inputs) => Binarymap.insert (inputs, index, status))
+  (Binarymap.mkDict Int.compare) (fp_cases ());
 
 fun check i =
   let
@@ -103,7 +117,10 @@ fun check i =
                   SOME (_, base) => base
                 | NONE => 0
     val base = numSyntax.term_of_int vbase
-    val verdict = cv_eval ``agrees_at ^base ^(rhs (concl def))``
+    val sample = rhs (concl def)
+    val verdict = cv_eval (case Binarymap.peek (fp_inputs, i) of
+      NONE => ``agrees_at ^base ^sample``
+    | SOME status => ``agrees_with_status ^base (SOME ^status) ^sample``)
     val result = EQT_ELIM verdict
       handle HOL_ERR _ => raise Fail (name ^ ": native observation disagrees with step_cv")
   in
@@ -128,6 +145,54 @@ fun check_fault name feat input reason =
     raise Fail (name ^ ": could not evaluate " ^ term_to_string (fst (strip_comb term)));
 
 val initial = ``(256w, 8192w, 0w, 0w, [4096w;4096w], [], REPLICATE 64 0w) : observation``;
+val fp_initial = ``(256w, 8192w, 0w, 0w, [],
+  [0w;0x3ff0000000000000w;0w], REPLICATE 64 0w) : observation``;
+val () = check_fault "fdiv_traps_when_dze_enabled" enabled
+  ``test_state 0x1e621820w ^fp_initial with fpcr := 0x200w`` ``FPException``;
+
+val tiny_product = ``(256w, 8192w, 0w, 0w, [],
+  [0w;0x0010000000000000w;0x3fe0000000000000w], REPLICATE 64 0w) : observation``;
+val () = check_fault "fmul_traps_exact_tiny_when_ufe_enabled" enabled
+  ``test_state 0x1e620820w ^tiny_product with fpcr := 0x800w`` ``FPException``;
+
+val afp_agreement = ``λw instr control status source other result.
+  agrees_with_status 0 (SOME (control,0w,status))
+    (w,instr,
+     (256w,8192w,0w,0w,[0w;3w;0w;0w],
+      [0x110000000000000000w;source;other;0w],REPLICATE 64 0w),
+     (260w,8192w,0w,0w,[0w;3w;0w;0w],
+      [result;source;other;0w],REPLICATE 64 0w))``;
+val fadd_afp = ``^afp_agreement 0x1e622820w (ScalarFpBinary Fadd 0w 1w 2w)``;
+val fneg_afp = ``^afp_agreement 0x1e614020w (ScalarFpUnary Fneg 0w 1w)``;
+val fmul_afp = ``^afp_agreement 0x1e620820w (ScalarFpBinary Fmul 0w 1w 2w)``;
+val () = app (fn (name, sample) =>
+    let
+      val statement = rhs (concl (DEPTH_CONV BETA_CONV sample))
+      val result = EQT_ELIM (cv_eval statement)
+        handle HOL_ERR _ => raise Fail (name ^ ": model case disagrees with step_cv")
+    in
+      ignore (save_thm (name, result))
+    end)
+  [("fadd_nep_merges_from_source",
+    ``^fadd_afp 4w 0w 0x223ff0000000000000w 0x333ff0000000000000w 0x224000000000000000w``),
+   ("fneg_nep_merges_from_destination",
+    ``^fneg_afp 4w 0w 0x223ff0000000000000w 0w 0x11bff0000000000000w``),
+   ("scvtf_nep_merges_from_destination",
+    ``^afp_agreement 0x1e620020w (ScalarFpFromGpr F F 0w 1w)
+      4w 0w 0x223ff0000000000000w 0w 0x114008000000000000w``),
+   ("fneg_ah_preserves_nan_sign",
+    ``^fneg_afp 2w 0w 0x7ff0000000000001w 0w 0x7ff0000000000001w``),
+   ("fadd_fiz_flushes_without_idc",
+    ``^fadd_afp 1w 0w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fadd_legacy_fz_flushes_input_with_idc",
+    ``^fadd_afp 0x1000000w 0x80w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fadd_ah_fz_keeps_denormal_input",
+    ``^fadd_afp 0x1000002w 0x90w 1w 0x3ff0000000000000w 0x3ff0000000000000w``),
+   ("fmul_legacy_fz_flushes_tiny_result_with_ufc",
+    ``^fmul_afp 0x1000000w 8w 0x0010000000000000w 0x3fe0000000000000w 0w``),
+   ("fmul_ah_fz_flushes_tiny_result_with_ufc_and_ixc",
+    ``^fmul_afp 0x1000002w 0x18w 0x0010000000000000w 0x3fe0000000000000w 0w``)];
+
 val store_state = ``test_state 0xad000400w ^initial``;
 val load_state = ``test_state 0xad400420w ^initial``;
 val () = check_fault "store_rejects_read_only_last_byte" enabled
