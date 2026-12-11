@@ -105,7 +105,9 @@ val simd_cases =
 val () = List.app cv_auto_trans [agrees_with_status_def, agrees_at_def];
 val () = cv_auto_trans test_state_def;
 
-val fp_inputs = fp_cases ();
+val fp_inputs = List.foldr
+  (fn ((index, status), inputs) => Binarymap.insert (inputs, index, status))
+  (Binarymap.mkDict Int.compare) (fp_cases ());
 
 fun check i =
   let
@@ -116,9 +118,9 @@ fun check i =
                 | NONE => 0
     val base = numSyntax.term_of_int vbase
     val sample = rhs (concl def)
-    val verdict = cv_eval (case List.find (fn (index, _) => i = index) fp_inputs of
+    val verdict = cv_eval (case Binarymap.peek (fp_inputs, i) of
       NONE => ``agrees_at ^base ^sample``
-    | SOME (_, status) => ``agrees_with_status ^base (SOME ^status) ^sample``)
+    | SOME status => ``agrees_with_status ^base (SOME ^status) ^sample``)
     val result = EQT_ELIM verdict
       handle HOL_ERR _ => raise Fail (name ^ ": native observation disagrees with step_cv")
   in

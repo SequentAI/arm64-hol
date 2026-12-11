@@ -1359,7 +1359,7 @@ End
 Definition simd_extract_def:
   simd_extract FmovW (v:word128) = (w2w (w2w v : word32) : word64) ∧
   simd_extract FmovX v = w2w v ∧
-  simd_extract FmovHighToX v = w2w (v >>> 64) ∧
+  simd_extract FmovHighToX v = lane64 1 v ∧
   simd_extract FmovToD v = 0w ∧
   simd_extract FmovToS v = 0w ∧
   simd_extract FmovXToHigh v = 0w
@@ -1588,7 +1588,7 @@ Definition execute_with_def:
        let value = gpr ops s n;
            vec = if op = FmovToS then w2w (w2w value : word32)
                  else if op = FmovXToHigh then
-                   w2w (w2w (ops.get_vec s.vregs d) : word64) || (w2w value << 64)
+                   lanes64 (lane64 0 (ops.get_vec s.vregs d)) value
                  else w2w value
        in Next (advance (s with vregs := ops.put_vec d vec s.vregs))
      else Next (advance (set_gpr ops d (simd_extract op (ops.get_vec s.vregs n)) s))) ∧

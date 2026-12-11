@@ -1204,13 +1204,14 @@ def generated(directory: Path, objdump: Path) -> tuple[dict[str, str], int]:
             l3_clz_zero.append(str(n))
         if name in simd_bases:
             simd_cases.append(f"({n},{simd_bases[name]})")
-        if name in SCALAR_FP_BY_NAME or name in SCALAR_FMOV_TRANSFERS:
+        fp_probe = SCALAR_FP_BY_NAME.get(name)
+        if fp_probe is not None or name in SCALAR_FMOV_TRANSFERS:
             initial, fpcr, fpsr = initial.rsplit(maxsplit=2)
             final, final_fpcr, final_fpsr = final.rsplit(maxsplit=2)
             if final_fpcr != fpcr:
                 raise ValueError(f"{name} changed FPCR from {fpcr} to {final_fpcr}")
             fp_cases.append(f"({n},0x{fpcr}w,0x{fpsr}w,0x{final_fpsr}w)")
-        if name in SCALAR_FP_BY_NAME and n % 8 in SCALAR_FP_BY_NAME[name].l3_samples:
+        if fp_probe is not None and n % 8 in fp_probe.l3_samples:
             fp_l3_cases.append(str(n))
         instruction, _ = PROBES[name]
         # The replay scripts evaluate the right-hand side directly.

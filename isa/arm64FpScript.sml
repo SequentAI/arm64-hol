@@ -113,8 +113,10 @@ Definition fp_mul_values_def:
       if inf ∧ zero then fp_result (fp_default_nan fpcr) 1w
       else if inf then fp_result (f64_with_sign negative f64_inf) 0w
       else if zero then fp_result (f64_with_sign negative 0w) 0w
-      else fp_arith_round fpcr (f64_units a * f64_units b) (2 ** 1074)
-        (f64_mul_finite (fp_rounding fpcr) a b)
+      else
+        let numerator = f64_units a * f64_units b; denominator = 2 ** 1074 in
+        fp_arith_round fpcr numerator denominator
+          (f64_round_flags (fp_rounding fpcr) negative numerator denominator)
 End
 
 Definition fp_div_values_def:
@@ -127,26 +129,27 @@ Definition fp_div_values_def:
       else if ai ∨ bz then fp_result (f64_with_sign negative f64_inf)
         (if ai then 0w else 2w)
       else if az ∨ bi then fp_result (f64_with_sign negative 0w) 0w
-      else fp_arith_round fpcr (f64_units a * 2 ** 1074) (f64_units b)
-        (f64_div_finite (fp_rounding fpcr) a b)
+      else
+        let numerator = f64_units a * 2 ** 1074; denominator = f64_units b in
+        fp_arith_round fpcr numerator denominator
+          (f64_round_flags (fp_rounding fpcr) negative numerator denominator)
 End
 
 Definition fp_binary_def:
   fp_binary fpcr op x y =
-    let (a, ax) = fp_unpack fpcr x; (b, bx) = fp_unpack fpcr y in
-    if f64_is_nan a ∨ f64_is_nan b then
-      let result = fp_nan_result fpcr a b in
-        result with exceptions := result.exceptions || ax || bx
-    else
-      let result =
-        case op of
-          Fadd => fp_add_values fpcr a b
-        | Fsub => fp_add_values fpcr a (f64_with_sign (¬f64_sign b) b)
-        | Fmul => fp_mul_values fpcr a b
-        | Fdiv => fp_div_values fpcr a b
-      in result with exceptions :=
-        result.exceptions || ax || bx ||
-        if op = Fdiv ∧ f64_is_zero b then 0w else fp_denorm fpcr a b
+    let (a, ax) = fp_unpack fpcr x;
+        (b, bx) = fp_unpack fpcr y;
+        (result, denorm) =
+          if f64_is_nan a ∨ f64_is_nan b then (fp_nan_result fpcr a b, 0w)
+          else
+            let result =
+              case op of
+                Fadd => fp_add_values fpcr a b
+              | Fsub => fp_add_values fpcr a (f64_with_sign (¬f64_sign b) b)
+              | Fmul => fp_mul_values fpcr a b
+              | Fdiv => fp_div_values fpcr a b
+            in (result, if op = Fdiv ∧ f64_is_zero b then 0w else fp_denorm fpcr a b)
+    in result with exceptions := result.exceptions || ax || bx || denorm
 End
 
 Definition fp_sqrt_def:
