@@ -106,8 +106,8 @@ Proof
 QED
 
 Theorem decode_of_encode_add_shift:
-  encode (AddShift sf sub flags shift d n m amount) = SOME w ⇒
-  decode feat w = SOME (AddShift sf sub flags shift d n m amount)
+  encode (AddShift sf sub setflags shift d n m amount) = SOME w ⇒
+  decode feat w = SOME (AddShift sf sub setflags shift d n m amount)
 Proof
   prepare_decode_tac >>
   open_classifier_tac >>
@@ -116,8 +116,8 @@ Proof
 QED
 
 Theorem decode_of_encode_add_imm:
-  encode (AddImm sf sub flags shift d n imm) = SOME w ⇒
-  decode feat w = SOME (AddImm sf sub flags shift d n imm)
+  encode (AddImm sf sub setflags shift d n imm) = SOME w ⇒
+  decode feat w = SOME (AddImm sf sub setflags shift d n imm)
 Proof
   prepare_decode_tac >>
   open_classifier_tac >>
@@ -206,8 +206,8 @@ Proof
 QED
 
 Theorem decode_of_encode_add_carry:
-  encode (AddCarry sf sub flags d n m) = SOME w ⇒
-  decode feat w = SOME (AddCarry sf sub flags d n m)
+  encode (AddCarry sf sub setflags d n m) = SOME w ⇒
+  decode feat w = SOME (AddCarry sf sub setflags d n m)
 Proof
   prepare_decode_tac >>
   open_classifier_tac >>
@@ -256,8 +256,8 @@ Proof
 QED
 
 Theorem decode_of_encode_mem_imm_scaled:
-  encode (MemImm F opc size t n (Scaled imm)) = SOME w ⇒
-  decode feat w = SOME (MemImm F opc size t n (Scaled imm))
+  encode (MemImm F opc memsz t n (Scaled imm)) = SOME w ⇒
+  decode feat w = SOME (MemImm F opc memsz t n (Scaled imm))
 Proof
   prepare_decode_tac >>
   open_classifier_tac >>
@@ -266,8 +266,8 @@ Proof
 QED
 
 Theorem decode_of_encode_mem_imm_unscaled:
-  encode (MemImm F opc size t n (Unscaled Offset imm)) = SOME w ⇒
-  decode feat w = SOME (MemImm F opc size t n (Unscaled Offset imm))
+  encode (MemImm F opc memsz t n (Unscaled Offset imm)) = SOME w ⇒
+  decode feat w = SOME (MemImm F opc memsz t n (Unscaled Offset imm))
 Proof
   prepare_decode_tac >>
   open_classifier_tac >>
@@ -341,8 +341,8 @@ val _ = List.app export_steps
    ("move_wide", ``MoveWide sf opc hw d imm``),
    ("logical_imm", ``LogicalImm sf opc N immr imms d n``),
    ("logical_reg", ``LogicalReg sf opc invert shift d n m amount``),
-   ("add_shift", ``AddShift sf sub flags shift d n m amount``),
-   ("add_imm", ``AddImm sf sub flags shift d n imm``),
+   ("add_shift", ``AddShift sf sub setflags shift d n m amount``),
+   ("add_imm", ``AddImm sf sub setflags shift d n imm``),
    ("bitfield", ``Bitfield sf opc d n immr imms``),
    ("extract", ``Extract sf d n m amount``),
    ("variable_shift", ``VariableShift sf shift d n m``),
@@ -351,7 +351,7 @@ val _ = List.app export_steps
    ("mul_add", ``MulAdd sf sub d n m a``),
    ("select", ``Select sf opc d n m cond``),
    ("cond_compare", ``CondCompare sf sub imm n y cond nzcv_bits``),
-   ("add_carry", ``AddCarry sf sub flags d n m``),
+   ("add_carry", ``AddCarry sf sub setflags d n m``),
    ("branch_imm", ``BranchImm link imm``),
    ("bcond", ``BCond cond imm``),
    ("br", ``Br n``),
@@ -359,7 +359,7 @@ val _ = List.app export_steps
    ("fmov_w", ``SimdTransfer FmovW d n``),
    ("fmov_x", ``SimdTransfer FmovX d n``),
    ("fmov_to_d", ``SimdTransfer FmovToD d n``),
-   ("load_scaled", ``MemImm F 1w size t n (Scaled imm)``),
-   ("store_scaled", ``MemImm F 0w size t n (Scaled imm)``),
-   ("load_unscaled", ``MemImm F 1w size t n (Unscaled Offset imm)``),
-   ("store_unscaled", ``MemImm F 0w size t n (Unscaled Offset imm)``)]
+   ("load_scaled", ``MemImm F 1w memsz t n (Scaled imm)``),
+   ("store_scaled", ``MemImm F 0w memsz t n (Scaled imm)``),
+   ("load_unscaled", ``MemImm F 1w memsz t n (Unscaled Offset imm)``),
+   ("store_unscaled", ``MemImm F 0w memsz t n (Unscaled Offset imm)``)]
