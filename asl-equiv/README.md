@@ -15,6 +15,11 @@ holbuild check preludeTheory undefined_overrideTheory armv9_typesTheory armv9_p{
   "${proof_theories[@]/%Script.sml/Theory}"
 ```
 
+With a built HOL4 at the pinned revision, the `Holmakefile` in `proofs/`
+includes the ISA and the model. The model includes the Sail and Lem
+libraries. A downstream build can import the proofs through `proofs/`
+using the standard HOL heap.
+
 - `model/` is the generated specification: the A64 instruction set without
   A32, SVE, SME or devices, with flat identity memory (no address
   translation) and each UNKNOWN value a fixed unspecified value (HOL's

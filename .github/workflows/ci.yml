@@ -31,7 +31,7 @@ jobs:
           holbuild -j"$(nproc)" build --skip-proof-steps arm64HolTheory
           case_scripts=(tests/arm64NativeCases[0-9]*Script.sml)
           case_scripts=("${case_scripts[@]##*/}")
-          holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64IsaCvTheory \
+          holbuild check arm64CryptoTheory arm64SimdTheory arm64IsaTheory arm64StepTheory arm64IsaCvTheory \
             arm64CryptoVectorsTheory arm64NativeCasesTheory "${case_scripts[@]/Script.sml/Theory}" \
             arm64NativeCaseTableTheory arm64NativeTheory arm64L3Theory arm64HolTheory
 
