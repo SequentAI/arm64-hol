@@ -9,7 +9,7 @@ val (power_eq, _) =
   Defn.tprove_no_defn ((realPowInteger_def, realPowInteger_ind),
     WF_REL_TAC `measure (λ(r,i). Num (ABS i))` >> intLib.ARITH_TAC)
 
-Triviality realPowInteger_of_num:
+Theorem realPowInteger_of_num:
   ∀n x. realPowInteger x (&n) = x pow n
 Proof
   Induct >> gen_tac >>
@@ -18,7 +18,7 @@ Proof
        realTheory.pow, realTheory.REAL_MUL_COMM]
 QED
 
-Triviality realPowInteger_neg_of_num:
+Theorem realPowInteger_neg_of_num:
   ∀n x. realPowInteger x (-&n) = inv (x pow n)
 Proof
   Induct >> gen_tac >>
@@ -281,4 +281,35 @@ Proof
   Cases_on `fp64_asl_value (fp64_to_float x) = fp64_asl_value (fp64_to_float y)` >>
   Cases_on `fp64_asl_value (fp64_to_float x) < fp64_asl_value (fp64_to_float y)` >>
   fs (compare_flags @ simple_monad @ [fp_denorms_inactive])
+QED
+
+Triviality access0_word1:
+  (vec_of_bits [access_vec_dec w 0] : word1) = (w:word1)
+Proof
+  `w = 0w ∨ w = 1w` by blastLib.BBLAST_TAC >>
+  pop_assum strip_assume_tac >>
+  asm_simp_tac bool_ss (bitstringTheory.v2w_T :: bitstringTheory.v2w_F :: map EVAL
+    [``(vec_of_bits [access_vec_dec (0w:word1) 0] : word1)``,
+     ``(vec_of_bits [access_vec_dec (1w:word1) 0] : word1)``])
+QED
+
+Theorem access_parity:
+  ((vec_of_bits [integer_access z 0] : word1) = 1w) ⇔ ODD (Num (ABS z))
+Proof
+  simp[armv9_p1Theory.integer_access_def, access0_word1,
+    SIMP_RULE (srw_ss() ++ intReduce.INT_REDUCE_ss) []
+      (INST_TYPE [alpha |-> ``:1``] integer_subrange_word)] >>
+  `∀w:word1. -w = w` by (gen_tac >> blastLib.BBLAST_TAC) >>
+  Cases_on `z` using integerTheory.INT_NUM_CASES >>
+  asm_simp_tac (srw_ss()) [integer_wordTheory.i2w_def,
+       wordsTheory.n2w_11, wordsTheory.dimword_def,
+       arithmeticTheory.MOD_2, arithmeticTheory.ODD_EVEN] >>
+  Cases_on `EVEN n` >> simp[]
+QED
+
+Theorem unpack_explicit:
+  FPUnpack__1 (x:word64) control T = FPUnpack x control
+Proof
+  REWRITE_TAC [FPUnpack_def, FPUnpack__1_def, LET_THM] >>
+  CONV_TAC (DEPTH_CONV BETA_CONV) >> REFL_TAC
 QED

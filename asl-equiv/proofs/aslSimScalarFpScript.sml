@@ -2,7 +2,7 @@ Theory aslSimScalarFp
 Ancestors aslFpUnpack aslStep aslMemLemmas aslFpControl binary64 arm64Fp arm64Isa
 Libs aslEvalLib intLib wordsLib
 
-Triviality fpcr_zero_of_full:
+Theorem fpcr_zero_of_full:
   state_rel s asl ∧ arm64_asl_full asl ⇒ s.fpcr && 0x07FFBF07w = 0w
 Proof
   rw[state_rel_def, arm64_asl_full_def] >> gvs[]
