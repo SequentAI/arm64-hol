@@ -87,3 +87,10 @@ Theorem mask_sticky:
 Proof
   blastLib.BBLAST_TAC
 QED
+
+Theorem fpsr_mask_or:
+  0x9fw && (x:word64) = 0x9fw && y ⇒
+  0x9fw && (bits || x) = 0x9fw && (y || bits)
+Proof
+  blastLib.BBLAST_TAC
+QED
