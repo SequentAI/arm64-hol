@@ -26899,7 +26899,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     value1_name
-                                                                    <=
+                                                                    >
                                                                     value2_name)) then
                                                                     let 
                                                                     (tup__0, tup__1, tup__2) = 

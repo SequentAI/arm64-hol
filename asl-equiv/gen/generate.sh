@@ -25,7 +25,7 @@ set -euo pipefail
 spec=$(realpath "$1"); work=$(realpath -m "$2"); here=$(dirname "$(realpath "$0")")
 share=$(dirname "$(dirname "$(command -v sail)")")/share/sail
 model=$here/../model
-libs=(-lib "$here/lem-lib" -lib "$share/lib/hol" -lib "$share/src/gen_lib")
+libs=(-lib "$here/lem-lib" -lib "$share/lib/hol" -lib "$work/gen-lib")
 
 # 1. Sail to Lem
 if [ -e "$work" ] && [ -n "$(ls -A "$work")" ]; then
@@ -34,6 +34,10 @@ if [ -e "$work" ] && [ -n "$(ls -A "$work")" ]; then
 fi
 mkdir -p "$work"; cp -r "$spec/arm-v9.4-a/src" "$work/src"
 cd "$work"
+# Sail 0.17.1 swaps the real > and <= mappings in its Lem library.
+mkdir gen-lib
+cp "$share"/src/gen_lib/*.lem gen-lib/
+patch --fuzz=0 -d gen-lib < "$here/sail/lem-real-comparisons.patch"
 patch -p1 < "$here/sail/flat_memory.patch"
 mkdir -p lem isabelle
 cp src/lem-patches/prelude.lem lem/
@@ -74,8 +78,9 @@ cmp names.json names2.json
    prelude.lem undefined_override.lem armv9_types.lem)
 
 # The HOL stand-in for Sail 0.17's concurrency-interface monad (lem-lib/)
+mkdir -p "$work/hol-lib"
 (cd "$here/lem-lib" && lem -hol -outdir "$work/hol-lib" -auxiliary_level none \
-   -lib . -lib "$share/lib/hol" -lib "$share/src/gen_lib" *.lem)
+   "${libs[@]}" *.lem)
 
 # 4. Adapt in the work directory, then install, replacing the previous export
 bash "$here/fix-hol.sh" hol/*Script.sml hol-lib/*Script.sml

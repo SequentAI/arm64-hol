@@ -774,7 +774,7 @@ val _ = Define `
 (*val min_real : real -> real -> real*)
 
 val _ = Define `
- ((min_real:real -> real -> real) n m=  (if ((n > m)) then n else m))`;
+ ((min_real:real -> real -> real) n m=  (if ((n <= m)) then n else m))`;
 
 
 (*val max_int : integer -> integer -> (integer)*)
@@ -786,7 +786,7 @@ val _ = Define `
 (*val max_real : real -> real -> real*)
 
 val _ = Define `
- ((max_real:real -> real -> real) n m=  (if ((n > m)) then m else n))`;
+ ((max_real:real -> real -> real) n m=  (if ((n <= m)) then m else n))`;
 
 
 (*val UInt1 : forall 'n. Size 'n => integer -> mword 'n -> (integer)*)
