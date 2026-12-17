@@ -1,5 +1,5 @@
 Theory aslSimScalarFp
-Ancestors aslStep aslMemLemmas aslFpControl binary64 arm64Fp arm64Isa
+Ancestors aslFpUnpack aslStep aslMemLemmas aslFpControl binary64 arm64Fp arm64Isa
 Libs aslEvalLib intLib wordsLib
 
 Triviality fpcr_zero_of_full:
@@ -111,4 +111,99 @@ Proof
    fs[Num_ABS_31_w2n] >>
    asm_simp_tac bool_ss [EVAL ``i2w 0 : word128``, word128_write64_from_zero,
                         vreg_write128, low64_word_bits, clear_sign, invert_sign, invert_sign_bit])
+QED
+
+
+Triviality fp_compare_status:
+  fpcr && 0x07FFBF07w = 0w ⇒
+  fp_status fpcr fpsr (fp_compare 0w signal_all x y) =
+    SOME (fpsr || (fp_compare 0w signal_all x y).exceptions)
+Proof
+  strip_tac >>
+  `¬(fp_compare 0w signal_all x y).force_ufc` by
+    simp[fp_compare_def, fp_unpack_def, fp_denorm_def, fp_result_def] >>
+  simp[fpcr_zero_status, scalar_fp_zero_exception_mask]
+QED
+
+Triviality compare_exception_bits:
+  (fp_compare 0w signal_all x y).exceptions = 0w ∨
+  (fp_compare 0w signal_all x y).exceptions = 1w
+Proof
+  simp[fp_compare_def, fp_unpack_def, fp_denorm_def, fp_result_def] >>
+  rw[]
+QED
+
+Triviality fp_status_invalid_mask:
+  0x9fw && ((bits:word64) || 1w) = (0x9fw && bits) || 1w
+Proof
+  blastLib.BBLAST_TAC
+QED
+
+val scalar_compare_cmp = aslEvalLib.exec_cmp_with
+  [``armv9_p3$FPCompare``, ``armv9_p3$FPProcessException``] I
+val scalar_compare_step =
+  Lib.with_flag (aslEvalLib.exec_compset, scalar_compare_cmp) aslEvalLib.EXEC_STEP_TAC
+
+Theorem asl_sim_fp_compare:
+  asl_sim_full (ScalarFpCompare signal_all zero n m)
+Proof
+  simp_tac bool_ss [asl_sim_full_def] >> rpt strip_tac >>
+  drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
+  imp_res_tac fpcr_zero_of_full >>
+  imp_res_tac state_rel_vreg64 >>
+  imp_res_tac fpcr_zero_semantics >>~-
+  ([`ExecuteA64 _`],
+   Cases_on `signal_all` >> Cases_on `zero` >>
+   gvs[encode_def, reg_fields_def, insert_field_def,
+       flag_field_def, execute_with_def, fp_compare_status, functional_storage_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   qmatch_goalsub_abbrev_tac `FPCompare _ _ _ _ seen` >>
+   `HaveAltFP () seen = {(Value F,seen)}` by
+     (unabbrev_all_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+      fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def, asl_features_v94_eq] >>
+      EVAL_TAC) >>
+   `HaveAArch64 () seen = {(Value T,seen)}` by
+     (unabbrev_all_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
+      fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def, asl_features_v94_eq] >>
+      EVAL_TAC) >>
+   `(PSTATE_ref.read_from seen.regstate).ProcState_nRW = 0w` by
+     (fs[Abbr `seen`, arm64_asl_full_def, arm64_asl_config_def, armv9_typesTheory.PSTATE_ref_def]) >>
+   `s.fpcr && 0x07FFBF07w = 0w` by
+     (PURE_ONCE_REWRITE_TAC [wordsTheory.WORD_AND_COMM] >> first_assum ACCEPT_TAC) >>
+   qpat_assum `∀t. (63 >< 0) _ = _` (PURE_REWRITE_TAC o single) >>
+   qpat_assum `s.fpcr && _ = 0w` (PURE_REWRITE_TAC o single) >>
+   qpat_assum `HaveAltFP () seen = _` (PURE_REWRITE_TAC o single o MATCH_MP fp_compare64) >>
+   unabbrev_all_tac >>
+   qmatch_goalsub_abbrev_tac `alt.exceptions = (0w:word64)` >>
+   `alt.exceptions = 0w ∨ alt.exceptions = 1w` by (simp[Abbr `alt`, compare_exception_bits]) >>
+   asm_rewrite_tac[] >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   qpat_assum `HaveAArch64 () _ = _` (fn arch =>
+     qpat_assum `(PSTATE_ref.read_from _.regstate).ProcState_nRW = 0w` (fn mode =>
+       PURE_REWRITE_TAC [MATCH_MP fp_process_exception_untrapped (CONJ mode arch)])) >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   scalar_compare_step >> scalar_compare_step >> scalar_compare_step >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   qpat_x_assum `state_rel s asl`
+     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslEvalLib.rel_simps)) >>
+   qpat_x_assum `arm64_asl_full asl`
+     (strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslEvalLib.rel_simps)) >>
+   PURE_REWRITE_TAC [state_rel_def, arm64_asl_full_def, arm64_asl_config_def] >>
+   PURE_REWRITE_TAC (LET_THM :: aslEvalLib.rel_simps) >>
+   rpt conj_tac >>
+   asm_simp_tac (srw_ss()) [combinTheory.APPLY_UPDATE_THM, fp_status_invalid_mask])
 QED
