@@ -79,13 +79,13 @@ QED
 
 Theorem condition_holds_flags:
   condition_holds cond
-    ((n2w (l2n 2 (bitify [] [FST flags])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND flags)])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND (SND flags))])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [SND (SND (SND flags))])) : word1) = 1w) ⇔
-  condition_holds cond flags
+    ((n2w (l2n 2 (bitify [] [FST ccflags])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND ccflags)])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND (SND ccflags))])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [SND (SND (SND ccflags))])) : word1) = 1w) ⇔
+  condition_holds cond ccflags
 Proof
-  PairCases_on `flags` >> simp[word1_flag]
+  PairCases_on `ccflags` >> simp[word1_flag]
 QED
 
 (* Sail indexes from the high end of a bit list. Keep in-range reads on
@@ -895,7 +895,7 @@ Proof
 QED
 
 Theorem size_itself_dimindex[local]:
-  size_itself_int (size : α itself) = &dimindex(:α)
+  size_itself_int (sz : α itself) = &dimindex(:α)
 Proof
   simp[sail2_valuesTheory.size_itself_int_def, lem_machine_wordTheory.size_itself_def]
 QED
@@ -1504,7 +1504,7 @@ Theorem decode_bit_masks_core_formula[local]:
   0 < dimindex(:α) ∧ dimindex(:α) ≤ 6 ∧ dimindex(:β) = 2 ** dimindex(:α) ∧
   dimindex(:β) ≤ m ∧ dimindex(:β) * (m DIV dimindex(:β)) = m ∧
   ¬(immediate ∧ w2n imms MOD dimindex(:β) = dimindex(:β) - 1) ⇒
-  (DecodeBitMasks_core (len : α itself) (size : β itself) N imms immr immediate (&m) :
+  (DecodeBitMasks_core (len : α itself) (sz : β itself) N imms immr immediate (&m) :
     (regstate, γ word # γ word, exception) monadS) =
   returnS
     (replicate_bits

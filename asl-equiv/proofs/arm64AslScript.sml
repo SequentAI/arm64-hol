@@ -36,6 +36,10 @@ Definition state_rel_def:
     asl.memstate = asl_mem s.mem ∧
     PC_ref.read_from asl.regstate = s.pc ∧
     SP_EL0_ref.read_from asl.regstate = s.sp ∧
+    (FPCR_ref.read_from asl.regstate).FPCR_Type_bits && 0x07FFBF07w =
+      s.fpcr && 0x07FFBF07w ∧
+    (FPSR_ref.read_from asl.regstate).FPSR_Type_bits && 0x9fw =
+      s.fpsr && 0x9fw ∧
     (let p = PSTATE_ref.read_from asl.regstate in
      flag_rel (FST s.nzcv) p.ProcState_N ∧
      flag_rel (FST (SND s.nzcv)) p.ProcState_Z ∧
@@ -126,7 +130,8 @@ Definition arm64_asl_full_def:
   arm64_asl_full asl ⇔
     arm64_asl_config asl ∧
     FeatureImpl_ref.read_from asl.regstate = features_of asl_profile_v94 ∧
-    ¬word_bit 34 (HCR_EL2_ref.read_from asl.regstate).HCR_EL2_Type_bits
+    ¬word_bit 34 (HCR_EL2_ref.read_from asl.regstate).HCR_EL2_Type_bits ∧
+    (FPCR_ref.read_from asl.regstate).FPCR_Type_bits && 0x07FFBF07w = 0w
 End
 
 Definition asl_execute_def:

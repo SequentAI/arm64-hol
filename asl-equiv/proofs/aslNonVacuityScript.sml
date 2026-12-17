@@ -1,6 +1,5 @@
-(* The hypotheses of the simulation theorems can hold: every arm64-hol state
-   has a related specification state in the configuration arm64_asl_ok
-   describes, and in the one arm64_asl_full describes. *)
+(* Construct related specification states for both profiles. The full
+   profile requires a zero effective FPCR. *)
 Theory aslNonVacuity
 Ancestors arm64Asl
 Libs wordsLib
@@ -12,6 +11,8 @@ Definition witness_x64_def:
   witness_x64 (s:arm64_state) r : word64 =
     if r = "_PC" then s.pc
     else if r = "SP_EL0" then s.sp
+    else if r = "FPCR" then s.fpcr
+    else if r = "FPSR" then s.fpsr
     else if r = "CPACR_EL1" then 0x300000w
     else if r = "SCR_EL3" then 1w
     else if HD r = #"R" then s.regs (n2w (toNum (TL r)))
@@ -107,6 +108,7 @@ Theorem asl_witness_config:
 Proof
   rewrite_tac[state_rel_def, arm64_asl_config_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
        armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+       armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
        armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
        armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
        armv9_typesTheory.CPACR_EL1_ref_def, armv9_typesTheory.CPTR_EL2_ref_def,
@@ -129,9 +131,12 @@ Proof
 QED
 
 Theorem state_rel_exists_full:
-  ∀s. ∃asl. state_rel s asl ∧ arm64_asl_full asl
+  ∀s. (∃asl. state_rel s asl ∧ arm64_asl_full asl) ⇔ s.fpcr && 0x07FFBF07w = 0w
 Proof
-  gen_tac >> qexists_tac `asl_witness (features_of asl_profile_v94) s` >>
+  gen_tac >> eq_tac
+  >- (rw[state_rel_def, arm64_asl_full_def] >> gvs[]) >>
+  strip_tac >> qexists_tac `asl_witness (features_of asl_profile_v94) s` >>
   simp[arm64_asl_full_def, asl_witness_config, armv9_typesTheory.HCR_EL2_ref_def,
-       asl_witness_fields, witness_x64_def]
+       armv9_typesTheory.FPCR_ref_def, asl_witness_fields, witness_x64_def] >>
+  once_rewrite_tac [wordsTheory.WORD_AND_COMM] >> asm_rewrite_tac []
 QED

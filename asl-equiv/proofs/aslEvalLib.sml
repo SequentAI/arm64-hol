@@ -20,6 +20,7 @@ val rel_simps = [
   state_rel_def, arm64_asl_ok_def, arm64_asl_full_def, arm64_asl_config_def,
   gpr_rel_def, vreg_rel_def, flag_rel_def,
   armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+  armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
   armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
   armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
   armv9_typesTheory.HCR_EL2_ref_def,

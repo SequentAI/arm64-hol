@@ -1,6 +1,6 @@
 Theory aslFpControl
-Ancestors arm64Fp armv9_p1
-Libs blastLib wordsLib stringLib
+Ancestors arm64Fp armv9_p1 armv9_p3 bitstring
+Libs blastLib wordsLib stringLib intLib
 
 Theorem fpcr_zero_bit:
   fpcr && 0x07FFBF07w = 0w ⇒
@@ -138,4 +138,70 @@ Proof
       sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.returnS_def,
       sail2_operators_mwordsTheory.and_vec_def, sail2_operators_mwordsTheory.not_vec_def] @
      fp_impdef_rules)
+QED
+
+Triviality using_aarch32_false:
+  (PSTATE_ref.read_from a.regstate).ProcState_nRW = 0w ∧
+  HaveAArch64 () a = {(Value T,a)} ⇒
+  UsingAArch32 () a = {(Value F,a)}
+Proof
+  simp_tac (srw_ss() ++ wordsLib.WORD_GROUND_ss)
+    [UsingAArch32_def, HaveAArch32_def, sail2_concurrency_interfaceTheory.bind_def,
+     sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.readS_def,
+     sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.returnS_def,
+     sail2_state_monadTheory.state_result_case_def, sail2_state_monadTheory.assert_expS_def,
+     pred_setTheory.IMAGE_INSERT, pred_setTheory.IMAGE_EMPTY,
+     pred_setTheory.BIGUNION_INSERT, pred_setTheory.BIGUNION_EMPTY, pred_setTheory.UNION_EMPTY,
+     pairTheory.pair_case_def, LET_THM] >>
+  rpt strip_tac >> gvs[]
+QED
+
+Triviality update_vec_dec_set_bit:
+  k < 64 ⇒
+  update_vec_dec (w:word64) (&k) (Bit 1w) = w || 1w << k
+Proof
+  simp[sail2_operators_mwordsTheory.update_vec_dec_def,
+       sail2_operators_mwordsTheory.update_vec_dec_maybe_def,
+       sail2_valuesTheory.update_mword_dec_def,
+       sail2_valuesTheory.update_mword_bool_dec_def,
+       sail2_valuesTheory.maybe_failwith_def] >>
+  simp[sail2_valuesTheory.update_mword_bool_dec_def, EVAL ``bool_of_bitU (Bit (1w:word1))``, sail2_valuesTheory.nat_of_int_def,
+       wordsTheory.BIT_UPDATE, wordsTheory.word_modify_def, wordsTheory.word_or_def,
+       wordsTheory.word_lsl_def, fcpTheory.CART_EQ, fcpTheory.FCP_BETA] >>
+  rpt strip_tac >> rename1 `i < 64` >>
+  Cases_on `i = k` >> simp[wordsTheory.word_index]
+QED
+
+val zero_enable_bits = map (fn k =>
+  let val index = intSyntax.term_of_int (Arbint.fromInt k)
+  in EVAL ``(vec_of_bits [access_vec_dec (0w:word64) ^index] : word1)`` end)
+  [8,9,10,11,12,15]
+
+Theorem fp_process_exception_untrapped:
+  (PSTATE_ref.read_from a.regstate).ProcState_nRW = 0w ∧
+  HaveAArch64 () a = {(Value T,a)} ⇒
+  FPProcessException exc <|FPCRType_bits := 0w|> a =
+    write_regS FPSR_ref
+      ((FPSR_ref.read_from a.regstate) with FPSR_Type_bits :=
+        (FPSR_ref.read_from a.regstate).FPSR_Type_bits ||
+        case exc of
+          FPExc_InvalidOp => 1w
+        | FPExc_DivideByZero => 2w
+        | FPExc_Overflow => 4w
+        | FPExc_Underflow => 8w
+        | FPExc_Inexact => 16w
+        | FPExc_InputDenorm => 128w) a
+Proof
+  disch_then (assume_tac o MATCH_MP using_aarch32_false) >>
+  Cases_on `exc` >>
+  asm_simp_tac (srw_ss() ++ intReduce.INT_REDUCE_ss ++ wordsLib.WORD_GROUND_ss)
+    ([FPProcessException_def, undefined_overrideTheory.undefined_bool0_def,
+      sail2_monadic_combinatorsTheory.and_boolM_def,
+      sail2_concurrency_interfaceTheory.bind_def,
+      sail2_state_monadTheory.bindS_def, sail2_state_monadTheory.readS_def,
+      sail2_state_monadTheory.read_regS_def, sail2_state_monadTheory.returnS_def,
+      sail2_state_monadTheory.state_result_case_def, pairTheory.pair_case_def, LET_THM,
+      pred_setTheory.IMAGE_INSERT, pred_setTheory.IMAGE_EMPTY, pred_setTheory.BIGUNION_INSERT,
+      pred_setTheory.BIGUNION_EMPTY, pred_setTheory.UNION_EMPTY,
+      update_vec_dec_set_bit, v2w_F] @ zero_enable_bits)
 QED

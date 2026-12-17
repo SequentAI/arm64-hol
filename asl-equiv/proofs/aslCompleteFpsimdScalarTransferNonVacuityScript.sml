@@ -5,7 +5,7 @@ Libs aslCompleteFpsimdWitnessLib aslMemLib
 open aslCompleteFpsimdWitnessLib
 
 Theorem asl_fpsimd_scalar_transfer_witnesses_1:
-  w ∈ {0x1e270000w; 0x1ee60000w} ⇒
+  w ∈ {0x1ee60000w} ⇒
   asl_fpsimd_scalar_pending w ∧
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
@@ -37,7 +37,7 @@ Proof
 QED
 
 Theorem asl_fpsimd_scalar_transfer_witnesses_3:
-  w ∈ {0x9ee70000w; 0x9eae0000w} ⇒
+  w ∈ {0x9ee70000w} ⇒
   asl_fpsimd_scalar_pending w ∧
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧
@@ -53,7 +53,7 @@ Proof
 QED
 
 Theorem asl_fpsimd_scalar_transfer_witnesses_4:
-  w ∈ {0x9eaf0000w; 0x1e188000w} ⇒
+  w ∈ {0x1e188000w} ⇒
   asl_fpsimd_scalar_pending w ∧
   ∃s a t.
     state_rel s a ∧ arm64_asl_full a ∧ s.pc && 3w = 0w ∧

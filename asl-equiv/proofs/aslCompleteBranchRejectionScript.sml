@@ -144,7 +144,8 @@ val full_regs = [arm64_asl_full_def, arm64_asl_config_def,
   armv9_typesTheory.SCR_EL3_ref_def, armv9_typesTheory.MPAM3_EL3_ref_def,
   armv9_typesTheory.MPAM2_EL2_ref_def, armv9_typesTheory.SPESampleInFlight_ref_def,
   armv9_typesTheory.max_implemented_smeveclen_ref_def, armv9_typesTheory.ZCR_EL3_ref_def,
-  armv9_typesTheory.HCR_EL2_ref_def, combinTheory.APPLY_UPDATE_THM]
+  armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.HCR_EL2_ref_def,
+  combinTheory.APPLY_UPDATE_THM]
 
 Triviality full_write_single_step:
   arm64_asl_full

@@ -1,6 +1,6 @@
 (* The Armv9.4-A simulation of scalar instructions. *)
 Theory aslSimScalar
-Ancestors aslStep aslMemLemmas arm64Isa
+Ancestors aslStep aslMemLemmas aslSimCryptoLemmas arm64Isa
 Libs aslEvalLib intLib
 
 Theorem page_mask[local]:
@@ -145,6 +145,159 @@ Proof
    irule_at (Pos hd) EQ_REFL >>
    imp_res_tac state_rel_vreg32 >>
    gvs (simd_extract_def :: aslEvalLib.rel_simps))
+QED
+
+Triviality extract_high128:
+  (127 >< 64) ((127 >< 0) (z:2048 word):word128) =
+    ((127 >< 64) z :word64)
+Proof
+  srw_tac [wordsLib.WORD_BIT_EQ_ss] []
+QED
+
+Triviality state_rel_vreg_high:
+  state_rel s asl ⇒
+  (127 >< 64) (EL (31 - w2n n)
+               (asl.regstate.vector_32_bitvector_2048_reg "_Z")) : word64 =
+  lane64 1 (s.vregs n)
+Proof
+  strip_tac >> drule crypto_vreg_read >> strip_tac >>
+  first_x_assum (qspec_then `n` (mp_tac o AP_TERM ``(127 >< 64) : word128 -> word64``)) >>
+  simp[extract_high128, crypto_lane_extract]
+QED
+
+Triviality bit_ones96:
+  j < 96 ⇒ BIT j 79228162514264337593543950335
+Proof
+  strip_tac >> `79228162514264337593543950335 = (2:num) EXP 96 - 1` by simp[] >>
+  pop_assum SUBST1_TAC >> rewrite_tac[bitTheory.BIT_EXP_SUB1] >> simp[]
+QED
+
+Triviality write_low32:
+  (w2w (word_modify (λi. COND (i ≤ 31) ((v:word32) ' i))
+    (¬(i2w 79228162514264337593543950335 ≪ 32) && (z:2048 word))) : word128) = w2w v
+Proof
+  `i2w 79228162514264337593543950335 : 2048 word = n2w 79228162514264337593543950335`
+    by simp[integer_wordTheory.i2w_def] >>
+  pop_assum SUBST1_TAC >>
+  srw_tac[fcpLib.FCP_ss, wordsLib.SIZES_ss]
+    [wordsTheory.w2w, wordsTheory.word_modify_def, wordsTheory.word_and_def,
+     wordsTheory.word_1comp_def, wordsTheory.word_lsl_def] >>
+  `i < 2048` by fs[] >>
+  Cases_on `i ≤ 31` >>
+  asm_simp_tac (srw_ss() ++ fcpLib.FCP_ss ++ wordsLib.SIZES_ss ++ ARITH_ss)
+    [wordsTheory.word_index, DECIDE ``i < 128 ∧ ¬(i:num ≤ 31) ⇒ i − 32 < 96``,
+     bit_ones96]
+QED
+
+Theorem asl_sim_fmov_to_s_both:
+  asl_sim_both (SimdTransfer FmovToS d n)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   (* The specification leaves open whether the bits above 32 are zeroed up
+      to the maximum vector length or only up to the current one. *)
+   Cases_on `ARB:bool` >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
+   `w2n d < 32` by (Cases_on `d` >> fs[]) >>
+   rw[aslMemLemmasTheory.vreg_index_cond, Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
+      write_low32, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
+QED
+
+Theorem asl_sim_fmov_high_to_x_both:
+  asl_sim_both (SimdTransfer FmovHighToX d n)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
+  Cases_on `d = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   imp_res_tac state_rel_vreg_high >>
+   gvs (arm64IsaTheory.simd_extract_def :: extract_high128 :: Num_ABS_31_w2n :: rel_simps))
+QED
+
+Theorem asl_sim_fmov_x_to_high_both:
+  asl_sim_both (SimdTransfer FmovXToHigh d n)
+Proof
+  rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
+  FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
+         drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
+  imp_res_tac crypto_vreg_read >> imp_res_tac state_rel_vreg64 >>
+  imp_res_tac state_rel_gpr >>
+  Cases_on `n = 31w` >>~-
+  ([`ExecuteA64 _`],
+   gvs[arm64IsaTheory.encode_def, arm64IsaTheory.simd_transfer_base_def,
+       arm64IsaTheory.reg_fields_def, arm64IsaTheory.insert_field_def,
+       arm64IsaTheory.execute_with_def] >>
+   qpat_x_assum `_ = fetch _ _` (assume_tac o SYM) >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   (* The specification leaves open whether the bits above 128 are zeroed up
+      to the maximum vector length or only up to the current one. *)
+   Cases_on `ARB:bool` >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
+   irule_at (Pos hd) EQ_REFL >>
+   gvs (arm64IsaTheory.gpr_def :: listTheory.LENGTH_LUPDATE :: rel_simps) >>
+   `w2n d < 32` by (Cases_on `d` >> fs[]) >>
+   rw[aslMemLemmasTheory.vreg_index_cond, Num_ABS_31_w2n, access_list_dec_LUPDATE, listTheory.EL_LUPDATE,
+      crypto_write128, crypto_concat_lanes, arm64CryptoTheory.lane64_def,
+      w2w_write_low64, wordsTheory.w2w_id, wordsTheory.w2w_w2w, wordsTheory.WORD_ALL_BITS])
+QED
+
+Theorem asl_sim_simd_transfer_both:
+  asl_sim_both (SimdTransfer opn d n)
+Proof
+  Cases_on `opn` >>
+  simp[asl_sim_fmov_w_both, asl_sim_fmov_x_both, asl_sim_fmov_to_d_both,
+       asl_sim_fmov_to_s_both, asl_sim_fmov_high_to_x_both, asl_sim_fmov_x_to_high_both]
 QED
 
 Theorem toString_30[local]:
@@ -315,13 +468,13 @@ Proof
 QED
 
 Theorem asl_sim_add_carry_both:
-  asl_sim_both (AddCarry sf sub flags d n m)
+  asl_sim_both (AddCarry sf sub setflags d n m)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `setflags` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[encode_def, flag_field_def, reg_fields_def, insert_field_def, execute_with_def] >>
@@ -498,7 +651,7 @@ Theorem asl_sim_scalar_cases_both:
   asl_sim_both (BranchImm link disp) ∧ asl_sim_both (BCond cond off) ∧
   asl_sim_both (CompareBranch sf nz t bdisp) ∧ asl_sim_both (TestBranch nz bit t tdisp) ∧
   asl_sim_both (PcAddress page d imm) ∧
-  asl_sim_both (AddCarry sf sub flags d n m) ∧
+  asl_sim_both (AddCarry sf sub setflags d n m) ∧
   asl_sim_both (MoveWide sf opc hw d wimm) ∧
   asl_sim_both (SimdTransfer FmovW d n)
 Proof
