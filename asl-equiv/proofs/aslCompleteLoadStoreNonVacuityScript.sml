@@ -29,10 +29,12 @@ Proof
    FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94` by
     simp[Abbr`a`, asl_witness_config] >>
   `a.regstate.bitvector_64_reg "HCR_EL2" = 0w ∧
+    a.regstate.bitvector_64_reg "FPCR" = 0w ∧
     ¬a.regstate.bool_reg "__BranchTaken"` by
-    simp[Abbr`a`, asl_witness_def, witness_x64_def] >>
+    simp[Abbr`a`, asl_witness_def, witness_x64_def, memory_witness_state_def, decode_witness_def] >>
   conj_tac >- fs[state_rel_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
     armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+    armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
     armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
     combinTheory.APPLY_UPDATE_THM] >>
   fs (aslEvalLib.rel_simps @ [armv9_typesTheory.SEE_ref_def,
