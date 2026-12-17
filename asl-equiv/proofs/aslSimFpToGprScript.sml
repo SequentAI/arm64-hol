@@ -17,14 +17,6 @@ Proof
   simp[fpcr_zero_status, scalar_fp_zero_exception_mask]
 QED
 
-Triviality mask_sticky:
-  ((mask:word64) && 0x9fw = mask) ⇒
-  0x9fw && (mask || bits) = (0x9fw && bits) || mask ∧
-  0x9fw && (bits || mask) = (0x9fw && bits) || mask
-Proof
-  blastLib.BBLAST_TAC
-QED
-
 Triviality to_gpr_low_word:
   (31 -- 0) (fp_to_gpr 0w F x).value = (fp_to_gpr 0w F x).value
 Proof

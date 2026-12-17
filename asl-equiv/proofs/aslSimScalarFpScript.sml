@@ -48,7 +48,7 @@ Proof
   pop_assum mp_tac >> blastLib.BBLAST_TAC
 QED
 
-Triviality word128_write64_from_zero:
+Theorem word128_write64_from_zero:
   word_modify (λi. COND (i ≤ 63) ((x:word64) ' i)) (0w:word128) = w2w x
 Proof
   srw_tac [fcpLib.FCP_ss, wordsLib.SIZES_ss, numSimps.ARITH_ss]
@@ -56,7 +56,7 @@ Proof
      DECIDE ``(i:num) ≤ 63 ⇔ i < 64``]
 QED
 
-Triviality vreg_write128:
+Theorem vreg_write128:
   (w2w (word_modify (λi. COND (i ≤ 127) ((x:word128) ' i))
     (z:2048 word)) : word128) = x
 Proof
@@ -64,7 +64,7 @@ Proof
     [wordsTheory.w2w, wordsTheory.word_modify_def, wordsTheory.word_index]
 QED
 
-Triviality low64_word_bits:
+Theorem low64_word_bits:
   (63 -- 0) (x:word128) = (w2w (w2w x : word64) : word128)
 Proof
   blastLib.BBLAST_TAC

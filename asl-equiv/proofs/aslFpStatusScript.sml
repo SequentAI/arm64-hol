@@ -79,3 +79,11 @@ Proof
   simp[fpsr_sticky_def, sail2_state_monadTheory.write_regS_def,
     sail2_state_monadTheory.updateS_def, sail2_state_monadTheory.returnS_def]
 QED
+
+Theorem mask_sticky:
+  ((mask:word64) && 0x9fw = mask) ⇒
+  0x9fw && (mask || bits) = (0x9fw && bits) || mask ∧
+  0x9fw && (bits || mask) = (0x9fw && bits) || mask
+Proof
+  blastLib.BBLAST_TAC
+QED

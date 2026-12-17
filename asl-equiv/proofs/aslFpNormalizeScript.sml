@@ -183,4 +183,3 @@ Proof
         integerTheory.INT_ADD_LID, realPowInteger_of_num] >>
   rpt strip_tac >> gvs[]
 QED
-
