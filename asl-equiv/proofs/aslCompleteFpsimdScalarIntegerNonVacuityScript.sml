@@ -1,8 +1,16 @@
 Theory aslCompleteFpsimdScalarIntegerNonVacuity
 Ancestors aslCompleteFpsimdWitness aslCompleteFpsimdScalarPending intreal
-Libs aslCompleteFpsimdWitnessLib
+Libs aslCompleteFpsimdWitnessLib aslEvalLib
 
 open aslCompleteFpsimdWitnessLib
+
+val before_convert = aslEvalLib.exec_cmp_with
+  [``armv9_p26$execute_aarch64_instrs_float_convert_int_core``, ``lem_num$realPowInteger``]
+  floating_extensions
+
+val eval_before_convert =
+  Lib.with_flag (aslEvalLib.exec_compset, before_convert)
+    (aslEvalLib.exec_step_tac (rand o lhs))
 
 Theorem asl_fpsimd_scalar_integer_witnesses_1:
   w ∈ {0x1e240000w; 0x1e250000w; 0x1e300000w} ⇒
@@ -14,6 +22,8 @@ Theorem asl_fpsimd_scalar_integer_witnesses_1:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   prepare_witness_set >> normalize_witness >> eval_early >> enable_features >>
+  eval_before_convert >> eval_before_convert >> eval_before_convert >>
+  eval_before_convert >> eval_before_convert >> simplify_fpsimd >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >>
@@ -30,6 +40,8 @@ Theorem asl_fpsimd_scalar_integer_witnesses_2:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   prepare_witness_set >> normalize_witness >> eval_early >> enable_features >>
+  eval_before_convert >> eval_before_convert >> eval_before_convert >>
+  eval_before_convert >> eval_before_convert >> simplify_fpsimd >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >>
@@ -46,6 +58,8 @@ Theorem asl_fpsimd_scalar_integer_witnesses_3:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   prepare_witness_set >> normalize_witness >> eval_early >> enable_features >>
+  eval_before_convert >> eval_before_convert >> eval_before_convert >>
+  eval_before_convert >> eval_before_convert >> simplify_fpsimd >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >>
@@ -62,6 +76,8 @@ Theorem asl_fpsimd_scalar_integer_witnesses_4:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   prepare_witness_set >> normalize_witness >> eval_early >> enable_features >>
+  eval_before_convert >> eval_before_convert >> eval_before_convert >>
+  eval_before_convert >> eval_before_convert >> simplify_fpsimd >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >>
@@ -78,6 +94,8 @@ Theorem asl_fpsimd_scalar_integer_witnesses_5:
     (Value (),t) ∈ arm64_asl_next a
 Proof
   prepare_witness_set >> normalize_witness >> eval_early >> enable_features >>
+  eval_before_convert >> eval_before_convert >> eval_before_convert >>
+  eval_before_convert >> eval_before_convert >> simplify_fpsimd >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >> witness_step >> witness_step >>
   witness_step >> witness_step >>
