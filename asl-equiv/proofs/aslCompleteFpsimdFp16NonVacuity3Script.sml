@@ -4,6 +4,8 @@ Libs aslCompleteFpsimdWitnessLib
 
 open aslCompleteFpsimdWitnessLib
 
+val eval_before_reduce = eval_lanes_with [``armv9_p25$Reduce__1``] []
+
 Theorem asl_fpsimd_fp16_witnesses_3:
   w ∈ {0x2ef9b800w; 0x5e30c800w; 0x5eb0c800w; 0x0e30c800w; 0x0eb0c800w;
       0x5e30f800w; 0x5eb0f800w; 0x0e30f800w; 0x0eb0f800w; 0x5ef9d800w;
@@ -20,6 +22,7 @@ Proof
   strip_tac >> pop_assum SUBST_ALL_TAC >|
   [
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -31,6 +34,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -42,6 +46,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -53,6 +58,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -64,6 +70,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -75,6 +82,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -86,6 +94,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -97,6 +106,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -108,6 +118,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -119,6 +130,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -130,6 +142,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -141,6 +154,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -152,6 +166,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -163,6 +178,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -174,6 +190,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
@@ -185,6 +202,7 @@ Proof
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
     eval_fp16 >> simplify_result >> eval_fp16 >> simplify_result >>
