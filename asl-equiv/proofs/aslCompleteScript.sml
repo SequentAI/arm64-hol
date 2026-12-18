@@ -427,6 +427,25 @@ val fallthrough_facts = List.filter (fn tm =>
 fun close_word_goal (asms, g) =
   ACCEPT_TAC (word_implies (fallthrough_facts asms) g) (asms, g)
 
+Triviality mask_mismatch_bit26:
+  ¬word_bit 26 (w:word32) ∧ word_bit 26 (pat:word32) ⇒ w && mask ≠ pat
+Proof
+  strip_tac >>
+  disch_then (mp_tac o AP_TERM ``word_bit 26 : word32 -> bool``) >>
+  asm_simp_tac bool_ss [wordsTheory.word_bit_and]
+QED
+
+Triviality dataproc_imm_not_simd:
+  ((28 >< 26) w : word3) = 4w ⇒ classify_simd feat w d n m = NONE
+Proof
+  strip_tac >>
+  `¬word_bit 26 w` by (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  PURE_REWRITE_TAC [classify_simd_def, LET_THM, simd_transfer_base_def,
+                    aes_base_def, fp_unary_base_def, fp_binary_base_def] >>
+  asm_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)
+    [mask_mismatch_bit26, wordsTheory.word_bit_and]
+QED
+
 Triviality dataproc_imm_decodes_or_undefined:
   ∀w pc asl.
     ((28 >< 26) w : word3) = 4w ∧ ¬asl_dataproc_imm_mte w ∧
@@ -486,12 +505,7 @@ Proof
   TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
   gvs (decoded_none_if :: flag_field_def :: encoding_simps) >>
   TRY close_word_goal >>
-  simp[classify_simd_def, simd_transfer_base_def, aes_base_def,
-       fp_unary_base_def, fp_binary_base_def] >>
-  classify_with fallthrough_facts 8 >> classify_with fallthrough_facts 8 >>
-  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
-  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
-  simp[]
+  asm_simp_tac (srw_ss()) [dataproc_imm_not_simd]
 QED
 
 Triviality seq_exception:
