@@ -43,7 +43,7 @@ Proof
   asm_simp_tac bool_ss [] >>
   classify_immediate >> classify_immediate >> classify_immediate >> classify_immediate >>
   classify_immediate >> classify_immediate >> classify_immediate >> classify_immediate >>
-  classify_immediate >> classify_immediate >>
+  classify_immediate >> classify_immediate >> classify_immediate >> classify_immediate >>
   asm_simp_tac bool_ss
     ([decoded_sim_if, encode_def, reg_fields_def, insert_field_def,
       optionTheory.option_case_def, optionTheory.SOME_11, COND_ID] @ flag_bits_at [28,29,30]) >>

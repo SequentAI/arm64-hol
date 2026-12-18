@@ -27,7 +27,7 @@ Proof
   PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
-  classify_copy >> classify_copy >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   asm_simp_tac bool_ss
     ([decoded_sim_if, encode_def, reg_fields_def, insert_field_def,
       optionTheory.option_case_def, optionTheory.SOME_11, COND_ID] @ flag_bits_at [28,29,30]) >>
@@ -64,7 +64,7 @@ fun copy_layout (asms,g) =
                       copy_size_bounds, COND_EXPAND]
     val opc = if aconv valid T then ``(w2w ((w:word32) >>> 11) : word4)``
               else ``(w2w ((w:word32) >>> 11) : word5)``
-    val fields = List.mapPartial (fixed_word known) [sz, opc] @ known_bits known
+    val fields = List.mapPartial (fixed_word known) [size, opc] @ known_bits known
     val expanded = (SIMP_CONV bool_ss (fields @ simp_rules @ copy_bits @ map ASSUME known) THENC
                     aslEvalLib.EXEC) condition
     val checked = EQT_ELIM expanded
