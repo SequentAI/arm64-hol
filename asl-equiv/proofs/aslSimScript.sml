@@ -5,7 +5,8 @@ Ancestors
   aslComplete aslStep aslSimMem aslSimScalar aslSimAlu aslSimBitfield aslSimBitOp aslSimCompare
   aslSimCrc aslSimCssc aslSimDivide aslSimExtend aslSimExtract aslSimImmediate aslSimLogical
   aslSimMultiply aslSimShift aslSimCrypto aslSimSimdData aslSimSimdThreeExtension
-  aslSimSimdByElement arm64Isa arm64IsaCv
+  aslSimSimdByElement aslSimScalarFp aslSimFpSqrt aslSimFpFromGpr aslSimFpToGpr
+  aslSimFpBinary arm64Isa arm64IsaCv
 Libs aslEvalLib
 
 Theorem asl_sim_add_imm = aslEvalLib.pilot_simulation asl_sim_add_imm_both
@@ -178,8 +179,7 @@ Proof
     asl_sim_divide_both, asl_sim_bit_op_both, asl_sim_logical_reg_both,
     asl_sim_logical_imm_both, asl_sim_bitfield_both, asl_sim_add_extend_both,
     asl_sim_crc32_both, asl_sim_cssc_unary, asl_sim_cssc_min_max_imm,
-    asl_sim_cssc_min_max_reg] >>
-  rpt strip_tac >> gvs[asl_sim_scalar_cases_both, asl_sim_fmov_x_both, asl_sim_fmov_to_d_both]
+    asl_sim_cssc_min_max_reg, asl_sim_simd_transfer_both]
 QED
 
 Theorem asl_scalar_sim:
@@ -355,7 +355,7 @@ QED
 
 Definition asl_simd_ext_instr_def:
   asl_simd_ext_instr i ⇔
-    ∃scalar q u size opc d n m. i = SimdThreeExtension scalar q u size opc d n m
+    ∃scalar q u sz opc d n m. i = SimdThreeExtension scalar q u sz opc d n m
 End
 
 Theorem asl_simd_ext_sim_full:
@@ -397,8 +397,11 @@ Proof
    asl_simd_ext_instr i ∨ asl_sim_full i` by
     (Cases_on `i` >>
      simp[asl_scalar_def, asl_mem_instr_def, asl_pilot_def, asl_crypto_instr_def,
-          asl_simd_data_instr_def, asl_simd_ext_instr_def, asl_sim_simd_by_element] >>
-     rename1 `SimdTransfer transf _ _` >> Cases_on `transf` >> simp[]) >>
+          asl_simd_data_instr_def, asl_simd_ext_instr_def, asl_sim_simd_by_element,
+          asl_sim_fp_binary, asl_sim_fp_compare, asl_sim_fp_from_gpr, asl_sim_fp_to_gpr,
+          CONJUNCT2 (REWRITE_RULE [asl_sim_both_def] asl_sim_simd_transfer_both)] >>
+     rename1 `asl_sim_full (ScalarFpUnary opn _ _)` >>
+     Cases_on `opn` >> simp[asl_sim_fp_unary_sign, asl_sim_fp_sqrt]) >>
   metis_tac[asl_scalar_sim_full, asl_crypto_sim_both, asl_simd_data_sim_both,
             asl_simd_ext_sim_full, asl_sim_both_def]
 QED

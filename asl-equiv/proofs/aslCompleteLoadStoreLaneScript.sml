@@ -5,13 +5,13 @@ Libs aslCompleteLoadStoreLib aslEvalLib wordsLib
 open aslCompleteLoadStoreLib
 
 Triviality invalid_lane_layout:
-  ¬lane_ok load (opc:word3) s size ⇔
-  ((opc = 2w ∨ opc = 3w) ∧ (size = 1w ∨ size = 3w)) ∨
-  ((opc = 4w ∨ opc = 5w) ∧ (size = 2w ∨ size = 3w ∨ size = 1w ∧ s)) ∨
+  ¬lane_ok load (opc:word3) s sz ⇔
+  ((opc = 2w ∨ opc = 3w) ∧ (sz = 1w ∨ sz = 3w)) ∨
+  ((opc = 4w ∨ opc = 5w) ∧ (sz = 2w ∨ sz = 3w ∨ sz = 1w ∧ s)) ∨
   ((opc = 6w ∨ opc = 7w) ∧ (¬load ∨ s))
 Proof
   wordsLib.Cases_on_word_value `opc` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   simp[lane_ok_def, LET_THM]
 QED
 

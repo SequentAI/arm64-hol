@@ -47,8 +47,8 @@ using the standard HOL heap.
   data-processing encodings outside the FlagM and pointer-authentication
   dispatch clauses. `asl_scalar_sim_both` proves simulation under both the
   pilot and Armv9.4-A profiles for scalar integer instructions, all modeled
-  branches, NOP, FMOV between vector and general registers (32-bit and 64-bit),
-  and the memory forms collected by `aslSimMem`. These include literal,
+  branches, NOP, the original `FmovW`, `FmovX` and `FmovToD` transfers, and
+  the memory forms collected by `aslSimMem`. These include literal,
   immediate, register-offset and pair transfers, PRFM, LD1–LD4 and ST1–ST4
   of multiple structures and of one lane, and LD1R–LD4R, at any address.
   `asl_step_scalar_full` and `asl_step_cv_scalar_full` give the full-profile
@@ -129,6 +129,23 @@ and signed, unsigned and mixed byte dot products. The base forms also
 hold under both profiles by `asl_sim_simd_by_element_base`. The proofs
 cover either upper-bit zeroing outcome and the sticky FPSR.QC updates
 of saturating forms.
+
+`asl_sim_simd_transfer_both` covers all six FMOV transfers between scalar
+vector lanes and general registers under both profiles.
+
+Under `arm64_asl_full`, the scalar binary64 proofs cover FMOV, FABS, FNEG,
+FSQRT, FADD, FSUB, FMUL, FDIV, FCMP and FCMPE (register and zero), SCVTF
+and UCVTF (32-bit and 64-bit input), and FCVTNS (32-bit and 64-bit output).
+The state relation compares the implemented FPCR bits (`0x07FFBF07`)
+and the six scalar sticky FPSR bits (`0x9F`). Full-profile simulation
+requires the implemented FPCR bits to be zero. This admits the default
+round-to-nearest, ties-to-even mode with exception traps disabled.
+`state_rel_exists` holds for any ISA state, and `state_rel_exists_full`
+takes the same FPCR condition on the ISA state.
+
+The generator corrects Sail 0.17.1's swapped real greater-than and
+less-than-or-equal mappings for the HOL4 export. The correction affects
+34 comparison sites in five generated theories.
 
 `asl_sim_all_full` proves forward simulation for every `arm64_instr`
 constructor under `arm64_asl_full`. On a successful model step,
@@ -272,13 +289,14 @@ that evaluates one discharges its conditions where it uses it.
 
 `asl_complete_fpsimd_rest` proves reverse completeness for the other
 250 dispatch clauses, outside `asl_fpsimd_rest_pending`. The proof uses
-full-profile simulation for the three modeled scalar FMOV forms, crypto,
-and modeled vector transfers, integer by-element operations and shifts.
+full-profile simulation for the six scalar FMOV transfers, modeled
+binary64 scalar forms, crypto, modeled vector transfers, integer
+by-element operations and shifts.
 The immediate decoder proof follows the second dispatch after
 `Error_See "asimdimm"`. In particular, FP16 immediate FMOV is reached
 after the vector fixed-point conversion decoder declines that word.
 
-The remaining pending masks select scalar FP, the FP16 and BF16
+The remaining pending masks select unmodeled scalar FP, FP16 and BF16
 three-register operations, complex FP, FP by-element operations, and
 FP immediate and fixed-point conversions. Their guards include the
 allocated type, vector size, element index and immediate ranges.

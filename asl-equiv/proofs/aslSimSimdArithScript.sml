@@ -143,11 +143,11 @@ Proof
 QED
 
 Theorem simd_rshr:
-  0 < n ⇒ RShr v (&n) round = returnS (rshr round v n)
+  0 < n ⇒ RShr v (&n) do_round = returnS (rshr do_round v n)
 Proof
   strip_tac >>
   `&n - 1 = &(n - 1) : int` by intLib.ARITH_TAC >>
-  Cases_on `round` >>
+  Cases_on `do_round` >>
   simp[armv9_p2Theory.RShr_def, rshr_def, int_shr_def, simd_shr_int,
        sail2_concurrency_interfaceTheory.bind_def, sail2_state_monadTheory.assert_expS_def,
        bind_return_fail, integerTheory.int_gt, integerTheory.INT_LT,

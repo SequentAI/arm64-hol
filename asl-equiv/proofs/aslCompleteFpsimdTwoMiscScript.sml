@@ -12,7 +12,7 @@ val reject_frint_layout =
   reject_floating_tac [asl_fpsimd_two_misc_fp_pending_def] reject_frint
 
 val reject_integer =
-  decode_layout_tac ``two_misc_ok s q u size opc``
+  decode_layout_tac ``two_misc_ok s q u sz opc``
     ``(w2w ((w:word32) >>> 12) : word5)`` reject_with_exec
 
 val reject_reciprocal = reject_integer >> (fn (asms,g) =>

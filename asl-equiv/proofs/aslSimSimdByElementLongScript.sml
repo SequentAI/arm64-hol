@@ -18,8 +18,8 @@ val (_, EXPAND_EXECUTE_TAC) = execution_tactics execute_rules
 
 Theorem by_element_long:
   (opc = 2w ∨ opc = 3w ∨ opc = 6w ∨ opc = 7w ∨ opc = 10w ∨ opc = 11w) ∧
-  by_element_ok scalar q u size opc ⇒
-  asl_sim_both (SimdByElement scalar q u size l mbit rm opc h d n)
+  by_element_ok scalar q u sz opc ⇒
+  asl_sim_both (SimdByElement scalar q u sz l mbit rm opc h d n)
 Proof
   rewrite_tac [Once CONJ_COMM] >>
   DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC)) >>

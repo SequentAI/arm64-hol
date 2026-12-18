@@ -1729,7 +1729,7 @@ Proof
 QED
 
 val encoding_types = [``:bit_op``, ``:cssc_unary``, ``:mem_immediate``, ``:index_mode``,
-                      ``:aes_op``, ``:simd_transfer``]
+                      ``:aes_op``, ``:simd_transfer``, ``:arm_fp_unary``, ``:arm_fp_binary``]
 
 fun split_encoding_fields (asms,g) =
   let val field = List.find (fn v => mem (type_of v) encoding_types) (free_vars g) |> valOf
@@ -1804,7 +1804,7 @@ fun numeral_word_comparison tm =
 val word_numeral_guards = CONV_TAC (QCONV (DEPTH_CONV numeral_word_comparison))
 
 Triviality three_same_opcode_range:
-  three_same_ok scalar q u size opc ⇒ ¬(word_bit 4 opc ∧ word_bit 3 opc)
+  three_same_ok scalar q u sz opc ⇒ ¬(word_bit 4 opc ∧ word_bit 3 opc)
 Proof
   simp_tac bool_ss [three_same_ok_def, LET_THM, listTheory.MEM] >>
   word_numeral_guards >>
@@ -1833,13 +1833,13 @@ Proof
 QED
 
 Triviality scalar_encoding_requires_q:
-  (three_same_ok T F u size opc ⇔ F) ∧
-  (two_misc_ok T F u size opc ⇔ F) ∧
-  (across_ok T F u size opc ⇔ F) ∧
-  (three_different_ok T F u size opc ⇔ F) ∧
-  (by_element_ok T F u size elem_opc ⇔ F) ∧
+  (three_same_ok T F u sz opc ⇔ F) ∧
+  (two_misc_ok T F u sz opc ⇔ F) ∧
+  (across_ok T F u sz opc ⇔ F) ∧
+  (three_different_ok T F u sz opc ⇔ F) ∧
+  (by_element_ok T F u sz elem_opc ⇔ F) ∧
   (simd_shift_imm_ok T F u immh opc ⇔ F) ∧
-  (three_extension_ok T F u size opc ⇔ F) ∧
+  (three_extension_ok T F u sz opc ⇔ F) ∧
   (simd_copy_ok T F u imm5 imm4 ⇔ F)
 Proof
   simp[three_same_ok_def, two_misc_ok_def, across_ok_def, three_different_ok_def,
@@ -1918,7 +1918,8 @@ Proof
   simp_tac bool_ss
     ([encode_def, single_encoding_def, pair_mode_bits_def, optionTheory.SOME_11,
       optionTheory.NOT_SOME_NONE, optionTheory.NOT_NONE_SOME, COND_EXPAND,
-      simd_transfer_base_def, bit_op_base_def, cssc_unary_base_def, aes_base_def,
+      simd_transfer_base_def, fp_unary_base_def, fp_binary_base_def,
+      bit_op_base_def, cssc_unary_base_def, aes_base_def,
       arm64IsaTheory.index_mode_distinct, arm64IsaTheory.index_mode_case_def]) >>
   rw[] >>
   simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)

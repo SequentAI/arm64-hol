@@ -133,11 +133,11 @@ val VALUE_TAC =
      integerTheory.INT_ADD_LID, wordsTheory.WORD_ADD_0]
 
 Theorem three_diff_add_sub[local]:
-  opc = 0w ∨ opc = 2w ∨ opc = 4w ∨ opc = 6w ⇒ asl_sim_both (SimdThreeDifferent F q u size opc d n m)
+  opc = 0w ∨ opc = 2w ∨ opc = 4w ∨ opc = 6w ⇒ asl_sim_both (SimdThreeDifferent F q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -151,11 +151,11 @@ Proof
 QED
 
 Theorem three_diff_mul[local]:
-  opc = 16w ∨ opc = 20w ∨ opc = 24w ⇒ asl_sim_both (SimdThreeDifferent F q u size opc d n m)
+  opc = 16w ∨ opc = 20w ∨ opc = 24w ⇒ asl_sim_both (SimdThreeDifferent F q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -169,11 +169,11 @@ Proof
 QED
 
 Theorem three_diff_diff[local]:
-  opc = 10w ∨ opc = 14w ⇒ asl_sim_both (SimdThreeDifferent F q u size opc d n m)
+  opc = 10w ∨ opc = 14w ⇒ asl_sim_both (SimdThreeDifferent F q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -187,11 +187,11 @@ Proof
 QED
 
 Theorem three_diff_narrow[local]:
-  opc = 8w ∨ opc = 12w ⇒ asl_sim_both (SimdThreeDifferent F q u size opc d n m)
+  opc = 8w ∨ opc = 12w ⇒ asl_sim_both (SimdThreeDifferent F q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -206,11 +206,11 @@ QED
 
 Theorem three_diff_sat[local]:
   opc = 18w ∨ opc = 22w ∨ opc = 26w ⇒
-  asl_sim_both (SimdThreeDifferent scalar q F size opc d n m)
+  asl_sim_both (SimdThreeDifferent scalar q F sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -230,10 +230,10 @@ Proof
 QED
 
 Theorem three_diff_pmull[local]:
-  asl_sim_both (SimdThreeDifferent F q F size 28w d n m)
+  asl_sim_both (SimdThreeDifferent F q F sz 28w d n m)
 Proof
   Cases_on `q` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[three_different_ok_def] >>
@@ -251,9 +251,9 @@ QED
 
 
 Theorem asl_sim_simd_three_different:
-  asl_sim_both (SimdThreeDifferent scalar q u size opc d n m)
+  asl_sim_both (SimdThreeDifferent scalar q u sz opc d n m)
 Proof
-  Cases_on `three_different_ok scalar q u size opc` >-
+  Cases_on `three_different_ok scalar q u sz opc` >-
     (wordsLib.Cases_on_word_value `opc` >>
      (ALL_TAC >-
        (gvs[three_different_ok_def, LET_THM] >>

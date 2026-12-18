@@ -63,7 +63,7 @@ val pair_value_rules =
 
 Theorem three_same_pairwise:
   opc = 20w ∨ opc = 21w ∨ opc = 23w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>

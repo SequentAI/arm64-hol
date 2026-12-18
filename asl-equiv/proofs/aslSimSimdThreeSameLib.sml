@@ -41,7 +41,7 @@ val lane_loops = map (fn k =>
   let
     val count = funpow k numSyntax.mk_suc numSyntax.zero_tm
   in
-    REWRITE_CONV [three_same_lanes_def] ``three_same_lanes u size code esize elements ^count n m d``
+    REWRITE_CONV [three_same_lanes_def] ``three_same_lanes u sz code esize elements ^count n m d``
     |> SIMP_RULE numeric_ss [LET_THM]
   end) [1,2,4,8,16]
 
@@ -80,6 +80,6 @@ fun FINISH_VALUE_TAC extra =
 
 val CASES_TAC =
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size`
+  wordsLib.Cases_on_word_value `sz`
 
 end

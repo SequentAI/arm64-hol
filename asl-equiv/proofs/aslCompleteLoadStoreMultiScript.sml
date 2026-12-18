@@ -5,10 +5,10 @@ Libs aslCompleteLoadStoreLib aslEvalLib wordsLib
 open aslCompleteLoadStoreLib
 
 Triviality invalid_multi_layout:
-  ¬multi_ok q (opc:word4) size ⇔
+  ¬multi_ok q (opc:word4) sz ⇔
   ¬(opc = 0w ∨ opc = 2w ∨ opc = 4w ∨ opc = 6w ∨ opc = 7w ∨
     opc = 8w ∨ opc = 10w) ∨
-  (size = 3w ∧ ¬q ∧ (opc = 0w ∨ opc = 4w ∨ opc = 8w))
+  (sz = 3w ∧ ¬q ∧ (opc = 0w ∨ opc = 4w ∨ opc = 8w))
 Proof
   wordsLib.Cases_on_word_value `opc` >>
   simp[multi_ok_def, multi_layout_def]

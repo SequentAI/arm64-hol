@@ -115,7 +115,7 @@ val VALUE_TAC =
 
 Theorem three_extension_dot_matrix:
   opc = 18w ∨ opc = 19w ∨ opc = 20w ∨ opc = 21w ⇒
-  asl_sim_full (SimdThreeExtension scalar q u size opc d n m)
+  asl_sim_full (SimdThreeExtension scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   aslSimSimdThreeSameLib.CASES_TAC >>
