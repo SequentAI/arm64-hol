@@ -176,7 +176,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -339,7 +339,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -508,7 +508,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -671,7 +671,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -792,7 +792,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -907,7 +907,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1028,7 +1028,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1143,7 +1143,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1240,7 +1240,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1331,7 +1331,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1428,7 +1428,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1519,7 +1519,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1604,7 +1604,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1683,7 +1683,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1768,7 +1768,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1847,7 +1847,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -2112,7 +2112,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -2371,7 +2371,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -2636,7 +2636,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -2895,7 +2895,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -3154,7 +3154,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -3413,7 +3413,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -3672,7 +3672,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -3931,7 +3931,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -4190,7 +4190,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -4449,7 +4449,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -4619,7 +4619,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -4782,7 +4782,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -4951,7 +4951,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5114,7 +5114,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5235,7 +5235,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5350,7 +5350,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5471,7 +5471,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5586,7 +5586,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5683,7 +5683,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5774,7 +5774,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5871,7 +5871,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -5962,7 +5962,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)

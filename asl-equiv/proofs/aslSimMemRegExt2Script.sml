@@ -32,12 +32,12 @@ val load_defs =
    arm64IsaTheory.low_mask_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_reg_ext2_store_pilot[local]:
-  asl_sim (MemReg F 0w size t n m 2w scaled)
+  asl_sim (MemReg F 0w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -79,12 +79,12 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_store_full[local]:
-  asl_sim_full (MemReg F 0w size t n m 2w scaled)
+  asl_sim_full (MemReg F 0w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -126,18 +126,18 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_store:
-  asl_sim_both (MemReg F 0w size t n m 2w scaled)
+  asl_sim_both (MemReg F 0w sz t n m 2w scaled)
 Proof
   simp[asl_sim_both_def, asl_sim_reg_ext2_store_pilot, asl_sim_reg_ext2_store_full]
 QED
 
 Theorem asl_sim_reg_ext2_load_pilot[local]:
-  asl_sim (MemReg F 1w size t n m 2w scaled)
+  asl_sim (MemReg F 1w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -178,12 +178,12 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load_full[local]:
-  asl_sim_full (MemReg F 1w size t n m 2w scaled)
+  asl_sim_full (MemReg F 1w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -224,18 +224,18 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load:
-  asl_sim_both (MemReg F 1w size t n m 2w scaled)
+  asl_sim_both (MemReg F 1w sz t n m 2w scaled)
 Proof
   simp[asl_sim_both_def, asl_sim_reg_ext2_load_pilot, asl_sim_reg_ext2_load_full]
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_x_pilot[local]:
-  asl_sim (MemReg F 2w size t n m 2w scaled)
+  asl_sim (MemReg F 2w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >> Cases_on `(4 >< 3) t = 3w:word2` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >> Cases_on `(4 >< 3) t = 3w:word2` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -276,12 +276,12 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_x_full[local]:
-  asl_sim_full (MemReg F 2w size t n m 2w scaled)
+  asl_sim_full (MemReg F 2w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >> Cases_on `(4 >< 3) t = 3w:word2` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >> Cases_on `(4 >< 3) t = 3w:word2` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -322,18 +322,18 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_x:
-  asl_sim_both (MemReg F 2w size t n m 2w scaled)
+  asl_sim_both (MemReg F 2w sz t n m 2w scaled)
 Proof
   simp[asl_sim_both_def, asl_sim_reg_ext2_load_signed_x_pilot, asl_sim_reg_ext2_load_signed_x_full]
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_w_pilot[local]:
-  asl_sim (MemReg F 3w size t n m 2w scaled)
+  asl_sim (MemReg F 3w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -374,12 +374,12 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_w_full[local]:
-  asl_sim_full (MemReg F 3w size t n m 2w scaled)
+  asl_sim_full (MemReg F 3w sz t n m 2w scaled)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>
   Cases_on `t = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs (arm64IsaTheory.extend_reg_def :: single_defs) >>
@@ -420,7 +420,7 @@ Proof
 QED
 
 Theorem asl_sim_reg_ext2_load_signed_w:
-  asl_sim_both (MemReg F 3w size t n m 2w scaled)
+  asl_sim_both (MemReg F 3w sz t n m 2w scaled)
 Proof
   simp[asl_sim_both_def, asl_sim_reg_ext2_load_signed_w_pilot, asl_sim_reg_ext2_load_signed_w_full]
 QED

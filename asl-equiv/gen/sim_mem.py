@@ -132,8 +132,8 @@ def main_reg(thy, ext, what):
     out = [HEADER.format(thy=thy, what=what).replace("with an\n   immediate offset", "with a\n   register offset")]
     for opc in range(4):
         name = f"asl_sim_reg_ext{ext}_{OPC_NAME[opc]}"
-        goal = f"(MemReg F {opc}w size t n m {ext}w scaled)"
-        cases = "wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>"
+        goal = f"(MemReg F {opc}w sz t n m {ext}w scaled)"
+        cases = "wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>"
         # Size 3 is PRFM, and RPRFM where t<4:3> = 3.
         if opc == 2:
             cases += " Cases_on `(4 >< 3) t = 3w:word2` >>"
@@ -144,18 +144,18 @@ def main_reg(thy, ext, what):
 def main(thy, mode, mode_name, what):
     out = [HEADER.format(thy=thy, what=what)]
     for opc in range(4):
-        cases = "wordsLib.Cases_on_word_value `size` >>"
+        cases = "wordsLib.Cases_on_word_value `sz` >>"
         if mode_name == "unpriv":
             cases = ('Cases_on `(asl.regstate.ProcState_reg "PSTATE").ProcState_UAO = 1w` >>\n  ' + cases)
         if mode_name in ("post", "unpriv"):
             out.append(profile_theorems(
                 f"asl_sim_imm_{mode_name}_{OPC_NAME[opc]}",
-                f"(MemImm F {opc}w size t n ({mode} imm))",
+                f"(MemImm F {opc}w sz t n ({mode} imm))",
                 lambda sim: proof(cases, opc == 0, sim=sim)))
             continue
         out.append(f"""
 Theorem asl_sim_imm_{mode_name}_{OPC_NAME[opc]}:
-  asl_sim_both (MemImm F {opc}w size t n ({mode} imm))
+  asl_sim_both (MemImm F {opc}w sz t n ({mode} imm))
 """ + proof(cases, opc == 0))
     sys.stdout.write("".join(out))
 
@@ -181,8 +181,8 @@ def main_simd(thy, mode, mode_name, what):
     for opc in (0, 2):
         out.append(f"""
 Theorem asl_sim_simd_imm_{mode_name}_{SIMD_NAME[opc]}:
-  asl_sim_both (MemImm T {opc}w size t n ({mode} imm))
-""" + proof("wordsLib.Cases_on_word_value `size` >>", True, regs=SIMD_REGS,
+  asl_sim_both (MemImm T {opc}w sz t n ({mode} imm))
+""" + proof("wordsLib.Cases_on_word_value `sz` >>", True, regs=SIMD_REGS,
             store_close=SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
 
@@ -193,8 +193,8 @@ def main_simd_reg(thy, ext, what):
     for opc in (0, 2):
         out.append(f"""
 Theorem asl_sim_simd_reg_ext{ext}_{SIMD_NAME[opc]}:
-  asl_sim_both (MemReg T {opc}w size t n m {ext}w scaled)
-""" + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >>",
+  asl_sim_both (MemReg T {opc}w sz t n m {ext}w scaled)
+""" + proof("wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >>",
             True, "(arm64IsaTheory.extend_reg_def :: single_defs)", SIMD_REGS,
             store_close=SIMD_STORE_CLOSE))
     sys.stdout.write("".join(out))
@@ -207,8 +207,8 @@ def main_simd_load(thy, mode, mode_name, what):
     for opc in (1, 3):
         out.append(f"""
 Theorem asl_sim_simd_imm_{mode_name}_{SIMD_LOAD_NAME[opc]}:
-  asl_sim_both (MemImm T {opc}w size t n ({mode} imm))
-""" + proof("wordsLib.Cases_on_word_value `size` >> " + SIMD_LOAD_SPLIT, False, regs=SIMD_REGS,
+  asl_sim_both (MemImm T {opc}w sz t n ({mode} imm))
+""" + proof("wordsLib.Cases_on_word_value `sz` >> " + SIMD_LOAD_SPLIT, False, regs=SIMD_REGS,
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))
 
@@ -219,8 +219,8 @@ def main_simd_reg_load(thy, ext, what):
     for opc in (1, 3):
         out.append(f"""
 Theorem asl_sim_simd_reg_ext{ext}_{SIMD_LOAD_NAME[opc]}:
-  asl_sim_both (MemReg T {opc}w size t n m {ext}w scaled)
-""" + proof("wordsLib.Cases_on_word_value `size` >> Cases_on `scaled` >> Cases_on `m = 31w` >> " +
+  asl_sim_both (MemReg T {opc}w sz t n m {ext}w scaled)
+""" + proof("wordsLib.Cases_on_word_value `sz` >> Cases_on `scaled` >> Cases_on `m = 31w` >> " +
             SIMD_LOAD_SPLIT, False, "(arm64IsaTheory.extend_reg_def :: single_defs)", SIMD_REGS,
             load_close=SIMD_LOAD_CLOSE, pre_rel=SIMD_LOAD_PRE))
     sys.stdout.write("".join(out))

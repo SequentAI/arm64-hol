@@ -2,12 +2,6 @@ Theory aslSimScalarFp
 Ancestors aslFpUnpack aslStep aslMemLemmas aslFpControl binary64 arm64Fp arm64Isa
 Libs aslEvalLib intLib wordsLib
 
-Theorem fpcr_zero_of_full:
-  state_rel s asl ∧ arm64_asl_full asl ⇒ s.fpcr && 0x07FFBF07w = 0w
-Proof
-  rw[state_rel_def, arm64_asl_full_def] >> gvs[]
-QED
-
 Triviality set_sign:
   (((if negative then 1w else 0w):word1) @@ ((62 >< 0) (w:word64):63 word)):word64 =
   f64_with_sign negative w

@@ -34,13 +34,13 @@ val load_defs =
    arm64IsaTheory.low_mask_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_simd_imm_post_load:
-  asl_sim_both (MemImm T 1w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm T 1w sz t n (Unscaled PostIndex imm))
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `ARB:bool` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `ARB:bool` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>
@@ -91,13 +91,13 @@ Proof
 QED
 
 Theorem asl_sim_simd_imm_post_load_q:
-  asl_sim_both (MemImm T 3w size t n (Unscaled PostIndex imm))
+  asl_sim_both (MemImm T 3w sz t n (Unscaled PostIndex imm))
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  wordsLib.Cases_on_word_value `size` >> Cases_on `ARB:bool` >>
+  wordsLib.Cases_on_word_value `sz` >> Cases_on `ARB:bool` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs single_defs >>

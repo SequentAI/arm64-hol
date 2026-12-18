@@ -462,6 +462,14 @@ Proof
   Induct >> simp[arm64IsaTheory.write_bytes_def]
 QED
 
+Theorem write_bytes_fp_fields:
+  ∀n a v s.
+    (write_bytes ops n a v s).fpcr = s.fpcr ∧
+    (write_bytes ops n a v s).fpsr = s.fpsr
+Proof
+  Induct >> simp[arm64IsaTheory.write_bytes_def]
+QED
+
 (* The bytes of an aligned doubleword do not wrap around the address space. *)
 Theorem aligned8_w2n:
   (2 >< 0) (a:word64) = (0w:word3) ⇒
@@ -503,6 +511,12 @@ QED
 
 (* The specification's register named for a general-purpose register
    number, as arm64-hol's register. *)
+Theorem fpcr_zero_of_full:
+  state_rel s asl ∧ arm64_asl_full asl ⇒ s.fpcr && 0x07FFBF07w = 0w
+Proof
+  rw[state_rel_def, arm64_asl_full_def] >> gvs[]
+QED
+
 Theorem state_rel_gpr:
   state_rel s asl ⇒ n ≠ 31w ⇒
   asl.regstate.bitvector_64_reg (STRING #"R" (toString (w2n n))) = s.regs n

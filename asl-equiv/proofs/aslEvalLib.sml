@@ -32,7 +32,7 @@ val rel_simps = [
   arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
   arm64IsaTheory.base_reg_def, arm64IsaTheory.advance_def,
   arm64IsaTheory.functional_storage_def, combinTheory.APPLY_UPDATE_THM,
-  word5_eq_n2w, wordsTheory.EXTRACT_ALL_BITS, low_word32, flags_word_bits]
+  word5_eq_n2w, wordsTheory.EXTRACT_ALL_BITS, low_word32, flags_word_bits, write_bytes_fp_fields]
 
 (* Word equalities left by evaluation recur many times per instruction, so
    their bit-blasting results, failures included, are remembered. *)

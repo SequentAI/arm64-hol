@@ -73,7 +73,7 @@ def proof(cases, post, stores, *, split: bool = False, sim: str = "asl_sim_both"
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -99,7 +99,9 @@ val _ = aslEvalLib.rounds_per_step := 1
 val PROFILE_ASSUM_TAC =
   let val decompose =
         strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
-  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose,
+            qpat_assum `arm64_asl_full asl` decompose >> imp_res_tac
+              (ONCE_REWRITE_RULE [wordsTheory.WORD_AND_COMM] fpcr_zero_of_full)] end
 
 fun LOAD_MASKS_TAC (goal as (asms, g)) =
   let
@@ -300,13 +302,13 @@ def lane(thy, scale, what):
                          what=f"single-structure stores of {what} elements", each="lane")]
     # Every lane: q, S (sbit) and size select it; the encodings arm64-hol rejects
     # close at the first step.
-    cases = "Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>\n  "
+    cases = "Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>\n  "
     for selem in (1, 2, 3, 4):
         opc = 2 * scale + (selem - 1) // 2
         r = "T" if selem % 2 == 0 else "F"
         for post in (False, True):
             name_case = f"""asl_sim_lane_st{selem}_{SIZE_NAME[scale]}_{"post" if post else "offset"}"""
-            goal = f"""(MemLane q F {"T" if post else "F"} m {r} {opc}w sbit size t n)"""
+            goal = f"""(MemLane q F {"T" if post else "F"} m {r} {opc}w sbit sz t n)"""
             if selem >= 3:
                 out.append(profile_theorems(name_case, goal,
                     lambda sim: proof(cases, post, selem, sim=sim)))
@@ -329,13 +331,13 @@ def lane_load(thy, scale, selem, what):
            LOAD_HEADER]
     # q, S (sbit) and size select the lane or arrangement; the encodings
     # arm64-hol rejects close at the first step.
-    cases = "Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>\n  "
+    cases = "Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>\n  "
     name = f"ld{selem}r" if scale == 3 else f"lane_ld{selem}_{SIZE_NAME[scale]}"
     # The specification reads one element per register, replicated or not.
     elems = selem
     for post in (False, True):
         thm = f"""asl_sim_{name}_{"post" if post else "offset"}"""
-        goal = f"""(MemLane q T {"T" if post else "F"} m {r} {opc}w sbit size t n)"""
+        goal = f"""(MemLane q T {"T" if post else "F"} m {r} {opc}w sbit sz t n)"""
         split = selem >= 3
         def prove(sim: str) -> str:
             return load_proof(post, elems, selem, lanes=True, cases=cases, split=split, sim=sim)

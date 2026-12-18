@@ -55,11 +55,11 @@ QED
 Definition asl_mem_instr_def:
   asl_mem_instr i ⇔
     (∃v opc t imm. i = LoadLiteral v opc t imm) ∨
-    (∃v opc size t n imm. i = MemImm v opc size t n imm) ∨
-    (∃v opc size t n m ext scaled. i = MemReg v opc size t n m ext scaled) ∨
+    (∃v opc sz t n imm. i = MemImm v opc sz t n imm) ∨
+    (∃v opc sz t n m ext scaled. i = MemReg v opc sz t n m ext scaled) ∨
     (∃v opc load mode t u n imm. i = MemPair v opc load mode t u n imm) ∨
-    (∃q load post m opc size t n. i = MemMulti q load post m opc size t n) ∨
-    (∃q load post m r opc sbit size t n. i = MemLane q load post m r opc sbit size t n)
+    (∃q load post m opc sz t n. i = MemMulti q load post m opc sz t n) ∨
+    (∃q load post m r opc sbit sz t n. i = MemLane q load post m r opc sbit sz t n)
 End
 
 (* Each addressing mode has its simulation, or arm64-hol cannot encode it. *)
@@ -80,7 +80,7 @@ val pair_tac =
 
 val multi_tac =
   Cases_on `q` >> Cases_on `post` >> wordsLib.Cases_on_word_value `opc` >>
-  wordsLib.Cases_on_word_value `size` >> simp sim_thms >> irule asl_sim_unencoded_both >>
+  wordsLib.Cases_on_word_value `sz` >> simp sim_thms >> irule asl_sim_unencoded_both >>
   simp[arm64IsaTheory.encode_def, arm64IsaTheory.multi_ok_def,
        arm64IsaTheory.multi_layout_def]
 

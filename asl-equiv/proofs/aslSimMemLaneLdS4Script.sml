@@ -35,7 +35,9 @@ val _ = aslEvalLib.rounds_per_step := 1
 val PROFILE_ASSUM_TAC =
   let val decompose =
         strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
-  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose,
+            qpat_assum `arm64_asl_full asl` decompose >> imp_res_tac
+              (ONCE_REWRITE_RULE [wordsTheory.WORD_AND_COMM] fpcr_zero_of_full)] end
 
 fun LOAD_MASKS_TAC (goal as (asms, g)) =
   let
@@ -67,12 +69,12 @@ val load_close_defs =
    arm64IsaTheory.writes_back_def, integer_wordTheory.i2w_pos]
 
 Theorem asl_sim_lane_ld4_s_offset_pilot_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemLane q T F m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -320,12 +322,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_pilot_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemLane q T F m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -573,12 +575,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_pilot_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemLane q T F m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -826,12 +828,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_pilot_3[local]:
-  (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemLane q T F m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ⇒ asl_sim (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1079,12 +1081,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_full_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1352,12 +1354,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_full_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1625,12 +1627,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_full_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -1898,12 +1900,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset_full_3[local]:
-  (ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ⇒ asl_sim_full (MemLane q T F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -2171,19 +2173,19 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_offset:
-  asl_sim_both (MemLane q T F m T 5w sbit size t n)
+  asl_sim_both (MemLane q T F m T 5w sbit sz t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >>
   simp[asl_sim_both_def, asl_sim_lane_ld4_s_offset_pilot_0, asl_sim_lane_ld4_s_offset_pilot_1, asl_sim_lane_ld4_s_offset_pilot_2, asl_sim_lane_ld4_s_offset_pilot_3, asl_sim_lane_ld4_s_offset_full_0, asl_sim_lane_ld4_s_offset_full_1, asl_sim_lane_ld4_s_offset_full_2, asl_sim_lane_ld4_s_offset_full_3]
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -2431,12 +2433,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -2684,12 +2686,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -2937,12 +2939,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_3[local]:
-  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -3190,12 +3192,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_4[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -3443,12 +3445,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_5[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -3696,12 +3698,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_6[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -3949,12 +3951,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_pilot_7[local]:
-  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -4202,12 +4204,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_0[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -4475,12 +4477,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_1[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -4748,12 +4750,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_2[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -5021,12 +5023,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_3[local]:
-  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ∧ m ≠ 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -5294,12 +5296,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_4[local]:
-  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -5567,12 +5569,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_5[local]:
-  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n ≠ 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -5840,12 +5842,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_6[local]:
-  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  ¬(ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -6113,12 +6115,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post_full_7[local]:
-  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit size t n)
+  (ARB:bool) ∧ n = 31w ∧ m = 31w ⇒ asl_sim_full (MemLane q T T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>~-
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
    TRY (qpat_x_assum `_ = fetch _ _` (assume_tac o SYM)) >>
@@ -6386,7 +6388,7 @@ Proof
 QED
 
 Theorem asl_sim_lane_ld4_s_post:
-  asl_sim_both (MemLane q T T m T 5w sbit size t n)
+  asl_sim_both (MemLane q T T m T 5w sbit sz t n)
 Proof
   Cases_on `(ARB:bool)` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>
   simp[asl_sim_both_def, asl_sim_lane_ld4_s_post_pilot_0, asl_sim_lane_ld4_s_post_pilot_1, asl_sim_lane_ld4_s_post_pilot_2, asl_sim_lane_ld4_s_post_pilot_3, asl_sim_lane_ld4_s_post_pilot_4, asl_sim_lane_ld4_s_post_pilot_5, asl_sim_lane_ld4_s_post_pilot_6, asl_sim_lane_ld4_s_post_pilot_7, asl_sim_lane_ld4_s_post_full_0, asl_sim_lane_ld4_s_post_full_1, asl_sim_lane_ld4_s_post_full_2, asl_sim_lane_ld4_s_post_full_3, asl_sim_lane_ld4_s_post_full_4, asl_sim_lane_ld4_s_post_full_5, asl_sim_lane_ld4_s_post_full_6, asl_sim_lane_ld4_s_post_full_7]

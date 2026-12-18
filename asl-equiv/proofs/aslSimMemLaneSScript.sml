@@ -31,13 +31,13 @@ val offset_sums =
 val simd_defs = [access_list_dec_32, aslLemmasTheory.Num_ABS_31_w2n, vreg_index_cond, CONJUNCT1 listTheory.EL]
 
 Theorem asl_sim_lane_st1_s_offset:
-  asl_sim_both (MemLane q F F m F 4w sbit size t n)
+  asl_sim_both (MemLane q F F m F 4w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -86,7 +86,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -104,13 +104,13 @@ Proof
 QED
 
 Theorem asl_sim_lane_st1_s_post:
-  asl_sim_both (MemLane q F T m F 4w sbit size t n)
+  asl_sim_both (MemLane q F T m F 4w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -159,7 +159,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -177,13 +177,13 @@ Proof
 QED
 
 Theorem asl_sim_lane_st2_s_offset:
-  asl_sim_both (MemLane q F F m T 4w sbit size t n)
+  asl_sim_both (MemLane q F F m T 4w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -236,7 +236,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -254,13 +254,13 @@ Proof
 QED
 
 Theorem asl_sim_lane_st2_s_post:
-  asl_sim_both (MemLane q F T m T 4w sbit size t n)
+  asl_sim_both (MemLane q F T m T 4w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -313,7 +313,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -331,12 +331,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_s_offset_pilot[local]:
-  asl_sim (MemLane q F F m F 5w sbit size t n)
+  asl_sim (MemLane q F F m F 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -393,7 +393,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -411,12 +411,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_s_offset_full[local]:
-  asl_sim_full (MemLane q F F m F 5w sbit size t n)
+  asl_sim_full (MemLane q F F m F 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -473,7 +473,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -491,18 +491,18 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_s_offset:
-  asl_sim_both (MemLane q F F m F 5w sbit size t n)
+  asl_sim_both (MemLane q F F m F 5w sbit sz t n)
 Proof
   simp[asl_sim_both_def, asl_sim_lane_st3_s_offset_pilot, asl_sim_lane_st3_s_offset_full]
 QED
 
 Theorem asl_sim_lane_st3_s_post_pilot[local]:
-  asl_sim (MemLane q F T m F 5w sbit size t n)
+  asl_sim (MemLane q F T m F 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -559,7 +559,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -577,12 +577,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_s_post_full[local]:
-  asl_sim_full (MemLane q F T m F 5w sbit size t n)
+  asl_sim_full (MemLane q F T m F 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -639,7 +639,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -657,18 +657,18 @@ Proof
 QED
 
 Theorem asl_sim_lane_st3_s_post:
-  asl_sim_both (MemLane q F T m F 5w sbit size t n)
+  asl_sim_both (MemLane q F T m F 5w sbit sz t n)
 Proof
   simp[asl_sim_both_def, asl_sim_lane_st3_s_post_pilot, asl_sim_lane_st3_s_post_full]
 QED
 
 Theorem asl_sim_lane_st4_s_offset_pilot[local]:
-  asl_sim (MemLane q F F m T 5w sbit size t n)
+  asl_sim (MemLane q F F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -729,7 +729,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -747,12 +747,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_s_offset_full[local]:
-  asl_sim_full (MemLane q F F m T 5w sbit size t n)
+  asl_sim_full (MemLane q F F m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -813,7 +813,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -831,18 +831,18 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_s_offset:
-  asl_sim_both (MemLane q F F m T 5w sbit size t n)
+  asl_sim_both (MemLane q F F m T 5w sbit sz t n)
 Proof
   simp[asl_sim_both_def, asl_sim_lane_st4_s_offset_pilot, asl_sim_lane_st4_s_offset_full]
 QED
 
 Theorem asl_sim_lane_st4_s_post_pilot[local]:
-  asl_sim (MemLane q F T m T 5w sbit size t n)
+  asl_sim (MemLane q F T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -903,7 +903,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -921,12 +921,12 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_s_post_full[local]:
-  asl_sim_full (MemLane q F T m T 5w sbit size t n)
+  asl_sim_full (MemLane q F T m T 5w sbit sz t n)
 Proof
   rewrite_tac[asl_sim_full_def] >> rpt strip_tac >>
   drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `sbit` >> wordsLib.Cases_on_word_value `sz` >>
   Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs struct_defs >>
@@ -987,7 +987,7 @@ Proof
    conj_tac >>
    simp[arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
         arm64IsaTheory.advance_def, arm64IsaTheory.functional_storage_def] >>
-   gvs (write_bytes_fields :: store_vectors_fields :: rel_simps) >>
+   gvs (write_bytes_fields :: store_vectors_fields :: store_vectors_fp_fields :: rel_simps) >>
    (* The bytes the specification stores, as arm64-hol writes them, from
       the same vector registers: arm64-hol's stores unrolled, both sides
       in bytes, in the order of their addresses. *)
@@ -1005,7 +1005,7 @@ Proof
 QED
 
 Theorem asl_sim_lane_st4_s_post:
-  asl_sim_both (MemLane q F T m T 5w sbit size t n)
+  asl_sim_both (MemLane q F T m T 5w sbit sz t n)
 Proof
   simp[asl_sim_both_def, asl_sim_lane_st4_s_post_pilot, asl_sim_lane_st4_s_post_full]
 QED
