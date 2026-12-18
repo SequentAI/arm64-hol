@@ -193,3 +193,132 @@ Proof
   asm_simp_tac bool_ss ([denorm_sticky, altfp_sticky,
     combinTheory.K_THM] @ simple_monad)
 QED
+
+Triviality flip_sign:
+  f64_with_sign (¬f64_sign w) w = w ⊕ 0x8000000000000000w
+Proof
+  `(w2w (w ⊕ 0x8000000000000000w):63 word) = w2w (w:word64)` by
+    blastLib.BBLAST_TAC >>
+  `f64_code (w ⊕ 0x8000000000000000w) = f64_code w` by
+    (pop_assum (mp_tac o AP_TERM ``w2n : 63 word -> num``) >>
+     simp[wordsTheory.w2w_def, wordsTheory.w2n_n2w, wordsTheory.dimword_def, f64_code_def]) >>
+  qspec_then `w ⊕ 0x8000000000000000w` (fn th => CONV_TAC (RAND_CONV (K th)))
+    (GEN_ALL fp64_rebuild_signed) >>
+  asm_simp_tac bool_ss [f64_decode_flip_sign, f64_with_sign_def] >>
+  simp[f64_code_def, wordsTheory.w2n_n2w, wordsTheory.dimword_def, arithmeticTheory.MOD_MULT_MOD] >>
+  `w2n w MOD 0x8000000000000000 < 0x8000000000000000` by simp[arithmeticTheory.MOD_LESS] >>
+  `w2n w MOD 0x8000000000000000 < 0x10000000000000000` by decide_tac >>
+  asm_simp_tac bool_ss [arithmeticTheory.LESS_MOD]
+QED
+
+Triviality flipped_asl_type:
+  fp64_asl_type (fp64_to_float (y ⊕ 0x8000000000000000w)) =
+    fp64_asl_type (fp64_to_float y)
+Proof
+  simp[f64_decode_flip_sign, fp64_asl_type_def, binary_ieeeTheory.float_negate_def,
+    binary_ieeeTheory.float_is_signalling_def, binary_ieeeTheory.float_is_nan_def,
+    binary_ieeeTheory.float_is_infinite_def, binary_ieeeTheory.float_is_zero,
+    binary_ieeeTheory.float_value_def, binary_ieeeTheory.float_is_subnormal_def] >>
+  Cases_on `(fp64_to_float y).Exponent = -1w` >>
+  Cases_on `(fp64_to_float y).Significand = 0w` >>
+  asm_rewrite_tac (type_rws ``:float_value``)
+QED
+
+Triviality flipped_asl_value:
+  fp64_asl_value (fp64_to_float (y ⊕ 0x8000000000000000w)) =
+    -fp64_asl_value (fp64_to_float y)
+Proof
+  Cases_on `float_is_finite (fp64_to_float y)`
+  >- asm_simp_tac bool_ss ([f64_decode_flip_sign, fp64_asl_value_def,
+       binary_ieeeTheory.float_is_finite_float_negate, binary_ieeeTheory.float_is_finite_float_value,
+       binary_ieeeTheory.float_to_real_negate] @ type_rws ``:float_value``) >>
+  `((fp64_to_float y).Sign : word1) = 0w ∨ (fp64_to_float y).Sign = 1w` by
+    blastLib.BBLAST_TAC >>
+  full_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)
+    ([f64_decode_flip_sign, fp64_asl_value_def, binary_ieeeTheory.float_is_finite_Exponent,
+      binary_ieeeTheory.float_value_def, binary_ieeeTheory.float_negate_def,
+      realTheory.REAL_NEG_NEG, realTheory.REAL_NEG_0] @ type_rws ``:(52,11) float``) >>
+  Cases_on `(fp64_to_float y).Significand = 0w` >>
+  asm_simp_tac (bool_ss ++ wordsLib.WORD_GROUND_ss)
+    ([realTheory.REAL_NEG_NEG, realTheory.REAL_NEG_0, combinTheory.K_THM,
+      EVAL ``¬(0w:word1) = 1w``, EVAL ``¬(1w:word1) = 1w``] @
+     type_rws ``:float_value``)
+QED
+
+Triviality flipped_asl_sign:
+  (fp64_to_float (y ⊕ 0x8000000000000000w)).Sign = ¬(fp64_to_float y).Sign
+Proof
+  simp[f64_decode_flip_sign, binary_ieeeTheory.float_negate_def]
+QED
+
+Triviality add_sub_signs:
+  ((¬b:word1) = 0w ⇔ b = 1w) ∧
+  ((¬b:word1) = 1w ⇔ b = 0w) ∧
+  (not_vec b : word1) = ¬b
+Proof
+  simp[sail2_operators_mwordsTheory.not_vec_def] >> blastLib.BBLAST_TAC
+QED
+
+val sub_step = Lib.with_flag (aslEvalLib.exec_compset, add_cmp) aslEvalLib.EXEC_RHS_STEP_TAC
+
+Theorem fp_sub64:
+  HaveAltFP () a = {(Value F,a)} ∧ HaveAArch64 () a = {(Value T,a)} ∧
+  (PSTATE_ref.read_from a.regstate).ProcState_nRW = 0w ⇒
+  FPSub (x:word64) y <|FPCRType_bits := 0w|> a =
+  {(Value (fp_binary 0w Fsub x y).value, fpsr_sticky (fp_binary 0w Fsub x y).exceptions a)}
+Proof
+  strip_tac >>
+  Cases_on `f64_is_nan x ∨ f64_is_nan y`
+  >- (add_step >> add_step >> add_step >> add_step >>
+      add_step >> add_step >> add_step >> add_step >>
+      add_step >> add_step >> add_step >> add_step >>
+      add_step >> add_step >> add_step >> add_step >>
+      add_step >> add_step >> add_step >> add_step >>
+      asm_simp_tac bool_ss [unpack_with_exceptions] >>
+      add_step >> add_step >> add_step >> add_step >>
+      asm_simp_tac bool_ss [unpack_with_exceptions, process_nans64] >>
+      add_step >> add_step >> add_step >> add_step >>
+      asm_simp_tac bool_ss
+        ([process_nans64, fp_binary_def, fp_unpack_def, LET_THM,
+          wordsTheory.word_bit_0, wordsTheory.WORD_OR_CLAUSES, combinTheory.K_THM] @
+          simple_monad @ type_rws ``:word64 arm_fp_result``)) >>
+  qabbrev_tac `yflip = y ⊕ 0x8000000000000000w` >>
+  `¬(f64_is_nan x ∨ f64_is_nan yflip)` by
+    (fs[Abbr `yflip`, f64_decode_classification, f64_decode_flip_sign,
+        binary_ieeeTheory.float_is_nan_def, binary_ieeeTheory.float_negate_def,
+        binary_ieeeTheory.float_value_def] >>
+     Cases_on `(fp64_to_float y).Exponent = -1w` >>
+     Cases_on `(fp64_to_float y).Significand = 0w` >> fs[]) >>
+  `fp_binary 0w Fsub x y = fp_binary 0w Fadd x yflip` by
+    asm_simp_tac bool_ss
+      ([fp_binary_def, fp_unpack_def, fp_denorm_def, flip_sign, Abbr `yflip`,
+        wordsTheory.word_bit_0, wordsTheory.WORD_OR_CLAUSES] @ simple_monad @
+        [TypeBase.case_def_of ``:arm_fp_binary``]) >>
+  qpat_assum `fp_binary 0w Fsub x y = _` (PURE_ONCE_REWRITE_TAC o single) >>
+  `FPAdd x yflip <|FPCRType_bits := 0w|> a =
+    {(Value (fp_binary 0w Fadd x yflip).value,
+      fpsr_sticky (fp_binary 0w Fadd x yflip).exceptions a)}` by
+      (irule fp_add64 >> asm_rewrite_tac[]) >>
+  pop_assum (PURE_ONCE_REWRITE_TAC o single o SYM) >>
+  add_step >> add_step >> add_step >> add_step >>
+  add_step >> add_step >> add_step >> add_step >>
+  add_step >> add_step >> add_step >> add_step >>
+  add_step >> add_step >> add_step >> add_step >>
+  add_step >> add_step >> add_step >> add_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  asm_simp_tac bool_ss [unpack_with_exceptions] >>
+  add_step >> add_step >> add_step >> add_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  asm_simp_tac bool_ss [unpack_with_exceptions, process_nans64] >>
+  add_step >> add_step >> add_step >> add_step >>
+  sub_step >> sub_step >> sub_step >> sub_step >>
+  asm_simp_tac bool_ss ([process_nans64, wordsTheory.word_len_def, EVAL ``dimindex(:64)``] @ simple_monad) >>
+  qpat_assum `Abbrev (yflip = _)`
+    (PURE_REWRITE_TAC o single o REWRITE_RULE [markerTheory.Abbrev_def]) >>
+  simp_tac bool_ss [flipped_asl_type, flipped_asl_value, flipped_asl_sign,
+    add_sub_signs, wordsTheory.WORD_NOT_NOT, realTheory.real_sub]
+QED
