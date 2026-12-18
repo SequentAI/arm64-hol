@@ -20,7 +20,7 @@ Proof
   PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
   classify_element >> classify_element >> classify_element >> classify_element >>
   classify_element >> classify_element >> classify_element >> classify_element >>
-  classify_element >> classify_element >>
+  classify_element >> classify_element >> classify_element >> classify_element >>
   asm_simp_tac bool_ss
     ([encode_def, reg_fields_def, insert_field_def, optionTheory.option_case_def,
       optionTheory.SOME_11, COND_ID] @ flag_bits_at [11,20,21,28,29,30]) >>
@@ -38,9 +38,9 @@ val split_fp_index = pending ORELSE split_fpsimd_bit 11
 fun reject_fp_index flag = on_known_bit 11 flag reject_with_exec
 
 val complex_element = on_see 267 267
-fun complex_size size tactic (asms,g) =
+fun complex_size sz tactic (asms,g) =
   let val (mask,bits) = fixed_bits (word_facts asms)
-      val field = Word.<< (Word.fromInt size,0w22)
+      val field = Word.<< (Word.fromInt sz,0w22)
   in
     if Word.andb (mask,0wxc00000) = 0wxc00000 andalso
        Word.andb (bits,0wxc00000) = field
@@ -48,7 +48,7 @@ fun complex_size size tactic (asms,g) =
   end
 
 val reject_integer_element =
-  decode_layout_tac ``by_element_ok s q u size opc``
+  decode_layout_tac ``by_element_ok s q u sz opc``
     ``(w2w ((w:word32) >>> 12) : word4)`` reject_with_exec
 
 val qrdmlah_feature_simps =
