@@ -273,7 +273,7 @@ Proof
   simp[asl_features_v94_eq] >> EVAL_TAC
 QED
 
-Triviality full_vector_length:
+Theorem full_vector_length:
   arm64_asl_full a ⇒ CurrentVL_read () a = {(Value 128, a)}
 Proof
   strip_tac >>
@@ -290,7 +290,7 @@ Proof
   simp[asl_features_v94_eq] >> EVAL_TAC
 QED
 
-Triviality full_sve_disabled:
+Theorem full_sve_disabled:
   arm64_asl_full a ⇒ IsSVEEnabled target a = {(Value F, a)}
 Proof
   strip_tac >>
