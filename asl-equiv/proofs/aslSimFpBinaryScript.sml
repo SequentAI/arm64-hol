@@ -22,9 +22,17 @@ Proof
   simp[fpcr_zero_status, scalar_fp_zero_exception_mask]
 QED
 
-val binary_cmp = aslEvalLib.exec_cmp_with
-  [``armv9_p3$FPAdd``, ``armv9_p4$FPSub``, ``armv9_p3$FPMul``, ``armv9_p3$FPDiv``] I
+val binary_ops = [``armv9_p3$FPAdd``, ``armv9_p4$FPSub``, ``armv9_p3$FPMul``, ``armv9_p3$FPDiv``]
+val binary_cmp = aslEvalLib.exec_cmp_with binary_ops I
 val binary_step = Lib.with_flag (aslEvalLib.exec_compset, binary_cmp) aslEvalLib.EXEC_STEP_TAC
+
+fun abbreviate_binary_state (asms,g) =
+  let
+    val call = find_term (fn tm =>
+      let val (head,args) = strip_comb tm
+      in length args = 4 andalso List.exists (same_const head) binary_ops end) g
+    val state = rand call
+  in Q.ABBREV_TAC `seen = ^state` (asms,g) end
 
 Theorem asl_sim_fp_binary:
   asl_sim_full (ScalarFpBinary opn d n m)
@@ -51,10 +59,7 @@ Proof
    binary_step >> binary_step >> binary_step >> binary_step >>
    binary_step >> binary_step >> binary_step >> binary_step >>
    binary_step >> binary_step >> binary_step >> binary_step >>
-   (qmatch_goalsub_abbrev_tac `FPAdd _ _ _ seen` ORELSE
-    qmatch_goalsub_abbrev_tac `FPSub _ _ _ seen` ORELSE
-    qmatch_goalsub_abbrev_tac `FPMul _ _ _ seen` ORELSE
-    qmatch_goalsub_abbrev_tac `FPDiv _ _ _ seen`) >>
+   abbreviate_binary_state >>
    `HaveAltFP () seen = {(Value F,seen)}` by
      (unabbrev_all_tac >> aslEvalLib.EXEC_LHS_STEP_TAC >>
       fs[arm64_asl_full_def, armv9_typesTheory.FeatureImpl_ref_def, asl_features_v94_eq] >>

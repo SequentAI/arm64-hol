@@ -488,7 +488,7 @@ Proof
   TRY close_word_goal >>
   simp[classify_simd_def, simd_transfer_base_def, aes_base_def,
        fp_unary_base_def, fp_binary_base_def] >>
-  TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
+  classify_with fallthrough_facts 8 >> classify_with fallthrough_facts 8 >>
   TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
   TRY (classify_with fallthrough_facts 8) >> TRY (classify_with fallthrough_facts 8) >>
   simp[]

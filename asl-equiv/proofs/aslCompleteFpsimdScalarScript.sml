@@ -18,18 +18,9 @@ End
 
 val scalar = ``(w:word32) && 0x50000000w = 0x10000000w``
 val reduce_scalar = reduce_fpsimd_domain scalar
-val pending = reject_pending [asl_fpsimd_scalar_pending_def]
+val pending = reject_pending [asl_fpsimd_scalar_pending_def, modeled_scalar_def]
 
 fun split_fields bits = EVERY (map split_fpsimd_bit bits)
-
-fun reject_modeled (asms, g) =
-  let
-    val word = ``modeled_scalar w``
-    val unfold = REWR_CONV modeled_scalar_def THENC
-      SIMP_CONV bool_ss [pred_setTheory.IN_INSERT, pred_setTheory.NOT_IN_EMPTY]
-    val expanded = unfold word
-    val admitted = EQ_MP (SYM expanded) (word_implies (word_facts asms) (rhs (concl expanded)))
-  in CONTR_TAC (MP (NOT_ELIM (ASSUME (mk_neg word))) admitted) (asms,g) end
 
 fun on_size sf ft tactic (asms,g) =
   let
@@ -46,7 +37,6 @@ val on_type = on_size NONE
 val on_word = on_size (SOME false)
 val on_doubleword = on_size (SOME true)
 val pending_or_reject = pending ORELSE reject_with_exec
-val transfer_or_reject = pending ORELSE reject_modeled ORELSE reject_with_exec
 val open_fixed = with_msb ALL_CONV 15 10
 val reject_open_fixed = simp_tac bool_ss
   ([LET_THM, sail2_concurrency_interfaceTheory.bind_def, aslLemmasTheory.bind_throw,
@@ -86,14 +76,14 @@ Proof
   conversion (on_type 2 pending_or_reject) >>
   conversion (on_type 3 pending_or_reject) >>
   register_transfer (split_fields [31,23,22,19,16]) >>
-  register_transfer (on_word 0 transfer_or_reject) >>
-  register_transfer (on_word 1 transfer_or_reject) >>
-  register_transfer (on_word 2 transfer_or_reject) >>
-  register_transfer (on_word 3 transfer_or_reject) >>
-  register_transfer (on_doubleword 0 transfer_or_reject) >>
-  register_transfer (on_doubleword 1 transfer_or_reject) >>
-  register_transfer (on_doubleword 2 transfer_or_reject) >>
-  register_transfer (on_doubleword 3 transfer_or_reject) >>
+  register_transfer (on_word 0 pending_or_reject) >>
+  register_transfer (on_word 1 pending_or_reject) >>
+  register_transfer (on_word 2 pending_or_reject) >>
+  register_transfer (on_word 3 pending_or_reject) >>
+  register_transfer (on_doubleword 0 pending_or_reject) >>
+  register_transfer (on_doubleword 1 pending_or_reject) >>
+  register_transfer (on_doubleword 2 pending_or_reject) >>
+  register_transfer (on_doubleword 3 pending_or_reject) >>
   fixed_point (split_fields [22,23,31]) >>
   fixed_point (on_type 2 reject_with_exec) >>
   fixed_point (pending ORELSE split_fpsimd_bit 15) >>
@@ -120,26 +110,19 @@ Proof
   on_see 349 352 (split_fields [22,23]) >>
   on_see 407 411 (split_fields [22,23]) >>
   on_see 456 462 (split_fields [22,23]) >>
-  on_see 211 214 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 211 214 pending_or_reject >>
-  on_see 243 244 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 243 244 pending_or_reject >>
   on_see 248 249 pending_or_reject >>
-  on_see 272 274 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 272 274 pending_or_reject >>
   on_see 284 285 pending_or_reject >>
   on_see 286 287 pending_or_reject >>
-  on_see 288 289 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 288 289 pending_or_reject >>
   on_see 290 291 pending_or_reject >>
   on_see 292 293 pending_or_reject >>
   on_see 294 294 pending >>
-  on_see 296 297 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 296 297 pending_or_reject >>
-  on_see 344 348 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 344 348 pending_or_reject >>
   on_see 349 352 pending_or_reject >>
-  on_see 407 411 (on_type 1 (pending ORELSE reject_modeled ORELSE reject_with_exec)) >>
   on_see 407 411 pending_or_reject >>
   on_see 438 441 pending >>
   on_see 456 456 pending_or_reject >>

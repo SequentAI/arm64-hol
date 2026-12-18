@@ -35,8 +35,8 @@ val write_pattern = ``Elem_set (0w:'a word) 0 64 (value:word64)
     bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
     int_reg := asl.regstate.int_reg⦇"SEE" ↦ seen⦈|>))``
 
-val write128 = finish_write (inst [alpha |-> ``:128``] write_pattern)
-  (write_rule CONJUNCT1)
+val write128_pattern = inst [alpha |-> ``:128``] write_pattern
+val write128 = finish_write write128_pattern (write_rule CONJUNCT1)
 val write64 = finish_write (inst [alpha |-> ``:64``] write_pattern)
   (write_rule CONJUNCT2)
 
@@ -47,6 +47,8 @@ val ASL_SCALAR_FP_WRITE_TAC =
      writeback_simps) >>
   CONV_TAC (DEPTH_CONV ETA_CONV) >>
   PURE_REWRITE_TAC [combinTheory.UPDATE_EQ] >>
-  (write128 ORELSE write64)
+  (fn (asms,g) =>
+    if can (find_term (can (match_term write128_pattern))) g
+    then write128 (asms,g) else write64 (asms,g))
 
 end

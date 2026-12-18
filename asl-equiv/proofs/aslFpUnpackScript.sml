@@ -196,8 +196,7 @@ Proof
   namedCases_on `float_value left` ["left_number", "", ""] >>
   namedCases_on `float_value right` ["right_number", "", ""] >>
   gvs[float_is_nan_def, float_compare_def] >>
-  TRY (Cases_on `left.Sign = 1w` >> gvs[]) >>
-  TRY (Cases_on `right.Sign = 1w` >> gvs[]) >>
+  Cases_on `left.Sign = 1w` >> Cases_on `right.Sign = 1w` >> gvs[] >>
   rw[] >> gvs[] >>
   metis_tac[REAL_LT_IMP_NE, REAL_LT_ANTISYM]
 QED
