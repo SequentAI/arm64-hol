@@ -63,25 +63,6 @@ val sqrt_cmp = aslEvalLib.exec_cmp_with
    ``armv9_p3$FPDefaultNaN__1``, ``armv9_p3$FPRound__1``, ``armv9_p3$FPRound__2``, ``armv9_p3$FPProcessException``] I
 val sqrt_step = Lib.with_flag (aslEvalLib.exec_compset, sqrt_cmp) aslEvalLib.EXEC_LHS_STEP_TAC
 
-Triviality fp64_rebuild_signed:
-  w = f64_with_sign (f64_sign w) (n2w (f64_code w))
-Proof
-  simp[f64_with_sign_def, f64_code_def, f64_sign_def, wordsTheory.dimword_def,
-    arithmeticTheory.MOD_MULT_MOD] >>
-  `w2n (w:word64) < 0x10000000000000000` by
-    (ONCE_REWRITE_TAC [GSYM (EVAL ``dimword(:64)``)] >>
-     ACCEPT_TAC (Q.ISPEC `w:word64` wordsTheory.w2n_lt)) >>
-  `w2n w MOD 0x8000000000000000 < 0x8000000000000000` by simp[arithmeticTheory.MOD_LESS] >>
-  `w2n w MOD 0x8000000000000000 < 0x10000000000000000` by decide_tac >>
-  asm_simp_tac bool_ss [arithmeticTheory.LESS_MOD, arithmeticTheory.MOD_MOD] >>
-  Cases_on `w2n w < 0x8000000000000000`
-  >- fs[arithmeticTheory.LESS_MOD, wordsTheory.n2w_w2n] >>
-  `w2n w MOD 0x8000000000000000 = w2n w - 0x8000000000000000` by
-    (irule arithmeticTheory.MOD_UNIQUE >> qexists_tac `1` >> decide_tac) >>
-  `w2n w MOD 0x8000000000000000 + 0x8000000000000000 = w2n w` by decide_tac >>
-  `0x8000000000000000 ≤ w2n w` by decide_tac >>
-  asm_simp_tac bool_ss [arithmeticTheory.SUB_ADD, wordsTheory.n2w_w2n]
-QED
 
 Triviality single_nan64:
   f64_is_nan w ∧
