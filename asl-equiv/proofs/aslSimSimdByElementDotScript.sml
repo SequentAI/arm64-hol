@@ -28,11 +28,11 @@ val byte_sum =
   |> SIMP_RULE numeric_ss []
 
 Theorem by_element_dot:
-  (opc = 14w ∨ (opc = 15w ∧ ¬u)) ∧ by_element_ok F q u size opc ⇒
-  asl_sim_full (SimdByElement F q u size l mbit rm opc h d n)
+  (opc = 14w ∨ (opc = 15w ∧ ¬u)) ∧ by_element_ok F q u sz opc ⇒
+  asl_sim_full (SimdByElement F q u sz l mbit rm opc h d n)
 Proof
   DISCH_THEN (CONJUNCTS_THEN2 STRIP_ASSUME_TAC ASSUME_TAC) >>
-  Cases_on `q` >> Cases_on `u` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `q` >> Cases_on `u` >> wordsLib.Cases_on_word_value `sz` >>
   gvs[by_element_ok_def] >>
   INDEX_CASES_TAC >>
   (ALL_TAC >-

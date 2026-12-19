@@ -16927,13 +16927,13 @@ val _ = Define `
            let (round_up : bool) =
              ((case rounding of
                FPRounding_TIEEVEN =>
-                (((error <= (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_result (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word))))))))
+                (((error > (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_result (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word))))))))
              | FPRounding_POSINF => (error <> (realFromFrac(( 0 : int))(( 10 : int))))
              | FPRounding_NEGINF => F
              | FPRounding_ZERO =>
                 ((((error <> (realFromFrac(( 0 : int))(( 10 : int)))))) /\ ((int_result < (( 0 : int):ii))))
              | FPRounding_TIEAWAY =>
-                (((error <= (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((int_result >= (( 0 : int):ii)))))))
+                (((error > (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((int_result >= (( 0 : int):ii)))))))
              | _ => round_up
              )) in
            let (int_result : ii) = (if round_up then int_result + (( 1 : int):ii) else int_result) in
@@ -17019,13 +17019,13 @@ val _ = Define `
            let (round_up : bool) =
              ((case rounding of
                FPRounding_TIEEVEN =>
-                (((error <= (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_result (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word))))))))
+                (((error > (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_result (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word))))))))
              | FPRounding_POSINF => (error <> (realFromFrac(( 0 : int))(( 10 : int))))
              | FPRounding_NEGINF => F
              | FPRounding_ZERO =>
                 ((((error <> (realFromFrac(( 0 : int))(( 10 : int)))))) /\ ((int_result < (( 0 : int):ii))))
              | FPRounding_TIEAWAY =>
-                (((error <= (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((int_result >= (( 0 : int):ii)))))))
+                (((error > (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((int_result >= (( 0 : int):ii)))))))
              | _ => round_up
              )) in
            let (int_result : ii) = (if round_up then int_result + (( 1 : int):ii) else int_result) in

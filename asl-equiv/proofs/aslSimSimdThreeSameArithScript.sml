@@ -16,7 +16,7 @@ val (DECODE_TAC, EXPAND_EXECUTE_TAC) = execution_tactics
 
 Theorem three_same_halving:
   opc = 0w ∨ opc = 2w ∨ opc = 4w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>
@@ -36,7 +36,7 @@ QED
 
 Theorem three_same_saturating:
   opc = 1w ∨ opc = 5w ∨ opc = 22w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>

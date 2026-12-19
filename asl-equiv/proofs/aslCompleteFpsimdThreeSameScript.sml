@@ -11,7 +11,7 @@ val reject_fp = reject_floating_tac [asl_fpsimd_three_same_fp_pending_def] rejec
 val reject_fhm = reject_fhm_tac ()
 
 val reject_integer =
-  decode_layout_tac ``three_same_ok s q u size opc``
+  decode_layout_tac ``three_same_ok s q u sz opc``
     ``(w2w ((w:word32) >>> 11) : word5)`` reject_with_exec
 
 Theorem asl_fpsimd_three_same_rejects:

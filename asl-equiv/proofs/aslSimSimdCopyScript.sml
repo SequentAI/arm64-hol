@@ -249,7 +249,7 @@ fun COPY_READ_TAC (g as (asms, _)) =
 fun COPY_WRITE_TAC write_reg effect_th (g as (asms, target)) =
   let
     val (rel, prof) = copy_assumptions asms
-    val pattern = ``^write_reg (&w2n (d:word5)) size (v:α word)
+    val pattern = ``^write_reg (&w2n (d:word5)) sz (v:α word)
       (asl with regstate := asl.regstate with
         <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
           int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)``
@@ -289,6 +289,7 @@ val COPY_VDEST_TAC =
 
 val COPY_PROFILE_TAC =
   simp[arm64_asl_ok_def, arm64_asl_full_def, arm64_asl_config_def,
+       armv9_typesTheory.FPCR_ref_def,
        combinTheory.APPLY_UPDATE_THM, armv9_typesTheory.PSTATE_ref_def,
        armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
        armv9_typesTheory.HCR_EL2_ref_def, armv9_typesTheory.CPACR_EL1_ref_def,
@@ -358,6 +359,7 @@ Proof
   ([`state_rel (advance _) _`],
    fs[state_rel_def, advance_def, set_gpr_def, gpr_rel_def, flag_rel_def,
       vreg_rel_def, armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+      armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
       armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
       combinTheory.APPLY_UPDATE_THM, word5_eq_n2w, arm64IsaTheory.functional_storage_def] >>
    rw[] >> fs[]) >>
@@ -463,6 +465,16 @@ QED
 fun cases_if_free t tac (g as (_, target)) =
   if free_in t target then tac g else ALL_TAC g
 
+Theorem copy_widened_lane_slice[local]:
+  ∀h (v:α word).
+    dimindex(:α) - 1 ≤ h ∧ dimindex(:α) ≤ dimindex(:β) ⇒
+    (h -- 0) (w2w v:β word) = w2w v
+Proof
+  rpt strip_tac >>
+  PURE_REWRITE_TAC [wordsTheory.WORD_BITS_EXTRACT] >>
+  asm_simp_tac bool_ss [wordsTheory.word_extract_w2w, wordsTheory.EXTRACT_ALL_BITS]
+QED
+
 Theorem copy_to_vector[local]:
   (scalar ∧ q ∧ ¬op ∧ imm4 = 0w) ∨ (¬scalar ∧ op ∧ q) ∨
   (¬scalar ∧ ¬op ∧ (imm4 = 0w ∨ imm4 = 1w ∨ imm4 = 3w)) ⇒
@@ -487,6 +499,9 @@ Proof
       simp_tac copy_value_ss (copy_insert_all_rules @
         [wordsTheory.bit_field_insert_def, simd_lane_mask_def,
          arithmeticTheory.ZERO_LESS_EQ, arithmeticTheory.SUB_0]) >>
+      simp_tac copy_value_ss
+        [copy_widened_lane_slice, wordsTheory.w2w_w2w,
+         AC wordsTheory.WORD_OR_ASSOC wordsTheory.WORD_OR_COMM] >>
       blastLib.BBLAST_TAC))))
 QED
 

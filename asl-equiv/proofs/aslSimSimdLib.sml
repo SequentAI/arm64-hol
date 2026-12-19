@@ -40,7 +40,7 @@ fun relate_state asms =
 fun WRITE_TAC (g as (asms, target)) =
   let
     val (rel, prof) = relate_state asms
-    val pattern = ``V_set (&w2n (d:word5)) size (v:α word)
+    val pattern = ``V_set (&w2n (d:word5)) sz (v:α word)
       (asl with regstate := asl.regstate with
         <|bool_reg := asl.regstate.bool_reg⦇"__BranchTaken" ↦ F⦈;
           int_reg := asl.regstate.int_reg⦇"SEE" ↦ see⦈|>)``

@@ -110,7 +110,7 @@ val classification = SIMP_CONV (srw_ss())
 val fpsimd_classification =
   CONV_RULE (RAND_CONV (SIMP_CONV (srw_ss())
     [classify_simd_def, armv9_4_def, LET_THM, simd_transfer_base_def,
-     aes_base_def])) classification
+     aes_base_def, fp_unary_base_def, fp_binary_base_def])) classification
 
 fun mk_decoded_sim_if () = Q.prove (
   `(∃j. (if ok then SOME i else NONE) = SOME j ∧ asl_sim_full j) ⇔

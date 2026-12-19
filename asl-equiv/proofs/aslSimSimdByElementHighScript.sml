@@ -15,12 +15,12 @@ val DECODE_TAC = decode_tactic [armv9_p4Theory.HaveQRDMLAHExt_def] execute_rules
 val (_, EXPAND_EXECUTE_TAC) = execution_tactics execute_rules
 
 Theorem by_element_high:
-  (opc = 12w ∨ opc = 13w) ∧ by_element_ok scalar q F size opc ⇒
-  asl_sim_both (SimdByElement scalar q F size l mbit rm opc h d n)
+  (opc = 12w ∨ opc = 13w) ∧ by_element_ok scalar q F sz opc ⇒
+  asl_sim_both (SimdByElement scalar q F sz l mbit rm opc h d n)
 Proof
   rewrite_tac [Once CONJ_COMM] >>
   DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC)) >>
-  Cases_on `scalar` >> Cases_on `q` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `scalar` >> Cases_on `q` >> wordsLib.Cases_on_word_value `sz` >>
   fs[by_element_ok_def] >>
   INDEX_CASES_TAC >>
   (ALL_TAC >-
@@ -37,12 +37,12 @@ Proof
 QED
 
 Theorem by_element_rdm:
-  (opc = 13w ∨ opc = 15w) ∧ by_element_ok scalar q T size opc ⇒
-  asl_sim_full (SimdByElement scalar q T size l mbit rm opc h d n)
+  (opc = 13w ∨ opc = 15w) ∧ by_element_ok scalar q T sz opc ⇒
+  asl_sim_full (SimdByElement scalar q T sz l mbit rm opc h d n)
 Proof
   rewrite_tac [Once CONJ_COMM] >>
   DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC)) >>
-  Cases_on `scalar` >> Cases_on `q` >> wordsLib.Cases_on_word_value `size` >>
+  Cases_on `scalar` >> Cases_on `q` >> wordsLib.Cases_on_word_value `sz` >>
   fs[by_element_ok_def] >>
   INDEX_CASES_TAC >>
   (ALL_TAC >-

@@ -16,7 +16,7 @@ End
 Definition decode_witness_def:
   decode_witness (w:word32) : arm64_state =
     <| regs := K 0w; sp := 0w; pc := 0x4000000000000000w; nzcv := (F,F,F,F);
-       vregs := K 0w; perms := witness_perms;
+       vregs := K 0w; fpcr := 0w; fpsr := 0w; perms := witness_perms;
        mem := λa. if a = 0x4000000000000000w then (7 >< 0) w
                   else if a = 0x4000000000000001w then (15 >< 8) w
                   else if a = 0x4000000000000002w then (23 >< 16) w
@@ -94,12 +94,12 @@ QED
 
 Theorem execute_mem_witness[local]:
   near0 off ⇒
-  ∃s'. execute_mem functional_storage vec opc size mode t n off (decode_witness w) =
+  ∃s'. execute_mem functional_storage vec opc sz mode t n off (decode_witness w) =
        Next s'
 Proof
   strip_tac >> drule near0_indexed >> disch_then (qspec_then `mode` assume_tac) >>
-  `2 ** transfer_scale vec opc size ≤ 1024`
-    by (Cases_on_word_value `size` >> rw[transfer_scale_def]) >>
+  `2 ** transfer_scale vec opc sz ≤ 1024`
+    by (Cases_on_word_value `sz` >> rw[transfer_scale_def]) >>
   rw[execute_mem_def, witness_regs, check_sp_def, access_ok_read] >>
   gvs[access_ok_write]
 QED
@@ -139,9 +139,9 @@ Proof
 QED
 
 Theorem transfer_scale_le[local]:
-  transfer_scale vec opc size ≤ 7
+  transfer_scale vec opc sz ≤ 7
 Proof
-  Cases_on_word_value `size` >> rw[transfer_scale_def]
+  Cases_on_word_value `sz` >> rw[transfer_scale_def]
 QED
 
 Theorem extend_reg_0[local]:
@@ -164,13 +164,13 @@ QED
 
 Theorem multi_total_le[local]:
   x ≤ 4 ⇒
-  x * ((if q then 16 else 8) DIV 2 ** w2n (size:word2)) * 2 ** w2n size ≤ 1024
+  x * ((if q then 16 else 8) DIV 2 ** w2n (sz:word2)) * 2 ** w2n sz ≤ 1024
 Proof
-  strip_tac >> Cases_on `q` >> Cases_on_word_value `size` >> simp[]
+  strip_tac >> Cases_on `q` >> Cases_on_word_value `sz` >> simp[]
 QED
 
 Theorem execute_multi_witness[local]:
-  ∃s'. execute_multi functional_storage q load post m opc size t n
+  ∃s'. execute_multi functional_storage q load post m opc sz t n
          (decode_witness w) = Next s'
 Proof
   `FST (multi_layout opc) * SND (multi_layout opc) ≤ 4`
@@ -182,23 +182,23 @@ QED
 
 Theorem lane_total_le[local]:
   (2 * (w2n (opc:word3) MOD 2) + (if r then 2 else 1)) *
-  FST (lane_layout q opc sb size) ≤ 1024
+  FST (lane_layout q opc sb sz) ≤ 1024
 Proof
-  `FST (lane_layout q opc sb size) ≤ 8`
-    by (rw[lane_layout_def] >> Cases_on_word_value `size` >> simp[]) >>
+  `FST (lane_layout q opc sb sz) ≤ 8`
+    by (rw[lane_layout_def] >> Cases_on_word_value `sz` >> simp[]) >>
   `2 * (w2n opc MOD 2) + (if r then 2 else 1) ≤ 4`
     by (`w2n opc MOD 2 < 2` by simp[] >> rw[]) >>
   `(2 * (w2n opc MOD 2) + (if r then 2 else 1)) *
-   FST (lane_layout q opc sb size) ≤ 4 * 8` suffices_by simp[] >>
+   FST (lane_layout q opc sb sz) ≤ 4 * 8` suffices_by simp[] >>
   irule arithmeticTheory.LESS_MONO_MULT2 >> simp[]
 QED
 
 Theorem execute_lane_witness[local]:
-  ∃s'. execute_lane functional_storage q load post m r opc sb size t n
+  ∃s'. execute_lane functional_storage q load post m r opc sb sz t n
          (decode_witness w) = Next s'
 Proof
   assume_tac lane_total_le >>
-  Cases_on `lane_layout q opc sb size` >> gvs[] >>
+  Cases_on `lane_layout q opc sb sz` >> gvs[] >>
   rw[execute_lane_def, witness_regs, check_sp_def, access_ok_read] >>
   gvs[access_ok_write_0]
 QED
@@ -212,7 +212,8 @@ Proof
      extend_reg_0, wordsTheory.ZERO_SHIFT] >>~-
   ([`execute_mem`],
    BasicProvers.every_case_tac >> irule execute_mem_witness >>
-   simp[near0_0, near0_scaled, near0_unscaled, transfer_scale_le])
+   simp[near0_0, near0_scaled, near0_unscaled, transfer_scale_le]) >>
+  simp[decode_witness_def, arm64FpTheory.fp_status_def]
 QED
 
 Theorem decode_nonvacuity:

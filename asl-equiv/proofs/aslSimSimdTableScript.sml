@@ -3,7 +3,7 @@ Ancestors aslLemmas aslSimCryptoLemmas aslSimSimdLanes arm64Simd arm64Isa arm64A
 Libs aslSimCryptoLib aslMemLib wordsLib
 
 val table_byte_bound =
-  intLib.ARITH_PROVE ``(k:int) < n ∧ n * 8 ≤ size ⇒ (k + 1) * 8 ≤ size``
+  intLib.ARITH_PROVE ``(k:int) < n ∧ n * 8 ≤ sz ⇒ (k + 1) * 8 ≤ sz``
 
 Theorem table_byte_step[local]:
   n * 8 ≤ &dimindex(:β) ∧ 0 ≤ i ∧ (i + 1) * 8 ≤ &dimindex(:α) ⇒
@@ -42,16 +42,16 @@ Proof
 QED
 
 Theorem table_lane[local]:
-  size * 8 ≤ &dimindex(:β) ∧ 0 ≤ i ∧ (i + 1) * 8 ≤ &dimindex(:α) ⇒
+  sz * 8 ≤ &dimindex(:β) ∧ 0 ≤ i ∧ (i + 1) * 8 ≤ &dimindex(:α) ⇒
   bind (Elem_read (indices:α word) i 8)
     (λb:word8.
-      bind (if w2ui b < size then bind (Elem_read (table:β word) (w2ui b) 8)
+      bind (if w2ui b < sz then bind (Elem_read (table:β word) (w2ui b) 8)
               (λx:word8. Elem_set (dst:α word) i 8 x)
             else returnS dst)
         (λv. returnS (w2ui b,v))) =
   returnS
     (w2ui (subrange_vec_dec indices (i * 8 + 8 - 1) (i * 8) : word8),
-     if w2ui (subrange_vec_dec indices (i * 8 + 8 - 1) (i * 8) : word8) < size then
+     if w2ui (subrange_vec_dec indices (i * 8 + 8 - 1) (i * 8) : word8) < sz then
        update_subrange_vec_dec dst ((i + 1) * 8 - 1) (i * 8)
          (subrange_vec_dec table
            (w2ui (subrange_vec_dec indices (i * 8 + 8 - 1) (i * 8) : word8) * 8 + 8 - 1)
@@ -64,27 +64,27 @@ Proof
 QED
 
 Definition table_result_def[local]:
-  table_result size xs (initial,dst:α word) (indices:α word) (table:β word) =
+  table_result sz xs (initial,dst:α word) (indices:α word) (table:β word) =
     FOLDL (λ(index,result) i.
       let ix = w2ui (subrange_vec_dec indices (i * 8 + 8 - 1) (i * 8) : word8) in
-      (ix, if ix < size then
+      (ix, if ix < sz then
          update_subrange_vec_dec result ((i + 1) * 8 - 1) (i * 8)
            (subrange_vec_dec table (ix * 8 + 8 - 1) (ix * 8) : word8)
        else result)) (initial,dst) xs
 End
 
 Theorem table_loop[local]:
-  size * 8 ≤ &dimindex(:β) ∧
+  sz * 8 ≤ &dimindex(:β) ∧
   EVERY (λi. 0 ≤ i ∧ (i + 1) * 8 ≤ &dimindex(:α)) xs ⇒
   foreachM xs (initial,dst:α word)
     (λi (index,result).
       bind (Elem_read (indices:α word) i 8)
         (λb:word8.
-          bind (if w2ui b < size then bind (Elem_read (table:β word) (w2ui b) 8)
+          bind (if w2ui b < sz then bind (Elem_read (table:β word) (w2ui b) 8)
                   (λx:word8. Elem_set result i 8 x)
                 else returnS result)
             (λv. returnS (w2ui b,v)))) =
-  returnS (table_result size xs (initial,dst) indices table)
+  returnS (table_result sz xs (initial,dst) indices table)
 Proof
   simp[listTheory.EVERY_MEM, table_result_def, LET_THM] >>
   strip_tac >>
@@ -202,9 +202,9 @@ QED
 
 Theorem table_result_bits[local]:
   b < dimindex(:α) ⇒
-  ((SND (table_result (&size) (MAP int_of_num (GENLIST I nlanes)) (initial,old:α word)
+  ((SND (table_result (&sz) (MAP int_of_num (GENLIST I nlanes)) (initial,old:α word)
        indices table)) ' b ⇔
-   if b DIV 8 < nlanes ∧ w2n (((8 * (b DIV 8) + 7) >< (8 * (b DIV 8))) indices : word8) < size then
+   if b DIV 8 < nlanes ∧ w2n (((8 * (b DIV 8) + 7) >< (8 * (b DIV 8))) indices : word8) < sz then
      (((8 * w2n (((8 * (b DIV 8) + 7) >< (8 * (b DIV 8))) indices : word8) + 7) ><
        (8 * w2n (((8 * (b DIV 8) + 7) >< (8 * (b DIV 8))) indices : word8))) table : word8) ' (b MOD 8)
    else old ' b)
@@ -390,10 +390,10 @@ fun table_loop_eq dims regs =
     val width = fcpSyntax.mk_int_numeric_type dims
     val table_width = fcpSyntax.mk_int_numeric_type (regs * 128)
     val upper = EVAL ``&(^(numSyntax.term_of_int (dims div 8 - 1))):int`` |> rhs o concl
-    val size = EVAL ``&(^(numSyntax.term_of_int (regs * 16))):int`` |> rhs o concl
+    val sz = EVAL ``&(^(numSyntax.term_of_int (regs * 16))):int`` |> rhs o concl
     val xs = EVAL ``index_list 0 ^upper 1`` |> rhs o concl
     val rule = INST_TYPE [alpha |-> width, beta |-> table_width] table_loop
-      |> INST [``size:int`` |-> size, ``xs:int list`` |-> xs]
+      |> INST [``sz:int`` |-> sz, ``xs:int list`` |-> xs]
   in
     MP rule (EQT_ELIM (EVAL (lhand (concl rule))))
     |> CONV_RULE (DEPTH_CONV ETA_CONV)

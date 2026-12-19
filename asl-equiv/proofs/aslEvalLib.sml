@@ -20,6 +20,7 @@ val rel_simps = [
   state_rel_def, arm64_asl_ok_def, arm64_asl_full_def, arm64_asl_config_def,
   gpr_rel_def, vreg_rel_def, flag_rel_def,
   armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+  armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
   armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
   armv9_typesTheory.FeatureImpl_ref_def, armv9_typesTheory.SCTLR_EL1_ref_def,
   armv9_typesTheory.HCR_EL2_ref_def,
@@ -31,7 +32,7 @@ val rel_simps = [
   arm64IsaTheory.set_gpr_def, arm64IsaTheory.set_base_def,
   arm64IsaTheory.base_reg_def, arm64IsaTheory.advance_def,
   arm64IsaTheory.functional_storage_def, combinTheory.APPLY_UPDATE_THM,
-  word5_eq_n2w, wordsTheory.EXTRACT_ALL_BITS, low_word32, flags_word_bits]
+  word5_eq_n2w, wordsTheory.EXTRACT_ALL_BITS, low_word32, flags_word_bits, write_bytes_fp_fields]
 
 (* Word equalities left by evaluation recur many times per instruction, so
    their bit-blasting results, failures included, are remembered. *)

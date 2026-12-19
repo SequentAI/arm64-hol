@@ -35,6 +35,7 @@ End
 Triviality full_set_witness_registers:
   arm64_asl_config a ∧
   FeatureImpl_ref.read_from a.regstate = features_of asl_profile_v94 ∧
+  (FPCR_ref.read_from a.regstate).FPCR_Type_bits && 0x07FFBF07w = 0w ∧
   ¬word_bit 34 hcr ∧ word_bit 0 scr ∧ ¬word_bit 1 sctlr ∧ ¬word_bit 24 sctlr ⇒
   arm64_asl_full (set_branch_witness_registers w hcr scr sctlr a)
 Proof
@@ -47,7 +48,9 @@ Triviality branch_witness_full:
   arm64_asl_full (branch_witness w)
 Proof
   rewrite_tac[branch_witness_def] >> irule full_set_witness_registers >>
-  simp[asl_witness_config, COND_RAND, COND_RATOR] >> EVAL_TAC
+  simp[asl_witness_config, COND_RAND, COND_RATOR] >>
+  simp[armv9_typesTheory.FPCR_ref_def, asl_witness_def, witness_x64_def,
+       decode_witness_def] >> EVAL_TAC
 QED
 
 Triviality branch_witness_registers:
@@ -104,6 +107,7 @@ Proof
       assume_tac (CONJUNCT1 (Q.INST [`f` |-> `fs`, `s` |-> `s`] asl_witness_config)) >>
       fs[state_rel_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
          armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
+         armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
          armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
          combinTheory.APPLY_UPDATE_THM]) >>
   conj_tac >- (EVAL_TAC >> blastLib.BBLAST_TAC) >>

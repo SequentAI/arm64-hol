@@ -1430,6 +1430,22 @@ Proof
   Induct >> simp[arm64IsaTheory.store_vectors_def, scatter_fields]
 QED
 
+Triviality scatter_fp_fields:
+  ∀elems a v s.
+    (scatter ops elems bytes stride a v s).fpcr = s.fpcr ∧
+    (scatter ops elems bytes stride a v s).fpsr = s.fpsr
+Proof
+  Induct >> simp[arm64IsaTheory.scatter_def, write_bytes_fp_fields]
+QED
+
+Theorem store_vectors_fp_fields:
+  ∀k s.
+    (store_vectors ops k t gap elems bytes stride shift a s).fpcr = s.fpcr ∧
+    (store_vectors ops k t gap elems bytes stride shift a s).fpsr = s.fpsr
+Proof
+  Induct >> simp[arm64IsaTheory.store_vectors_def, scatter_fp_fields]
+QED
+
 Theorem load_extend_0:
   load_extend 0w bytes v = w2w v
 Proof

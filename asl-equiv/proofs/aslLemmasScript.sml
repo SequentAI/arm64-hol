@@ -79,13 +79,13 @@ QED
 
 Theorem condition_holds_flags:
   condition_holds cond
-    ((n2w (l2n 2 (bitify [] [FST flags])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND flags)])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [FST (SND (SND flags))])) : word1) = 1w,
-     (n2w (l2n 2 (bitify [] [SND (SND (SND flags))])) : word1) = 1w) ⇔
-  condition_holds cond flags
+    ((n2w (l2n 2 (bitify [] [FST ccflags])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND ccflags)])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [FST (SND (SND ccflags))])) : word1) = 1w,
+     (n2w (l2n 2 (bitify [] [SND (SND (SND ccflags))])) : word1) = 1w) ⇔
+  condition_holds cond ccflags
 Proof
-  PairCases_on `flags` >> simp[word1_flag]
+  PairCases_on `ccflags` >> simp[word1_flag]
 QED
 
 (* Sail indexes from the high end of a bit list. Keep in-range reads on
@@ -462,6 +462,14 @@ Proof
   Induct >> simp[arm64IsaTheory.write_bytes_def]
 QED
 
+Theorem write_bytes_fp_fields:
+  ∀n a v s.
+    (write_bytes ops n a v s).fpcr = s.fpcr ∧
+    (write_bytes ops n a v s).fpsr = s.fpsr
+Proof
+  Induct >> simp[arm64IsaTheory.write_bytes_def]
+QED
+
 (* The bytes of an aligned doubleword do not wrap around the address space. *)
 Theorem aligned8_w2n:
   (2 >< 0) (a:word64) = (0w:word3) ⇒
@@ -503,6 +511,12 @@ QED
 
 (* The specification's register named for a general-purpose register
    number, as arm64-hol's register. *)
+Theorem fpcr_zero_of_full:
+  state_rel s asl ∧ arm64_asl_full asl ⇒ s.fpcr && 0x07FFBF07w = 0w
+Proof
+  rw[state_rel_def, arm64_asl_full_def] >> gvs[]
+QED
+
 Theorem state_rel_gpr:
   state_rel s asl ⇒ n ≠ 31w ⇒
   asl.regstate.bitvector_64_reg (STRING #"R" (toString (w2n n))) = s.regs n
@@ -895,7 +909,7 @@ Proof
 QED
 
 Theorem size_itself_dimindex[local]:
-  size_itself_int (size : α itself) = &dimindex(:α)
+  size_itself_int (sz : α itself) = &dimindex(:α)
 Proof
   simp[sail2_valuesTheory.size_itself_int_def, lem_machine_wordTheory.size_itself_def]
 QED
@@ -1504,7 +1518,7 @@ Theorem decode_bit_masks_core_formula[local]:
   0 < dimindex(:α) ∧ dimindex(:α) ≤ 6 ∧ dimindex(:β) = 2 ** dimindex(:α) ∧
   dimindex(:β) ≤ m ∧ dimindex(:β) * (m DIV dimindex(:β)) = m ∧
   ¬(immediate ∧ w2n imms MOD dimindex(:β) = dimindex(:β) - 1) ⇒
-  (DecodeBitMasks_core (len : α itself) (size : β itself) N imms immr immediate (&m) :
+  (DecodeBitMasks_core (len : α itself) (sz : β itself) N imms immr immediate (&m) :
     (regstate, γ word # γ word, exception) monadS) =
   returnS
     (replicate_bits

@@ -65,7 +65,7 @@ val lane_loops = List.concat (map (fn k =>
       REWRITE_CONV [two_misc_lanes_def, pair_add_lanes_def, narrow_lanes_def,
                     shll_lanes_def, simd_reverse_def] tm
       |> SIMP_RULE numeric_ss [LET_THM])
-      [``two_misc_lanes u size code esize ^count n d``,
+      [``two_misc_lanes u sz code esize ^count n d``,
        ``pair_add_lanes u acc esize ^count n d``,
        ``narrow_lanes u code esize ^count n``,
        ``shll_lanes esize ^count n``,
@@ -89,10 +89,10 @@ val VALUE_TAC =
      integerTheory.INT_ADD_LID, integerTheory.INT_ABS, AC wordsTheory.WORD_OR_COMM wordsTheory.WORD_OR_ASSOC]
 
 Theorem misc_abs_neg[local]:
-  asl_sim_both (SimdTwoMisc scalar q u size 11w d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz 11w d n)
 Proof
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -108,11 +108,11 @@ QED
 
 Theorem misc_compare[local]:
   opc = 8w ∨ opc = 9w ∨ opc = 10w ⇒
-    asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+    asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -129,11 +129,11 @@ QED
 
 Theorem misc_saturating[local]:
   opc = 3w ∨ opc = 7w ⇒
-    asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+    asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -174,10 +174,10 @@ QED
 val shll_lanes = map (fn w => at_widths shll_lane (w, 2 * w)) [8,16,32]
 
 Theorem misc_long[local]:
-  asl_sim_both (SimdTwoMisc scalar q u size 19w d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz 19w d n)
 Proof
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -205,11 +205,11 @@ QED
 
 Theorem misc_pair_add[local]:
   opc = 2w ∨ opc = 6w ⇒
-    asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+    asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -229,11 +229,11 @@ QED
 
 Theorem misc_narrow[local]:
   opc = 18w ∨ opc = 20w ⇒
-    asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+    asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -256,10 +256,10 @@ val xor_shift_cast = map (fn w =>
   end) [8,16,32,64]
 
 Theorem misc_leading_count[local]:
-  asl_sim_both (SimdTwoMisc scalar q u size 4w d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz 4w d n)
 Proof
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -315,10 +315,10 @@ val not_byte =
   blastLib.BBLAST_PROVE ``(w2w (¬(w2w (w:word8):word64)):word8) = ¬w``
 
 Theorem misc_bytewise[local]:
-  asl_sim_both (SimdTwoMisc scalar q u size 5w d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz 5w d n)
 Proof
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -361,11 +361,11 @@ val masked_extracts = List.concat (map (fn w =>
 
 Theorem misc_reverse[local]:
   opc = 0w ∨ opc = 1w ⇒
-    asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+    asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -399,10 +399,10 @@ Proof
 QED
 
 Theorem misc_estimate[local]:
-  asl_sim_both (SimdTwoMisc scalar q u size 28w d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz 28w d n)
 Proof
   Cases_on `scalar` >> Cases_on `q` >> Cases_on `u` >>
-  wordsLib.Cases_on_word_value `size` >>
+  wordsLib.Cases_on_word_value `sz` >>
   (ALL_TAC >-
    (START_TAC >>
     fs[two_misc_ok_def, LET_THM] >>
@@ -419,9 +419,9 @@ Proof
 QED
 
 Theorem asl_sim_simd_two_misc:
-  asl_sim_both (SimdTwoMisc scalar q u size opc d n)
+  asl_sim_both (SimdTwoMisc scalar q u sz opc d n)
 Proof
-  Cases_on `two_misc_ok scalar q u size opc` >-
+  Cases_on `two_misc_ok scalar q u sz opc` >-
     (wordsLib.Cases_on_word_value `opc` >>
      (ALL_TAC >-
       (gvs[two_misc_ok_def, LET_THM] >>

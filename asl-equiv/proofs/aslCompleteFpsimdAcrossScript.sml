@@ -9,7 +9,7 @@ val reduce_group = reduce_fpsimd ``(w:word32) && 0x8f3e0c00w = 0x0e300800w``
 val reject_fp = reject_floating_tac [asl_fpsimd_reduce_fp_pending_def, asl_fpsimd_fp16_pending_def] reject_with_exec
 
 val reject_integer =
-  decode_layout_tac ``across_ok s q u size opc``
+  decode_layout_tac ``across_ok s q u sz opc``
     ``(w2w ((w:word32) >>> 12) : word5)`` reject_with_exec
 
 Theorem asl_fpsimd_across_rejects:

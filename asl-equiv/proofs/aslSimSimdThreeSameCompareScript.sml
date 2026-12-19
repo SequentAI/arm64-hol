@@ -32,7 +32,7 @@ val test_rules = List.concat (map (fn width =>
 
 Theorem three_same_compare:
   opc = 6w ∨ opc = 7w ∨ opc = 17w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>
@@ -53,7 +53,7 @@ QED
 
 Theorem three_same_min_max:
   opc = 12w ∨ opc = 13w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>

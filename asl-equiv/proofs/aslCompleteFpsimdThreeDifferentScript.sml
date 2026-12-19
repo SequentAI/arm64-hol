@@ -7,7 +7,7 @@ open aslCompleteFpsimdLib
 val reduce_different = reduce_fpsimd ``(w:word32) && 0x8f200c00w = 0x0e200000w``
 
 val reject_different =
-  decode_layout_tac ``three_different_ok s q u size opc``
+  decode_layout_tac ``three_different_ok s q u sz opc``
     ``(w2w ((w:word32) >>> 11) : word5)`` reject_with_exec
 
 Theorem asl_fpsimd_three_different_rejects:

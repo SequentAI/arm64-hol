@@ -42,6 +42,8 @@ Proof
   classify_fpsimd >> classify_fpsimd >> classify_fpsimd >> classify_fpsimd >>
   classify_fpsimd >> classify_fpsimd >>
   asm_simp_tac bool_ss (fpsimd_encoding @ [Once wordsTheory.WORD_AND_COMM]) >>
+  classify_fpsimd >> classify_fpsimd >>
+  asm_simp_tac bool_ss (fpsimd_encoding @ [Once wordsTheory.WORD_AND_COMM]) >>
   encoding_tac >> simp[]
 QED
 
@@ -52,7 +54,12 @@ Theorem decode_fpsimd_two_misc:
   decode armv9_4 w = SOME (SimdTwoMisc (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
                (w2w (w >>> 22)) (w2w (w >>> 12)) (w2w w) (w2w (w >>> 5)))
 Proof
-  strip_tac >> PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
+  strip_tac >>
+  `¬(word_bit 28 w ∧ ¬word_bit 30 w)` by
+    (Cases_on `word_bit 28 w` >> Cases_on `word_bit 30 w` >> gvs[two_misc_ok_def, LET_THM]) >>
+  `w && 0x50000000w ≠ 0x10000000w` by
+    (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
   asm_simp_tac bool_ss [] >>
   classify_fpsimd >> classify_fpsimd >> classify_fpsimd >> classify_fpsimd >>
   classify_fpsimd >> classify_fpsimd >>
@@ -67,7 +74,12 @@ Theorem decode_fpsimd_across:
   decode armv9_4 w = SOME (SimdAcross (word_bit 28 w) (word_bit 30 w) (word_bit 29 w)
                (w2w (w >>> 22)) (w2w (w >>> 12)) (w2w w) (w2w (w >>> 5)))
 Proof
-  strip_tac >> PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
+  strip_tac >>
+  `¬(word_bit 28 w ∧ ¬word_bit 30 w)` by
+    (Cases_on `word_bit 28 w` >> Cases_on `word_bit 30 w` >> gvs[across_ok_def, LET_THM]) >>
+  `w && 0x50000000w ≠ 0x10000000w` by
+    (pop_assum mp_tac >> blastLib.BBLAST_TAC) >>
+  PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
   asm_simp_tac bool_ss [] >>
   classify_fpsimd >> classify_fpsimd >> classify_fpsimd >> classify_fpsimd >>
   classify_fpsimd >> classify_fpsimd >>

@@ -3,9 +3,9 @@ Ancestors arm64Asl arm64Isa aslSimSimdRdm aslSimSimdDot
 Libs wordsLib
 
 Theorem asl_sim_simd_three_extension:
-  asl_sim_full (SimdThreeExtension scalar q u size opc d n m)
+  asl_sim_full (SimdThreeExtension scalar q u sz opc d n m)
 Proof
-  Cases_on `three_extension_ok scalar q u size opc` >-
+  Cases_on `three_extension_ok scalar q u sz opc` >-
     (wordsLib.Cases_on_word_value `opc` >>
      (ALL_TAC >-
       (gvs[three_extension_ok_def] >>

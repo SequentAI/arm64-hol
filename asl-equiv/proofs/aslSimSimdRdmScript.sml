@@ -58,7 +58,7 @@ val rdm_loops = map (fn k =>
   end) [1,2,4,8]
 
 Theorem three_extension_rdm:
-  opc = 16w ∨ opc = 17w ⇒ asl_sim_full (SimdThreeExtension scalar q u size opc d n m)
+  opc = 16w ∨ opc = 17w ⇒ asl_sim_full (SimdThreeExtension scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   aslSimSimdThreeSameLib.CASES_TAC >>

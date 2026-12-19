@@ -25,7 +25,7 @@ Proof
     (PURE_REWRITE_TAC [GSYM integerTheory.INT_LT] >>
      asm_rewrite_tac [] >> intLib.ARITH_TAC) >>
   mp_tac (Q.INST [`n` |-> `Num (-shift)`, `v` |-> `x`,
-                  `round` |-> `rounding`] simd_rshr) >>
+                  `do_round` |-> `rounding`] simd_rshr) >>
   asm_rewrite_tac [] >> disch_then ACCEPT_TAC
 QED
 
@@ -74,7 +74,7 @@ QED
 
 Theorem three_same_shift:
   opc = 8w ∨ opc = 9w ∨ opc = 10w ∨ opc = 11w ⇒
-  asl_sim_both (SimdThreeSame scalar q u size opc d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz opc d n m)
 Proof
   DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST1_TAC) >>
   CASES_TAC >>

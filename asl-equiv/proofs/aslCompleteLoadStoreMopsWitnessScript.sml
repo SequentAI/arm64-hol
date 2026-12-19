@@ -22,7 +22,9 @@ Proof
   assume_tac (Q.INST [`w` |-> `w`] memory_witness_config) >>
   conj_tac >- fs[state_rel_def, gpr_rel_def, vreg_rel_def, flag_rel_def,
     armv9_typesTheory.PC_ref_def, armv9_typesTheory.SP_EL0_ref_def,
-    armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def, combinTheory.APPLY_UPDATE_THM] >>
+    armv9_typesTheory.PSTATE_ref_def, armv9_typesTheory.Z_ref_def,
+    armv9_typesTheory.FPCR_ref_def, armv9_typesTheory.FPSR_ref_def,
+    combinTheory.APPLY_UPDATE_THM] >>
   fs (aslEvalLib.rel_simps @ [armv9_typesTheory.SEE_ref_def,
        armv9_typesTheory.BranchTaken_ref_def,
        EVAL ``word_bit 0 (0x4000000001w:word64)``,

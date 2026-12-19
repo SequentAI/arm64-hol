@@ -4,6 +4,8 @@ Libs aslCompleteFpsimdWitnessLib
 
 open aslCompleteFpsimdWitnessLib
 
+val eval_before_reduce = eval_lanes_with [``armv9_p25$Reduce__1``] []
+
 Theorem asl_fpsimd_reduce_fp_witnesses:
   w ∈ {0x7e30d800w; 0x7e30c800w; 0x7eb0c800w; 0x6e30c800w; 0x6eb0c800w;
       0x7e30f800w; 0x7eb0f800w; 0x6e30f800w; 0x6eb0f800w} ⇒
@@ -18,6 +20,7 @@ Proof
   strip_tac >> pop_assum SUBST_ALL_TAC >|
   [
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -29,6 +32,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -40,6 +44,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -51,6 +56,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -62,6 +68,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -73,6 +80,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -84,6 +92,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -95,6 +104,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
@@ -106,6 +116,7 @@ Proof
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     REFL_TAC,
     prepare_witness `0w:word128` >> normalize_witness >> eval_early >> enable_features >>
+    eval_before_reduce >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>
     eval_fpsimd >> simplify_result >> eval_fpsimd >> simplify_result >>

@@ -15,7 +15,7 @@ val logical_rules =
    armv9_typesTheory.LogicalOp_case_def]
 
 Theorem three_same_logical:
-  asl_sim_both (SimdThreeSame scalar q u size 3w d n m)
+  asl_sim_both (SimdThreeSame scalar q u sz 3w d n m)
 Proof
   CASES_TAC >>
   (ALL_TAC >-

@@ -4,13 +4,13 @@ Ancestors aslStep aslLemmas arm64Isa
 Libs aslEvalLib
 
 Theorem asl_sim_add_imm_both:
-  asl_sim_both (AddImm sf sub flags shift d n imm)
+  asl_sim_both (AddImm sf sub setflags shift d n imm)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >> Cases_on `shift` >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `setflags` >> Cases_on `shift` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >>~-
   ([`ExecuteA64 _`],
    gvs[arm64IsaTheory.encode_def, arm64IsaTheory.flag_field_def,
@@ -56,13 +56,13 @@ Proof
 QED
 
 Theorem asl_sim_add_shift_both[local]:
-  asl_sim_both (AddShift sf sub flags shift d n m amount)
+  asl_sim_both (AddShift sf sub setflags shift d n m amount)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_fetch_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `setflags` >>
   wordsLib.Cases_on_word_value `shift` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>~-
   ([`ExecuteA64 _`],
@@ -88,7 +88,7 @@ QED
 
 Theorem asl_sim_alu_cases_both:
   asl_sim_both (Select sf opc d n m cond) ∧
-  asl_sim_both (AddShift sf sub flags shift d n m amount)
+  asl_sim_both (AddShift sf sub setflags shift d n m amount)
 Proof
   simp[asl_sim_select_both, asl_sim_add_shift_both]
 QED

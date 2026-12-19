@@ -35,7 +35,9 @@ val _ = aslEvalLib.rounds_per_step := 1
 val PROFILE_ASSUM_TAC =
   let val decompose =
         strip_assume_tac o SIMP_RULE (srw_ss()) (LET_THM :: aslMemLib.rel_no_vreg)
-  in FIRST [qpat_assum `arm64_asl_ok asl` decompose, qpat_assum `arm64_asl_full asl` decompose] end
+  in FIRST [qpat_assum `arm64_asl_ok asl` decompose,
+            qpat_assum `arm64_asl_full asl` decompose >> imp_res_tac
+              (ONCE_REWRITE_RULE [wordsTheory.WORD_AND_COMM] fpcr_zero_of_full)] end
 
 fun LOAD_MASKS_TAC (goal as (asms, g)) =
   let

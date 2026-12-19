@@ -1,0 +1,13 @@
+--- sail2_values.lem
++++ sail2_values.lem
+@@ -49,8 +49,8 @@
+ 
+ let inline eq_real l r = realEq l r
+ let inline lt_real l r = realLess l r
+-let inline gt_real l r = realLessEqual l r
+-let inline lteq_real l r = realGreater l r
++let inline gt_real l r = realGreater l r
++let inline lteq_real l r = realLessEqual l r
+ let inline gteq_real l r = realGreaterEqual l r
+ 
+ let inline to_real i = realFromInteger i

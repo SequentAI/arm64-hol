@@ -16750,7 +16750,7 @@ val _ = Define `
                                let (r : ii) = (flr real_val) in
                                let (error : real) = (real_val -
                                                        (((real_of_int r)))) in
-                               let (round_up : bool) = (error <=
+                               let (round_up : bool) = (error >
                                                           (realFromFrac
                                                              (( 5 : int))
                                                              (( 10 : int)))) in
@@ -16861,13 +16861,13 @@ val _ = Define `
       let (real_val : real) = (real_val * (((real_of_int ((pow2 (( 47 : int):ii))))))) in
       let (int_val : ii) = (flr real_val) in
       let (error : real) = (real_val - (((real_of_int int_val)))) in
-      let (round_up : bool) = (error <= (realFromFrac(( 5 : int))(( 10 : int)))) in
+      let (round_up : bool) = (error > (realFromFrac(( 5 : int))(( 10 : int)))) in
       let (int_val : ii) = (if round_up then int_val + (( 1 : int):ii) else int_val) in
       let (real_val : real) = ((((real_of_int ((pow2 (( 65 : int):ii)))))) / (((real_of_int int_val)))) in
       let (int_val : ii) = (flr real_val) in
       let (error : real) = (real_val - (((real_of_int int_val)))) in
       let (round_up : bool) =
-        (((error <= (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_val (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word)))))))) in
+        (((error > (realFromFrac(( 5 : int))(( 10 : int))))) \/ (((((error = (realFromFrac(( 5 : int))(( 10 : int))))) /\ ((((vec_of_bits [integer_access int_val (( 0 : int):ii)]  :  1 words$word) = (0b1w :  1 words$word)))))))) in
       let (int_val : ii) = (if round_up then int_val + (( 1 : int):ii) else int_val) in
       let int_val = int_val in
       let (r : ii) = int_val in bind ( (sail2_state_monad$assert_expS ((((((( 4096 : int):ii) <= r)) /\ ((r < (( 8192 : int):ii)))))) "src/v8_base.sail:13132.35-13132.36")) 
@@ -25540,7 +25540,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -25586,7 +25586,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -26019,7 +26019,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -26791,7 +26791,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -26837,7 +26837,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -27256,7 +27256,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -27909,7 +27909,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -27955,7 +27955,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -28375,7 +28375,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -29022,7 +29022,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -29068,7 +29068,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -29501,7 +29501,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -30273,7 +30273,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -30319,7 +30319,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -30739,7 +30739,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -31387,7 +31387,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     error_unconstrained
-                                                                    <=
+                                                                    >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -31433,7 +31433,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -31853,7 +31853,7 @@ val _ = Define `
                                                                     (
                                                                     (
                                                                     (
-                                                                    error <=
+                                                                    error >
                                                                     (
                                                                     realFromFrac
                                                                     (
@@ -34131,7 +34131,7 @@ val _ = Define `
      let (result : bool) = F in bind (FPProcessException FPExc_InvalidOp fpcr) 
   (\u .  (case (u ) of ( (_ : unit) ) =>  (sail2_state_monad$returnS result) ))
    else
-     let (result : bool) = (value1_name <= value2_name) in bind (FPProcessDenorms type1 type2 ((int_of_num (words$word_len op2))) fpcr) 
+     let (result : bool) = (value1_name > value2_name) in bind (FPProcessDenorms type1 type2 ((int_of_num (words$word_len op2))) fpcr) 
   (\u .  (case (u ) of ( (_ : unit) ) =>  (sail2_state_monad$returnS result) )))))))))))))`;
 
 
@@ -34550,7 +34550,7 @@ val _ = Define `
   instance_Sail2_values_Bitvector_Machine_word_mword_dict (( 1 : int):ii)  : ( 1 words$word) M) (\ (sign : 1 bits) .  bind
        (undefined_real0 () ) (\ (value_name : real) . 
        let ((fptype : FPType), (sign :  1 words$word), (value_name : real)) =
-         (if ((value1_name <= value2_name)) then
+         (if ((value1_name > value2_name)) then
            let (tup__0, tup__1, tup__2) = (type1, sign1, value1_name) in
            let (fptype : FPType) = tup__0 in
            let (sign : 1 bits) = tup__1 in

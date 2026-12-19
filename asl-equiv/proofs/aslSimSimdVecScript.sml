@@ -301,16 +301,19 @@ Proof
 QED
 
 Theorem simd_fpsr_frame:
-  state_rel s (asl with regstate := (FPSR_ref.write_to v asl.regstate)) ⇔ state_rel s asl
+  v.FPSR_Type_bits && 0x9fw =
+    (FPSR_ref.read_from asl.regstate).FPSR_Type_bits && 0x9fw ⇒
+  (state_rel s (asl with regstate := FPSR_ref.write_to v asl.regstate) ⇔
+   state_rel s asl)
 Proof
-  simp (armv9_typesTheory.FPSR_ref_def :: aslEvalLib.rel_simps)
+  simp aslEvalLib.rel_simps >> strip_tac >> simp[]
 QED
 
 Theorem simd_fpsr_profiles:
   (arm64_asl_ok (asl with regstate := FPSR_ref.write_to v asl.regstate) ⇔ arm64_asl_ok asl) ∧
   (arm64_asl_full (asl with regstate := FPSR_ref.write_to v asl.regstate) ⇔ arm64_asl_full asl)
 Proof
-  simp (armv9_typesTheory.FPSR_ref_def :: aslEvalLib.rel_simps)
+  simp aslEvalLib.rel_simps
 QED
 
 Definition simd_update_qc_def:
@@ -343,7 +346,11 @@ Theorem simd_update_qc_frame:
   (arm64_asl_ok (simd_update_qc b asl) ⇔ arm64_asl_ok asl) ∧
   (arm64_asl_full (simd_update_qc b asl) ⇔ arm64_asl_full asl)
 Proof
-  Cases_on `b` >> simp[simd_update_qc_def, simd_fpsr_frame, simd_fpsr_profiles]
+  Cases_on `b` >> simp[simd_update_qc_def, simd_fpsr_profiles] >>
+  irule simd_fpsr_frame >>
+  simp[sail2_operators_mwordsTheory.update_subrange_vec_dec_def,
+       wordsTheory.bit_field_insert_def, EVAL ``nat_of_int 27``] >>
+  blastLib.BBLAST_TAC
 QED
 
 Theorem simd_update_qc_setup:

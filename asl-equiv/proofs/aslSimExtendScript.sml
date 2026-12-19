@@ -22,13 +22,13 @@ Theorem extend_low32_slice[local] =
   SIMP_RULE (srw_ss()) [wordsTheory.w2w_w2w] extend_low32
 
 Theorem asl_sim_add_extend_both:
-  asl_sim_both (AddExtend sf sub flags ext d n m amount)
+  asl_sim_both (AddExtend sf sub setflags ext d n m amount)
 Proof
   rewrite_tac[asl_sim_both_def, asl_sim_def, asl_sim_full_def] >> rpt strip_tac >>
   FIRST [drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode,
          drule_then (drule_then (drule_then ho_match_mp_tac)) asl_next_decode_full] >>
   imp_res_tac state_rel_gpr >>
-  Cases_on `sf` >> Cases_on `sub` >> Cases_on `flags` >>
+  Cases_on `sf` >> Cases_on `sub` >> Cases_on `setflags` >>
   Cases_on `d = 31w` >> Cases_on `n = 31w` >> Cases_on `m = 31w` >>
   wordsLib.Cases_on_word_value `ext` >>~-
   ([`DecodeA64 _ _`],
