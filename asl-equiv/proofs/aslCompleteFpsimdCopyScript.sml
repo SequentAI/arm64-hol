@@ -5,10 +5,11 @@ Libs aslCompleteFpsimdLib aslCompleteLib wordsLib
 open aslCompleteFpsimdLib aslCompleteLib arm64IsaTheory arm64AslTheory
 
 val decoded_sim_if = mk_decoded_sim_if ()
-val reduce_copy = reduce_fpsimd ``(w:word32) && 0x8f200400w = 0x0e000400w``
+val reduce_copy = reduce_dispatch_tac 8 match_dispatch_clause (K ALL_CONV) result_set
+  (mk_conj (``(w:word32) && 0x8f200400w = 0x0e000400w``, scalar_exclusion))
 val classify_copy = classify_with
   (List.filter (fn tm =>
-    can (wordsSyntax.dest_word_and o lhs) (if is_neg tm then dest_neg tm else tm))) 8
+    can (wordsSyntax.dest_word_and o lhs) (if is_neg tm then dest_neg tm else tm))) 4
 val pending = reject_pending [asl_fpsimd_three_extra_pending_def]
 
 val copy_fields = ``(w:word32) && 0x8fe08400w = 0x0e000400w``
@@ -25,6 +26,9 @@ Proof
   Cases_on `^copy_fields` >>
   asm_simp_tac bool_ss [] >> strip_tac >>
   PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
@@ -75,14 +79,6 @@ fun copy_layout (asms,g) =
     val decoded = MATCH_MP copy_decodes (LIST_CONJ [mask, excluded, admitted])
   in CONTR_TAC (MP (NOT_ELIM (ASSUME (mk_neg (concl decoded)))) decoded) (asms,g) end
 
-val complex = on_see 247 266
-fun among instructions tactic (asms,g) =
-  case fpsimd_see g of
-    SOME see => if mem see instructions then tactic (asms,g) else ALL_TAC (asms,g)
-  | NONE => ALL_TAC (asms,g)
-
-val extensions = [783,784,857,858,859,895,896,897,898,1025]
-
 fun umov_layout (asms,g) =
   let
     val (known,bits) = fixed_bits (word_facts asms)
@@ -123,58 +119,150 @@ Proof
   reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
   reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
   reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
+  reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
   rpt split_fpsimd >>
-  close_undefined >>
-  TRY pending >>
-  complex (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30) >>
-  complex (TRY pending) >>
-  on_see 247 247 (on_known_bit 30 false reject_with_exec) >>
-  on_see 247 247 (on_known_bit 30 true reject_with_exec) >>
-  on_see 266 266 (on_known_bit 30 false reject_with_exec) >>
-  on_see 266 266 (on_known_bit 30 true reject_with_exec) >>
-  among [199,200,201] (split_fpsimd_bit 30 >> split_fpsimd_bit 16) >>
-  among [480,481] (split_fpsimd_bit 16) >>
-  among [860,1022] (split_fpsimd_bit 30 >> split_fpsimd_bit 16) >>
-  among [199,200,201] (on_known_bit 16 true copy_layout) >>
-  among [199] (split_fpsimd_bit 17) >>
-  among [200,201] (copy_layout ORELSE split_fpsimd_bit 17) >>
-  among [480,481] (copy_layout ORELSE split_fpsimd_bit 17) >>
-  among [860] (copy_layout ORELSE split_fpsimd_bit 17) >>
-  among [1022] (copy_layout ORELSE split_fpsimd_bit 17) >>
-  among [199] (copy_layout ORELSE split_fpsimd_bit 18) >>
-  among [200,201] (copy_layout ORELSE split_fpsimd_bit 18) >>
-  among [480,481] (copy_layout ORELSE split_fpsimd_bit 18) >>
-  among [860] (copy_layout ORELSE split_fpsimd_bit 18) >>
-  among [1022] (copy_layout ORELSE split_fpsimd_bit 18) >>
-  among [199] (copy_layout ORELSE split_fpsimd_bit 19) >>
-  among [200,201] (copy_layout ORELSE split_fpsimd_bit 19) >>
-  among [480,481] (copy_layout ORELSE split_fpsimd_bit 19) >>
-  among [860] (copy_layout ORELSE split_fpsimd_bit 19) >>
-  among [1022] (copy_layout ORELSE split_fpsimd_bit 19) >>
-  among [199] (copy_layout ORELSE split_fpsimd_bit 20) >>
-  among [200,201] (copy_layout ORELSE split_fpsimd_bit 20) >>
-  among [199] (copy_layout ORELSE copy_eval) >>
-  among [200] (copy_layout ORELSE copy_eval) >>
-  among [201] (copy_layout ORELSE copy_eval) >>
-  among [480,481] (copy_layout ORELSE split_fpsimd_bit 20) >>
-  among [480] (copy_layout ORELSE copy_eval) >>
-  among [481] (copy_layout ORELSE copy_eval) >>
-  among [860] (copy_layout ORELSE split_fpsimd_bit 20) >>
-  among [1022] (split_fpsimd_bit 20) >>
-  among [860] (on_known_bit 30 false (copy_layout ORELSE copy_eval)) >>
-  among [860] (on_known_bit 30 true (copy_layout ORELSE copy_eval)) >>
-  among [1022] umov_layout >>
-  among [1022] (on_known_bit 30 false copy_eval) >>
-  among [1022] (on_known_bit 30 true copy_eval) >>
-  among extensions (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30) >>
-  among [783,784] (on_known_bit 30 false (copy_layout ORELSE reject_with_exec)) >>
-  among [783,784] (on_known_bit 30 true (copy_layout ORELSE reject_with_exec)) >>
-  among [857,858,859,1025] (on_known_bit 30 false (copy_layout ORELSE reject_with_exec)) >>
-  among [857,858,859,1025] (on_known_bit 30 true (copy_layout ORELSE reject_with_exec)) >>
-  among [895,896] (on_known_bit 30 false (copy_layout ORELSE reject_with_exec)) >>
-  among [895,896] (on_known_bit 30 true (copy_layout ORELSE reject_with_exec)) >>
-  among [897,898] (on_known_bit 30 false (copy_layout ORELSE reject_with_exec)) >>
-  among [897,898] (on_known_bit 30 true (copy_layout ORELSE reject_with_exec)) >>
+  close_undefined >|
+  [(* SEE 75, 80, 81 *)
+   pending, pending, pending,
+   (* SEE 199 *)
+   (split_fpsimd_bit 16 >- copy_layout >>
+     split_fpsimd_bit 17 >- copy_layout >>
+     split_fpsimd_bit 18 >- copy_layout >>
+     split_fpsimd_bit 19 >- copy_layout >>
+     split_fpsimd_bit 20 >|
+     [copy_eval, copy_eval]),
+   (* SEE 200 *)
+   (split_fpsimd_bit 30 >|
+     [split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >- copy_layout >>
+       split_fpsimd_bit 19 >- copy_layout >>
+       split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval],
+       split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >- copy_layout >>
+       split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval, copy_eval, copy_eval]]),
+   (* SEE 201 *)
+   (split_fpsimd_bit 30 >|
+     [split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >- copy_layout >>
+       split_fpsimd_bit 19 >- copy_layout >>
+       split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval],
+       split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >- copy_layout >>
+       split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval, copy_eval, copy_eval]]),
+   (* SEE 207, 209, 219, 221, 223 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 225, 227, 229, 231, 233 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 235, 237, 239, 241 *)
+   pending, pending, pending, pending,
+   (* SEE 247 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [pending, reject_with_exec, pending, pending,
+      pending, pending, reject_with_exec, reject_with_exec]),
+   (* SEE 266 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [pending, reject_with_exec, pending, pending,
+      pending, pending, reject_with_exec, reject_with_exec]),
+   (* SEE 342, 353, 355, 357, 359 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 361, 363, 365, 367, 393 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 395, 408, 420, 422, 428 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 430, 467, 469, 473 *)
+   pending, pending, pending, pending,
+   (* SEE 480 *)
+   (split_fpsimd_bit 16 >- copy_layout >>
+     split_fpsimd_bit 17 >- copy_layout >>
+     split_fpsimd_bit 18 >- copy_layout >>
+     split_fpsimd_bit 19 >- copy_layout >>
+     split_fpsimd_bit 20 >|
+     [copy_eval, copy_eval]),
+   (* SEE 481 *)
+   (split_fpsimd_bit 16 >- copy_layout >>
+     split_fpsimd_bit 17 >- copy_layout >>
+     split_fpsimd_bit 18 >- copy_layout >>
+     split_fpsimd_bit 19 >- copy_layout >>
+     split_fpsimd_bit 20 >|
+     [copy_eval, copy_eval]),
+   (* SEE 783 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [reject_with_exec, reject_with_exec, reject_with_exec, reject_with_exec,
+      copy_layout, copy_layout, reject_with_exec, reject_with_exec]),
+   (* SEE 784 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [reject_with_exec, reject_with_exec, reject_with_exec, reject_with_exec,
+      copy_layout, copy_layout, reject_with_exec, reject_with_exec]),
+   (* SEE 857 *)
+   copy_layout,
+   (* SEE 858 *)
+   copy_layout,
+   (* SEE 859 *)
+   copy_layout,
+   (* SEE 860 *)
+   (split_fpsimd_bit 30 >|
+     [split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >- copy_layout >>
+       split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval, copy_eval, copy_eval],
+       split_fpsimd_bit 16 >- copy_layout >>
+       split_fpsimd_bit 17 >- copy_layout >>
+       split_fpsimd_bit 18 >> split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
+       [copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval]]),
+   (* SEE 895 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >|
+     [reject_with_exec, copy_layout, copy_layout, reject_with_exec]),
+   (* SEE 896 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [reject_with_exec, reject_with_exec, copy_layout, copy_layout,
+      copy_layout, copy_layout, reject_with_exec, reject_with_exec]),
+   (* SEE 897 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >|
+     [reject_with_exec, copy_layout, copy_layout, reject_with_exec]),
+   (* SEE 898 *)
+   (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
+     [reject_with_exec, reject_with_exec, copy_layout, copy_layout,
+      copy_layout, copy_layout, reject_with_exec, reject_with_exec]),
+   (* SEE 1022 *)
+   (split_fpsimd_bit 30 >|
+     [split_fpsimd_bit 16 >> split_fpsimd_bit 17 >>
+       split_fpsimd_bit 18 >> split_fpsimd_bit 19 >> split_fpsimd_bit 20 >>
+       umov_layout >|
+       [copy_eval, copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval, copy_eval,
+        copy_eval, copy_eval, copy_eval, copy_eval, copy_eval],
+      split_fpsimd_bit 16 >- copy_layout >>
+      split_fpsimd_bit 17 >- copy_layout >>
+      split_fpsimd_bit 18 >- copy_layout >>
+      split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
+      [copy_eval, copy_eval, copy_eval, copy_eval]]),
+   (* SEE 1025 *)
+   (split_fpsimd_bit 30 >|
+     [copy_layout, copy_layout])] >>
   simplify_rejection >>
   seal_undefined >>
   asm_simp_tac bool_ss aslCompleteLoadStoreFeaturesLib.exception_simps
