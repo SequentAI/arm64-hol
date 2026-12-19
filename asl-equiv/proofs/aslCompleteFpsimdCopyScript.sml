@@ -9,7 +9,7 @@ val reduce_copy = reduce_dispatch_tac 8 match_dispatch_clause (K ALL_CONV) resul
   (mk_conj (``(w:word32) && 0x8f200400w = 0x0e000400w``, scalar_exclusion))
 val classify_copy = classify_with
   (List.filter (fn tm =>
-    can (wordsSyntax.dest_word_and o lhs) (if is_neg tm then dest_neg tm else tm))) 8
+    can (wordsSyntax.dest_word_and o lhs) (if is_neg tm then dest_neg tm else tm))) 4
 val pending = reject_pending [asl_fpsimd_three_extra_pending_def]
 
 val copy_fields = ``(w:word32) && 0x8fe08400w = 0x0e000400w``
@@ -26,6 +26,9 @@ Proof
   Cases_on `^copy_fields` >>
   asm_simp_tac bool_ss [] >> strip_tac >>
   PURE_REWRITE_TAC [decode_def, fpsimd_classification] >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
+  classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
   classify_copy >> classify_copy >> classify_copy >> classify_copy >>
