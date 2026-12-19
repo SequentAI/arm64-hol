@@ -76,14 +76,6 @@ fun copy_layout (asms,g) =
     val decoded = MATCH_MP copy_decodes (LIST_CONJ [mask, excluded, admitted])
   in CONTR_TAC (MP (NOT_ELIM (ASSUME (mk_neg (concl decoded)))) decoded) (asms,g) end
 
-val complex = on_see 247 266
-fun among instructions tactic (asms,g) =
-  case fpsimd_see g of
-    SOME see => if mem see instructions then tactic (asms,g) else ALL_TAC (asms,g)
-  | NONE => ALL_TAC (asms,g)
-
-val extensions = [783,784,857,858,859,895,896,897,898,1025]
-
 fun umov_layout (asms,g) =
   let
     val (known,bits) = fixed_bits (word_facts asms)
@@ -137,13 +129,10 @@ Proof
   reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
   reduce_copy >> reduce_copy >> reduce_copy >> reduce_copy >>
   rpt split_fpsimd >>
-  close_undefined >>
-  on_see 0 246 (TRY pending) >>
-  complex (TRY pending) >>
-  on_see 267 782 (TRY pending) >>
-  among extensions (TRY pending) >>
-  among [860,1022] (TRY pending) >|
-  [(* SEE 199 *)
+  close_undefined >|
+  [(* SEE 75, 80, 81 *)
+   pending, pending, pending,
+   (* SEE 199 *)
    (split_fpsimd_bit 16 >- copy_layout >>
      split_fpsimd_bit 17 >- copy_layout >>
      split_fpsimd_bit 18 >- copy_layout >>
@@ -176,6 +165,12 @@ Proof
        split_fpsimd_bit 18 >- copy_layout >>
        split_fpsimd_bit 19 >> split_fpsimd_bit 20 >|
        [copy_eval, copy_eval, copy_eval, copy_eval]]),
+   (* SEE 207, 209, 219, 221, 223 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 225, 227, 229, 231, 233 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 235, 237, 239, 241 *)
+   pending, pending, pending, pending,
    (* SEE 247 *)
    (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
      [pending, reject_with_exec, pending, pending,
@@ -184,6 +179,14 @@ Proof
    (split_fpsimd_bit 22 >> split_fpsimd_bit 23 >> split_fpsimd_bit 30 >|
      [pending, reject_with_exec, pending, pending,
       pending, pending, reject_with_exec, reject_with_exec]),
+   (* SEE 342, 353, 355, 357, 359 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 361, 363, 365, 367, 393 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 395, 408, 420, 422, 428 *)
+   pending, pending, pending, pending, pending,
+   (* SEE 430, 467, 469, 473 *)
+   pending, pending, pending, pending,
    (* SEE 480 *)
    (split_fpsimd_bit 16 >- copy_layout >>
      split_fpsimd_bit 17 >- copy_layout >>
