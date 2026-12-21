@@ -27,13 +27,14 @@ val prepare_decode_tac =
 
 val classification = SIMP_CONV bool_ss
   [classify_def, classify_simd_def, LET_THM, bit_op_base_def,
-   cssc_unary_base_def, simd_transfer_base_def, aes_base_def]
+   cssc_unary_base_def, simd_transfer_base_def, fp_unary_base_def,
+   fp_binary_base_def, aes_base_def]
   ``classify feat (w:word32)``
 
 val open_classifier_tac = CONV_TAC (LAND_CONV
   (RAND_CONV (SIMP_CONV bool_ss
-     [simd_transfer_base_def, mem_base_def, reg_fields_def,
-      insert_field_def, flag_field_def]) THENC
+     [simd_transfer_base_def, fp_unary_base_def, fp_binary_base_def,
+      mem_base_def, reg_fields_def, insert_field_def, flag_field_def]) THENC
    REWR_CONV classification))
 
 (* Decide only the guards encountered along the selected decoder path. *)
@@ -236,6 +237,118 @@ Proof
   decode_of_encode_tac
 QED
 
+Theorem decode_of_encode_fmov_to_s:
+  feat.asimd ∧
+  encode (SimdTransfer FmovToS d n) = SOME w ⇒
+  decode feat w = SOME (SimdTransfer FmovToS d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fmov_high_to_x:
+  feat.asimd ∧
+  encode (SimdTransfer FmovHighToX d n) = SOME w ⇒
+  decode feat w = SOME (SimdTransfer FmovHighToX d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fmov_x_to_high:
+  feat.asimd ∧
+  encode (SimdTransfer FmovXToHigh d n) = SOME w ⇒
+  decode feat w = SOME (SimdTransfer FmovXToHigh d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fmov_d:
+  feat.asimd ∧
+  encode (ScalarFpUnary FmovD d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpUnary FmovD d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fabs:
+  feat.asimd ∧
+  encode (ScalarFpUnary Fabs d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpUnary Fabs d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fneg:
+  feat.asimd ∧
+  encode (ScalarFpUnary Fneg d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpUnary Fneg d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fsqrt:
+  feat.asimd ∧
+  encode (ScalarFpUnary Fsqrt d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpUnary Fsqrt d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fadd:
+  feat.asimd ∧
+  encode (ScalarFpBinary Fadd d n m) = SOME w ⇒
+  decode feat w = SOME (ScalarFpBinary Fadd d n m)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fsub:
+  feat.asimd ∧
+  encode (ScalarFpBinary Fsub d n m) = SOME w ⇒
+  decode feat w = SOME (ScalarFpBinary Fsub d n m)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fmul:
+  feat.asimd ∧
+  encode (ScalarFpBinary Fmul d n m) = SOME w ⇒
+  decode feat w = SOME (ScalarFpBinary Fmul d n m)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fdiv:
+  feat.asimd ∧
+  encode (ScalarFpBinary Fdiv d n m) = SOME w ⇒
+  decode feat w = SOME (ScalarFpBinary Fdiv d n m)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fp_compare:
+  feat.asimd ∧
+  encode (ScalarFpCompare signal_all zero n m) = SOME w ⇒
+  decode feat w = SOME (ScalarFpCompare signal_all zero n m)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fp_from_gpr:
+  feat.asimd ∧
+  encode (ScalarFpFromGpr sf unsigned d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpFromGpr sf unsigned d n)
+Proof
+  decode_of_encode_tac
+QED
+
+Theorem decode_of_encode_fp_to_gpr:
+  feat.asimd ∧
+  encode (ScalarFpToGpr sf d n) = SOME w ⇒
+  decode feat w = SOME (ScalarFpToGpr sf d n)
+Proof
+  decode_of_encode_tac
+QED
+
 Theorem step_decoded:
   s.pc && 3w = 0w ∧
   access_ok functional_storage Execute 4 s s.pc ∧
@@ -285,6 +398,20 @@ val _ = List.app export_steps
    ("fmov_w", ``SimdTransfer FmovW d n``),
    ("fmov_x", ``SimdTransfer FmovX d n``),
    ("fmov_to_d", ``SimdTransfer FmovToD d n``),
+   ("fmov_to_s", ``SimdTransfer FmovToS d n``),
+   ("fmov_high_to_x", ``SimdTransfer FmovHighToX d n``),
+   ("fmov_x_to_high", ``SimdTransfer FmovXToHigh d n``),
+   ("fmov_d", ``ScalarFpUnary FmovD d n``),
+   ("fabs", ``ScalarFpUnary Fabs d n``),
+   ("fneg", ``ScalarFpUnary Fneg d n``),
+   ("fsqrt", ``ScalarFpUnary Fsqrt d n``),
+   ("fadd", ``ScalarFpBinary Fadd d n m``),
+   ("fsub", ``ScalarFpBinary Fsub d n m``),
+   ("fmul", ``ScalarFpBinary Fmul d n m``),
+   ("fdiv", ``ScalarFpBinary Fdiv d n m``),
+   ("fp_compare", ``ScalarFpCompare signal_all zero n m``),
+   ("fp_from_gpr", ``ScalarFpFromGpr sf unsigned d n``),
+   ("fp_to_gpr", ``ScalarFpToGpr sf d n``),
    ("load_scaled", ``MemImm F 1w memsz t n (Scaled imm)``),
    ("store_scaled", ``MemImm F 0w memsz t n (Scaled imm)``),
    ("load_unscaled", ``MemImm F 1w memsz t n (Unscaled Offset imm)``),
