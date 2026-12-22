@@ -11,6 +11,11 @@ inputs:
     required: false
     default: 'v5.9.2-seq19'
 
+outputs:
+  polyml-rev:
+    description: 'Resolved Poly/ML revision'
+    value: ${{ steps.version.outputs.polyml-rev }}
+
 runs:
   using: 'composite'
   steps:
@@ -25,6 +30,7 @@ runs:
         fi
         # A Poly/ML built on a newer image needs that image's glibc, and
         # ubuntu-latest hands out more than one image, so each gets its own.
+        echo "polyml-rev=$rev" >> "$GITHUB_OUTPUT"
         echo "cache-key=polyml-${{ runner.os }}-${{ runner.arch }}-${ImageOS:-unknown-image}-$rev" >> "$GITHUB_OUTPUT"
 
     - name: Restore Poly/ML cache
