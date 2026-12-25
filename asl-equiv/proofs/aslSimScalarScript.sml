@@ -82,6 +82,13 @@ Proof
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
    CONV_TAC aslEvalLib.FIELDS_CONV >>
+   PURE_REWRITE_TAC [integerTheory.INT_INJ,
+     GSYM (SIMP_RULE bool_ss [EVAL ``31 < (32:num)``]
+       (Q.INST [`k` |-> `31:num`] aslLemmasTheory.word5_eq_n2w))] >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   aslEvalLib.EXEC_STEP_TAC >> aslEvalLib.EXEC_STEP_TAC >>
+   CONV_TAC aslEvalLib.FIELDS_CONV >>
    irule_at (Pos hd) EQ_REFL >>
    imp_res_tac state_rel_vreg64 >>
    gvs (arm64IsaTheory.simd_extract_def :: rel_simps))
