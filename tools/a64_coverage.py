@@ -905,7 +905,10 @@ fun native (name, thm) =
         if same_const step ``step_cv`` andalso
            same_const fault ``Fault : fault_kind -> finite_state arm64_result`` andalso
            not (aconv reason ``Fetch`` orelse aconv reason ``PCAlignment``) then
-          emit "fault" name (rhs (concl (EVAL ``cv_fetch ^state``)))
+          let val fetch = ``cv_fetch ^state``
+              val result = cv_eval fetch
+                handle cv_repLib.NeedsTranslation _ => EVAL fetch
+          in emit "fault" name (rhs (concl result)) end
         else ()
     | _ => ()
   else ();
